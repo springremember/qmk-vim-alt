@@ -567,31 +567,47 @@ qmk-vim-fn
 
 **进入**：NORMAL 层按 `g` → `TO(g_layer)`
 
-**退出与回退**（`TO(g_layer)` 会清掉NORMAL 层 的位，必须显式切回）：
+**退出与回退**（`TO(g_layer)` 会清掉 NORMAL 层的位，必须显式切回）：
 
 ```
   g → g ────→ 发 Ctrl+Home，然后 TO(normal_layer) 回 NORMAL
   非 g 键 ──→ 先 TO(normal_layer)，再把该键当新命令重新识别
-              （是 vim 键就按NORMAL 层 的语义执行；非 vim 键原样透传）
+              （是 vim 键就按 NORMAL 层的语义执行；非 vim 键原样透传）
   Esc ─────→ TO(normal_layer)，不消费
 ```
 
 **谁执行**：`TO(normal_layer)` 由引擎在 keymap 层回调里调 `layer_move(normal_layer)`，不依赖 keymap 静态映射
 ——因为「被吞的键要重新识别」必须在运行时做。
 
-> **实现状态**：`NORMAL_G` NORMAL_G 层 尚未在 keymap 落地；`VIM_GG` 键码也未定义（头文件现为
+> **实现状态**：`NORMAL_G` 层尚未在 keymap 落地；`VIM_GG` 键码也未定义（头文件现为
 > `VIM_G_LOWER` / `VIM_G`）。属目标未落地。
 >
-> VISUAL_LINE 层 / 14 在 keymap 中尚不存在（只有 `[0]..[11]`）；`VISUAL_LINE` 目前复用VISUAL 层。
+> VISUAL_LINE 层（层 13）与 VISUAL_LINE_SHIFT 层（层 14）在 keymap 中尚不存在（只有 `[0]..[11]`）；`VISUAL_LINE` 目前复用 VISUAL 层。
 
 ### 2.9 右 Shift 懒发送（仅 vim 开启）
 
 ```
   vim 开启时
    ├── 孤立右 Shift 按下/抬起 ──→ 不发任何键（避免输入法切换）
-   ├── 右 Shift + 其他键 ──────→ 临时补左 Shift（右Shift+a = A）
+   ├── 右 Shift + 字母 ────────→ 临时补左 Shift（右Shift+a = A）
+   ├── 右 Shift + 数字（仅 Insert）──→ 见下
    └── 松开右 Shift ──────────→ 撤下左 Shift
   vim 关闭时 ──→ 右 Shift 与普通修饰键无异
+```
+
+**右 Shift + 数字**：
+
+```
+  Insert 模式（右 Shift 当 F 区用）
+    右Shift+1..9 ──→ F1..F9
+    右Shift+0    ──→ F10
+    右Shift+-    ──→ F11
+    右Shift+=    ──→ F12
+    右 Shift 本身仍不发出
+
+  Normal / Visual / Visual-Line（数字是计数前缀）
+    右Shift+1..9 ──→ 零帧：数字被裁为计数，右 Shift 不补左 Shift，
+                      也不留悬空修饰
 ```
 
 ## 3. VIM 引擎
