@@ -201,11 +201,38 @@ qmk-vim-fn
 
 ## 2. 层定义
 
+### 2.0.0 唯一权威层表
+
+**本表是层号与用途的唯一权威**；与归档的 `docs/archive/vim/design.md §4.19.2`（7 层通用描述）冲突时，以本表为准。
+
+```
+  层号  名称                触发                    内容
+  ────────────────────────────────────────────────────────────────────────────
+  0     BASE                默认                    Insert 打字；Shift = KC_LSFT
+  5     NORMAL              TO(5)                   Vim 单键指令（见 2.1）
+  6     VISUAL              v（NORMAL 层）          字符选（见 2.4）
+  7     MOUSE               TO(7) / 右 Alt 短按     鼠标（见第三章）
+  8     NORMAL_SHIFT        LM(8,  MOD_LSFT)        大写指令（见 2.2）
+  9     VISUAL_SHIFT        LM(9,  MOD_LSFT)        可视大写（见 2.6）
+  10    NORMAL_CTRL         LM(10, MOD_LCTL)        f/b → KC_PGDN/KC_PGUP（见 2.3）
+  11    CAPS_HOLD           LT(11, KC_LCTL)         Caps 按住期间；**层内全空**，
+                                                    按住 Caps = 纯左 Ctrl（见 §1.2）
+  12    NORMAL_G            g（NORMAL 层）          g 前缀 → VIM_GG（见 2.8）
+  13    VISUAL_LINE         V（NORMAL_SHIFT 层）    行选（见 2.5）
+  14    VISUAL_LINE_SHIFT   LM(14, MOD_LSFT)        行选大写（见 2.7）
+```
+
+**规则**：
+- 模式层（5/6/7/13）用 `TO()`，**严格互斥**，切层即丢弃 pending
+- 修饰层（8/9/10/14）用 `LM()`，叠加在模式层之上，松手自动回退
+- 层 11 只为 `LT(11, KC_LCTL)` 的 hold 语义存在，**层内不定义任何键**
+- 层 12 由 `g` 进入，**非 g 键立即回层 5**，被吞的键重新识别
+
 > 本节按「NORMAL 家族 → VISUAL 家族 → 前缀层」分组，**不是**按层号顺序：
 > 2.1 普通(5) → 2.2 SHIFT(8) → 2.3 CTRL(10) → 2.4 可视(6) → 2.5 可视行(13)
 > → 2.6 可视 SHIFT(9) → 2.7 可视行 SHIFT(14) → 2.8 前缀 g(12) → 2.9 右 Shift。
 
-### 2.0 层互斥与切层丢弃
+### 2.0.1 层互斥与切层丢弃
 
 **层互斥（QMK 原生 `TO()`）**：
 
