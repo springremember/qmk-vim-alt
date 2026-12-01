@@ -4,6 +4,23 @@
 
 包含：①vim切换功能+多qmk层定义+基础引擎 ②fn层规范 ③模拟鼠标模式qmk层定义
 
+## 目录
+
+```
+  功能分类（定义）────────── 全项目一览树
+
+  一、VIM
+    ├── 1. 模式切换 ─────── ESC / CAPS / 灯光
+    ├── 2. 层定义 ───────── NORMAL / SHIFT / CTRL / VISUAL / VISUAL_LINE / …
+    ├── 3. VIM 引擎 ─────── operator / count / 动作参考 / 鼠标·Caps·RGB
+    └── 3.4 参考 ────────── 键盘层实现、状态指示、不提供的功能
+
+  二、fn 层规范 ──────────── 基础规则 / 键位 / 处理顺序
+  三、鼠标模式 ──────────── 进出 / 键位 / 退出规则
+  四、技术设计 ──────────── emit / 修饰影子 / 键码预算 / 归一化 / 键码表 / 多行
+  五、工程规范 ──────────── 文档先行 / 验收基线 / 测试规则 / 键码预算
+```
+
 ## 功能分类（定义）
 
 ```plaintext
@@ -163,7 +180,7 @@ qmk-vim-fn
 ### 1.3 灯光
 
 ```
-  8 种颜色
+  7 种状态色 + 1 种覆盖色（橙）
    │
    ├── 绿   ── Insert
    ├── 橙   ── Insert（Normal --Esc--> Insert 后 3s 内）【强制覆盖】
@@ -182,6 +199,10 @@ qmk-vim-fn
 - 32 位 timer（避免 65.5s 回绕）
 
 ## 2. 层定义
+
+> 本节按「NORMAL 家族 → VISUAL 家族 → 前缀层」分组，**不是**按层号顺序：
+> 2.1 普通(5) → 2.2 SHIFT(8) → 2.3 CTRL(10) → 2.4 可视(6) → 2.5 可视行(13)
+> → 2.6 可视 SHIFT(9) → 2.7 可视行 SHIFT(14) → 2.8 前缀 g(12) → 2.9 右 Shift。
 
 ### 2.0 层互斥与切层丢弃
 
@@ -748,20 +769,17 @@ qmk-vim-fn
 
 #### 3.4.3 状态指示（RGB）
 
+颜色定义见 §1.3「灯光」，这里只补实现细节：
+
 ```
-  绿   ── Insert
-  橙   ── Insert（Normal --Esc--> Insert 后 3s 内）【强制覆盖】
-  蓝   ── Normal（空闲）
-  黄   ── Normal + pending（计数/操作符/缩进/g/Z 待结束）
-  紫   ── Visual（v，#800080）
-  洋红 ── Visual-Line（V，#FF0080）
-  青   ── 鼠标模式
-  红   ── vim 关闭
+  紫   #800080 ── Visual（字符选）
+  洋红 #FF0080 ── Visual-Line（行选）
 ```
 
-- pending 黄**不覆盖** Visual / Visual-Line（两种可视模式都不显示黄；Visual 内没有多键 pending，计数累积也不算 pending）。
-- **橙只由「Normal 空闲 Esc 回 Insert」开启**，窗口内再按 `Esc` 会重置计时；其余进 Insert 的路径（开机、`Caps` 开 vim、`i/a/o/s/c`）**不亮橙**。
-- 窗口计时用 **32 位** timer：QMK `timer_read()` 是 16 位，65536ms 回绕会让已过期窗口"复活"（持续打字 65.5s 后 3s 假亮橙），故一律 `timer_read32()/timer_elapsed32()`。
+- 两种紫色是**不同的**，用于区分字符选与行选，不要合并
+- 状态色由 `vim_rgb_state_color()` 给出；橙是**覆盖色**，由 `vim_insert_flash_color()` 叠加（色值 `0` = 不覆盖）
+- 窗口计时用 **32 位** timer：QMK `timer_read()` 是 16 位，65536ms 回绕会让已过期窗口「复活」（持续打字 65.5s 后 3s 假亮橙），故一律 `timer_read32()/timer_elapsed32()`
+- pending 黄**不覆盖** Visual / Visual-Line；Visual 内没有多键 pending，计数累积也不算 pending
 
 #### 3.4.4 不提供的功能
 
@@ -950,15 +968,24 @@ qmk-vim-fn
 
 # 五、工程规范
 
+三份规范是权威，本节只是索引：
+
+```
+  流程与同步 ──→ qmk/README.md（文档先行六步、编译归档、验证清单）
+  验收与预算 ──→ qmk/engineering-spec.md（验收基线、矩阵测试、键码预算）
+  测试纪律 ───→ qmk/testing-rules.md（TDD 八条、帧感知、变异门禁）
+```
+
 ## 5.1 文档先行
 
-改代码前先改文档（硬性顺序）。
+改代码前先改文档（硬性顺序）。六步流程见 [`qmk/README.md`](qmk/README.md) §2。
 
 ## 5.2 验收基线
 
 - `make test` 全绿
 - `make glue-test` 全绿
-- 功能套件
+- 功能套件全绿
+- 矩阵测试无 NEW-FAIL（见 [`qmk/engineering-spec.md`](qmk/engineering-spec.md) §3）
 
 ## 5.3 测试规则
 
@@ -968,6 +995,9 @@ qmk-vim-fn
   变异门禁 ── 关键断言必须非空转
 ```
 
+细则见 [`qmk/testing-rules.md`](qmk/testing-rules.md)。
+
 ## 5.4 键码预算规范
 
-键码是**正确性资源**（不只是速度）：溢出 = 丢键 = 数据损坏。
+键码是**正确性资源**（不只是速度）：溢出 = 丢键 = 数据损坏。详见
+[`qmk/engineering-spec.md`](qmk/engineering-spec.md) §4。
