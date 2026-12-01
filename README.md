@@ -1180,9 +1180,17 @@ qmk-vim-fn
 ```
   键码            用途
   ──────────────────────────────
-  VIM_D           d（operator）
-  VIM_C           c（operator）
-  VIM_Y           y（operator）
+  VIM_OP_DD       dd（删 N 行）      VIM_OP_DW  dw   VIM_OP_DB  db   VIM_OP_DE  de
+  VIM_OP_DJ       dj                 VIM_OP_DK  dk   VIM_OP_DL  dl
+  VIM_OP_D0       d0                 VIM_OP_DDOL d$  VIM_OP_DG  dG
+  VIM_OP_CC       cc（改 N 行）      VIM_OP_CW  cw   VIM_OP_CB  cb   VIM_OP_CE  ce
+  VIM_OP_CJ       cj                 VIM_OP_CK  ck   VIM_OP_CL  cl
+  VIM_OP_C0       c0                 VIM_OP_CDOL c$  VIM_OP_CG  cG
+  VIM_OP_YY       yy（复制 N 行）    VIM_OP_YW  yw   VIM_OP_YB  yb   VIM_OP_YE  ye
+  VIM_OP_YJ       yj                 VIM_OP_YK  yk   VIM_OP_YL  yl
+  VIM_OP_Y0       y0                 VIM_OP_YDOL y$  VIM_OP_YG  yG
+  VIM_OP_ZZ       ZZ（保存）
+  VIM_OP_GT       >>（缩进）         VIM_OP_LT  <<
   VIM_D_UPPER     D（删到行尾）
   VIM_C_UPPER     C（改到行尾）
   VIM_Y_UPPER     Y（复制行）
