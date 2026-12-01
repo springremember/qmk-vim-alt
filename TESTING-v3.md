@@ -4772,7 +4772,7 @@ PATCH16F: fix=2 gaps=13 voids=2
 - X-0096 输入：D_OP 按 3 再按 $（Shift+4）；期望：3 被吞、$ 执行 d$（Shift+End+Ctrl+X）；断言：Ctrl+X 1 次、无 Shift+Down。
 - X-0097 输入：D_OP 按 3 再按 0；期望：3 被吞、0 执行 d0（Shift+Home+Ctrl+X）；断言：Ctrl+X 1 次。
 - X-0098 输入：D_OP 按 Shift+6；期望：吞掉（d^ 不提供）；断言：帧数为 0、层仍 D_OP。
-- X-0099 输入：Normal 按 V 进行选、y 复制、再按 p 粘贴；期望：进入行选先发 Home,Shift+End，y 发 Ctrl+C,Esc，再 End,→,Shift+Enter,Ctrl+V（末尾无 Esc）；断言：完整帧序为 Home,Shift+End,Ctrl+C,Esc,End,→,Shift+Enter,Ctrl+V。
+- X-0099 输入：Normal 按 V 进行选、y 复制、再按 p 粘贴；期望：进入行选发 Home,Shift+End；y 先补 Shift+→ 再发 Ctrl+C,Esc；p 发 End,→,Shift+Enter,Ctrl+V（末尾无 Esc）；断言：完整帧序为 Home,Shift+End,Shift+→,Ctrl+C,Esc,End,→,Shift+Enter,Ctrl+V。
 - X-0100 输入：VISUAL（字符选）下按 Shift+4；期望：VIM_VIS_DOL → Shift+End；断言：帧为 Shift+End、不含 Shift+→。
 - X-0104 输入：VISUAL_LINE（行选）下按 Shift+4；期望：不发键、行范围不变；断言：帧数为 0。
 - X-0101 输入：VISUAL（字符选）下按 Shift+6；期望：VIM_VIS_CARET → Shift+Home；断言：帧为 Shift+Home。
@@ -4815,7 +4815,7 @@ PATCH16G: fix=6 voids=6 rules=13
     A 稿 R-0256（关闭时 RSFT+A）——恢复
     C 稿 R-0639（宿主收到 RShift）——恢复
     C 稿 R-0058——恢复
-    B 稿 R-0741——恢复
+    B 稿 R-0741（Caps 在 Z_OP，与可视 y 无关）——恢复
 ```
 
 ### 10.3 落地 X-0087 / X-0088 并补鼠标 Esc 两模式
@@ -4865,7 +4865,7 @@ PATCH16H: fix=4 voids=11 restore=4 rules=4
 
 ```
   作废（断言 VIM_Y_UPPER / VIM_DOLLAR / VIM_CARET 用于可视场景，与 VIM_VIS_Y / VIM_VIS_DOL / VIM_VIS_CARET 相反）：
-    B 稿 R-0741（可视 y 用 VIM_Y_UPPER）
+    C 稿 R-0741（可视 y 用 VIM_Y_UPPER）
     B 稿 R-0745 R-0746（VISUAL_SHIFT 的 4/6 用 VIM_DOLLAR/VIM_CARET）
 
   补规则：

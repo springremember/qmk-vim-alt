@@ -1602,9 +1602,9 @@ typedef struct {
               带 count N 时：先 Home，再 Shift+Down ↓↑×(N−1)，再 Shift+End、Shift+→、Ctrl+X（一次）
   VIM_C_UPPER 字符选：Shift+End ↓↑, Ctrl+X ↓↑ → 进 Insert
               带 count N 时：先 Home，Shift+Down×(N−1)，Shift+End、Ctrl+X（一次），再进 Insert
-  VIM_Y_UPPER 字符选：Home,Home,Shift+Down×1,Ctrl+C ↓↑, Esc ↓↑, Up ↓↑（Y ≡ yy）
-              行选：Ctrl+C ↓↑, Esc ↓↑（复制整行）
+  VIM_Y_UPPER 只用于 NORMAL_SHIFT 的 Y：Home,Home,Shift+Down×1,Ctrl+C ↓↑, Esc ↓↑, Up ↓↑（Y ≡ yy）
               带 count N 时：Shift+Down 展开为 N（一次 Ctrl+C）
+              （可视模式的 y 用 VIM_VIS_Y，不共用本码）
   VIM_S_UPPER Home,Home,Shift+End,Shift+→,Ctrl+X ↓↑,Shift+Enter,← → 进 Insert（S ≡ cc）
   VIM_J_UPPER End ↓↑, Space ↓↑, Delete ↓↑, ← ↓↑      （J 合并行）
   VIM_P_UPPER Ctrl+V ↓↑
@@ -1644,9 +1644,10 @@ typedef struct {
   ──────────────────────────────────────────────────────────────
   VIM_V       Shift+→ ↓↑ → 切到 VISUAL 层（先选中 1 个字符）
   VIM_VLINE   Home ↓↑, Shift+End ↓↑ → 切到 VISUAL_LINE 层（选中整行）
-  VIM_VIS_D   Ctrl+X ↓↑ → 回 NORMAL
-  VIM_VIS_X   Ctrl+X ↓↑ → 回 NORMAL
-  VIM_VIS_Y   Ctrl+C ↓↑, Esc ↓↑ → 回 NORMAL
+  VIM_VIS_D   字符选：Ctrl+X ↓↑；行选：Shift+→ ↓↑, Ctrl+X ↓↑（先把换行纳入）→ 回 NORMAL
+  VIM_VIS_X   字符选：Ctrl+X ↓↑；行选：Shift+→ ↓↑, Ctrl+X ↓↑ → 回 NORMAL
+  VIM_VIS_Y   字符选：Ctrl+C ↓↑, Esc ↓↑；行选：Shift+→ ↓↑, Ctrl+C ↓↑, Esc ↓↑ → 回 NORMAL
+  （行选的 Shift+→ 是必须的：否则复制/删除不含换行，V y 就不是行级寄存器）
   VIM_VIS_C   Ctrl+X ↓↑ → 进 Insert
   VIM_VIS_S   Ctrl+X ↓↑ → 进 Insert
   VIM_VIS_P   Ctrl+V ↓↑, Esc ↓↑ → 回 NORMAL
