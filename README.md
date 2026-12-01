@@ -1226,7 +1226,7 @@ glue 收到后只记一个整数 count，**不进任何状态机**；下一条�
 
 - **Normal 下按住 `Ctrl`/`Alt`/`GUI`**：普通键组合原样透传宿主（如 `Ctrl+C`），实现方式是**层里显式写 BASE 值**，不用运行时守卫；**仅 `h/j/k/l` 例外**——仍作方向键并与该修饰键组合（如 `Win+h` 发 `Win+←`）。
 - **Shift+Esc** 改发的 `~`/`` ` `` 用 tap 成对发出（自带按下+松开）；物理 Esc 的松开走消费栈判定。
-- **右 `Shift`**（仅 vim 开启）：单独不发送；与其它键同按才临时补左 Shift（`右Shift+a`=`A`、`右Shift+Ctrl+C`=`Ctrl+Shift+C`）。
+- **右 `Shift`**（仅 vim 开启）：单独不发送；**只在 Insert 下**与字母同按才临时补左 Shift（`右Shift+a`=`A`、`右Shift+Ctrl+C`=`Ctrl+Shift+C`）；Normal / Visual / 行选下不补，字母走 vim 语义；vim 关闭时它就是普通修饰键（宿主收到 RSFT）。
 
 #### 3.4.3 状态指示（RGB）
 
@@ -1594,9 +1594,14 @@ typedef struct {
 
   大写命令
   ──────────────────────────────────────────────────────────────
-  VIM_D_UPPER Shift+End ↓↑, Ctrl+X ↓↑               （D = 删到行尾）
-  VIM_C_UPPER Shift+End ↓↑, Ctrl+X ↓↑ → 进 Insert    （C）
-  VIM_Y_UPPER Home,Home,Shift+Down×1,Ctrl+C ↓↑, Esc ↓↑, Up ↓↑（Y ≡ yy）
+  VIM_D_UPPER 字符选：Shift+End ↓↑, Ctrl+X ↓↑        （D = 删到行尾）
+              行选：Home ↓↑, Shift+End ↓↑, Shift+→ ↓↑, Ctrl+X ↓↑（删整行）
+              带 count N 时：先 Home，再 Shift+Down ↓↑×(N−1)，再 Shift+End、Shift+→、Ctrl+X（一次）
+  VIM_C_UPPER 字符选：Shift+End ↓↑, Ctrl+X ↓↑ → 进 Insert
+              带 count N 时：先 Home，Shift+Down×(N−1)，Shift+End、Ctrl+X（一次），再进 Insert
+  VIM_Y_UPPER 字符选：Home,Home,Shift+Down×1,Ctrl+C ↓↑, Esc ↓↑, Up ↓↑（Y ≡ yy）
+              行选：Ctrl+C ↓↑, Esc ↓↑（复制整行）
+              带 count N 时：Shift+Down 展开为 N（一次 Ctrl+C）
   VIM_S_UPPER Home,Home,Shift+End,Shift+→,Ctrl+X ↓↑,Shift+Enter,← → 进 Insert（S ≡ cc）
   VIM_J_UPPER End ↓↑, Space ↓↑, Delete ↓↑, ← ↓↑      （J 合并行）
   VIM_P_UPPER Ctrl+V ↓↑

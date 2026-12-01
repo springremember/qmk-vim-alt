@@ -4772,3 +4772,70 @@ PATCH16F: fix=2 gaps=13 voids=2
 - X-0101 输入：VISUAL_SHIFT 按 Shift+6；期望：VIM_VIS_CARET → Shift+Home；断言：帧为 Shift+Home。
 
 PATCH16G: fix=6 voids=6 rules=13
+
+## 十、最小修复（第 3 轮 9ca2fc69 的四组）
+
+### 10.1 README §3.4.2 与 D-12 统一
+
+```
+  §3.4.2 的右 Shift 条改为：
+    「右 Shift（仅 vim 开启时）：单独不发送；
+      在 **Insert** 下与字母同按 → 临时补左 Shift（右Shift+a = A）；
+      在 Normal / VISUAL / VISUAL_LINE 下 → 不补，字母走 vim 语义；
+      vim 关闭时 → 右 Shift 就是普通修饰键（宿主收到 RSFT）」
+
+  恢复（不误作废）：C 稿 R-0563（右Shift+Ctrl+C 在 Insert 下 = Ctrl+Shift+C）
+  作废（与上面相反）：C 稿 R-0563 中「无模式限定」的部分——已在 9.2 作废，此处恢复为「仅 Insert 有效」
+```
+
+### 10.2 补充作废与撤销误作废
+
+```
+  补充作废（与 04:49 执行表 / 各项裁决相反）：
+    C 稿 R-0057（VIM_I → Home）
+    C 稿 R-0059（VIM_A → End）
+    C 稿 R-0060（VIM_O → Home,Shift+Enter,Up）
+    C 稿 R-1013 R-1014 R-1015
+    B 稿 R-1140（下方开行 Home+Up）
+    C 稿 R-0745 R-0746（VISUAL_SHIFT 的 4/6 用 VIM_DOLLAR/VIM_CARET）
+    B 稿 R-1002（INDENT 数字退出为计数）
+    B 稿 R-1014（Z_OP 数字回 NORMAL）
+    C 稿 R-0831（D_OP 按 g 后按 3 重识别计数）
+    B 稿 R-1078（进入 Z_OP 时计数丢失）
+    C 稿 R-0714（VISUAL_LINE 按 V 零帧）
+
+  撤销误作废（它们不与裁决相反）：
+    A 稿 R-0256（关闭时 RSFT+A）——恢复
+    C 稿 R-0639（宿主收到 RShift）——恢复
+    C 稿 R-0058——恢复
+    B 稿 R-0741——恢复
+```
+
+### 10.3 落地 X-0087 / X-0088 并补鼠标 Esc 两模式
+
+- X-0087 输入：Normal 下按住右 Shift 按 a；期望：不补左 Shift，a 按 vim 语义进 Insert；断言：无 Shift 帧、层为 BASE。
+- X-0088 输入：VISUAL 下按住右 Shift 按 h；期望：不补左 Shift，h 扩展选区；断言：无 Shift 帧、层仍 VISUAL。
+- X-0102 输入：VISUAL 进鼠标模式后按 Esc；期望：回 VISUAL 再按可视 Esc 规则 → 退选区 + 恰好 1 Esc；断言：Esc 帧 1 个、层为 NORMAL。
+- X-0103 输入：VISUAL_LINE 进鼠标模式后按 Esc；期望：回 VISUAL_LINE 再按行选 Esc 规则 → NORMAL + 1 Esc；断言：Esc 帧 1 个。
+
+### 10.4 序列口径统一
+
+```
+  X-0056（改）空文档 V d
+    Home ↓↑, Shift+End ↓↑, Shift+→ ↓↑, Ctrl+X ↓↑（补上 Shift+→）
+    说明：行选进入本身已发 Home，所以 d 只补 Shift+End、Shift+→
+
+  X-0075（改）3Y 的 count 展开
+    Home,Home,Shift+Down×N,Ctrl+C,Esc,Up（N 就是 count，不写 N−1）
+    依据：VIM_Y_UPPER 基模板本身就是 Shift+Down×1，count=3 时展开为 ×3
+
+  X-0095（改）3D 的 Home 次数
+    与 X-0074（3C）统一为 **一个 Home**：
+    Home ↓↑, Shift+Down ↓↑×(N−1), Shift+End ↓↑, Shift+→ ↓↑, Ctrl+X ↓↑
+
+  VISUAL 的 y（§4.5b 规则 1 要求拆键码）
+    README §2.6 的 y 改用 VIM_VIS_Y（Ctrl+C + Esc，回 NORMAL）
+    VIM_Y_UPPER 只用于 NORMAL_SHIFT 的 Y（行级复制）
+```
+
+PATCH16H: fix=4 voids=11 restore=4 rules=4
