@@ -4254,6 +4254,7 @@ RULES: total=1277 groups=12
   C-10  宽限期内切到 VISUAL 的灯色
         裁决：橙灯熄灭、转紫
         依据：§1.3「橙是 Insert 后 3 秒宽限期的覆盖色，只在 Insert 生效」
+        不误伤：B 稿 R-1398（Insert 宽限内橙灯）保留，本裁决只针对「切到 VISUAL 之后」
 
   C-11  大写 W / B / E
         裁决：可用，发 Ctrl+→ / Ctrl+← / Ctrl+→
@@ -4367,7 +4368,7 @@ RULES: total=1277 groups=12
 
 ### G13 前缀层非目标格（1 条）
 
-- X-0046 输入：检查 g_layer 的非 g 格；期望：全部为 VIM_PASSTHRU；断言：无非 VIM_PASSTHRU 的非 g 格。
+- X-0046 输入：检查 g_layer 的非 g 格；期望：非修饰键格为 VIM_PASSTHRU，修饰键格（Shift/Ctrl/Alt/GUI）为 KC_NO；断言：两类各按约定。
 
 ### G14 VISUAL_SHIFT 的 Esc（1 条）
 
@@ -4391,7 +4392,7 @@ RULES: total=1277 groups=12
 
 ### G18 空文档（3 条）
 
-- X-0054 输入：空文档（0 行）按 dd；期望：零帧、不报错；断言：帧数为 0。
+- X-0054 输入：空文档（0 行）按 dd；期望：发固定序列 Home ↓↑、Shift+End ↓↑、Shift+→ ↓↑、Ctrl+X ↓↑（键盘读不到屏幕，无法知道文档为空）；断言：帧序固定、不报错。
 - X-0055 输入：空文档按 gg / G；期望：Ctrl+Home / Ctrl+End 各一次、不报错；断言：帧正常。
 - X-0056 输入：空文档按 V d；期望：进入行选会发 Home、Shift+End，d 发一次 Ctrl+X；断言：帧序为 Home,Shift+End,Ctrl+X，层回 NORMAL。
 
@@ -4433,7 +4434,7 @@ PATCH16: conflicts=16 gaps=20 rules=59
 
   C-09 INDENT 非目标键应重识别——C 稿 R-0893 的「吞掉或回退」作废
 
-  C-10 宽限内切 VISUAL 转紫——B 稿 R-1398「宽限内必须橙」作废
+  C-10 宽限内切 VISUAL 转紫——只针对「切到 VISUAL 之后」；B 稿 R-1398（Insert 宽限内橙灯）**保留**
 
   C-12 X 用 VIM_X_UPPER——A 稿 R-0473/R-0474 需加键码断言，不得只断言 Backspace
 
@@ -4472,7 +4473,8 @@ PATCH16B: voids=11 groups rules=5
 ```
   D-01  NORMAL_SHIFT 的 Enter / Tab / Backspace / Space / 方向键
         裁决：全部吞掉、零帧（§2.2 白名单外一律吞）
-        作废：C 稿 R-0544~R-0551（透传）
+        作废：C 稿 R-0544~R-0548（透传）
+        不误伤：C 稿 R-0549（Shift+Esc 走判定）、R-0550/R-0551（Shift+F5/媒体键透传）保留
 
   D-02  3p（数字后粘贴）
         裁决：只粘一次（VIM_P 无 ×N，§4.5b）
@@ -4610,10 +4612,13 @@ PATCH16D: gaps=6 rules=6 fix=2
 
 ```
   C-08 修正（与 d$/dG 影子判断不冲突）
-    D_OP 层的 4 / 6 位：**按影子判断**
+    D_OP 层的 4 位：**按影子判断**
       无 Shift → 吞掉（不支持 d3w / d3$ 这类数字计数）
-      有 Shift → VIM_OP_DDOL / VIM_OP_DG（d$ / dG）
-    其余数字位（1/2/3/5/7/8/9/0）：吞掉
+      有 Shift → VIM_OP_DDOL（d$）
+    D_OP 层的 g 位：
+      无 Shift → VIM_OP_DG_OR_GG（第一次 g；再按 g = dgg）
+      有 Shift → VIM_OP_DG（dG）
+    其余数字位（0/1/2/3/5/6/7/8/9）：吞掉
 
   X-0054 修正（空文档 dd 与 V d 统一）
     空文档按 dd → 与 V d 一样发固定序列：Home ↓↑、Shift+End ↓↑、Shift+→ ↓↑、Ctrl+X ↓↑
@@ -4634,3 +4639,63 @@ PATCH16D: gaps=6 rules=6 fix=2
 - X-0073 输入：先 yy（行级）再 s 再 p；期望：s 置字符级，p 按字符级（先 → 再 Ctrl+V）；断言：首帧为 Right、last_yank_kind 为字符级。
 
 PATCH16E: voids=10 fix=4 rules=3
+
+## 八、最终收口（D-07 / D-12 / 缺口 7 条 / 冲突 6 条）
+
+### 8.1 两条裁决修正
+
+```
+  D-07（改）G 层按 Esc
+        裁决：先回原模式层（NORMAL / VISUAL / VISUAL_LINE），
+              再按该模式的 Esc 规则处理——**不在 G 层内直接发键**
+              依据：§1.1「操作符/前缀层内 Esc → 回原模式」+ §2.8「不消费」
+              G 层本身不发 Esc；发不发由回层后的规则决定
+
+  D-12（改）vim 关闭时的右 Shift
+        裁决：vim 关闭时右 Shift 就是普通修饰键（宿主收到 RSFT），
+              **不补左 Shift**——「补左 Shift」只发生在 vim 开启的 Insert 下
+              依据：§2.9「关闭期间右 Shift 与普通修饰键无异」
+              作废：A 稿 R-0256、C 稿 R-0639 中「关闭时补左 Shift」的部分
+```
+
+### 8.2 补七条缺口
+
+- X-0074 输入：Normal 按 3 再按 C；期望：先 Home、Shift+Down×2、Shift+End、Ctrl+X 一次，再进 Insert；断言：Shift+Down 出现 2 次、Ctrl+X 1 次。
+- X-0075 输入：Normal 按 3 再按 Y；期望：Home、Shift+Down×2、Ctrl+C 一次、Esc、Up；断言：Ctrl+C 1 次、Shift+Down 2 次。
+- X-0076 输入：Normal 按 3 再按 $；期望：只发一次 End（不展开）；断言：End 帧计数为 1。
+- X-0077 输入：Normal 按 3 再按 0；期望：只发一次 Home（不展开）；断言：Home 帧计数为 1。
+- X-0078 输入：VISUAL 按 0 后；期望：count 清零；断言：随后按 j 只移动 1 行。
+- X-0079 输入：检查 g_layer 的修饰键格；期望：Shift/Ctrl/Alt/GUI 四位为 KC_NO；断言：这四格不是 VIM_PASSTHRU。
+- X-0080 输入：Normal 按 d 再按 3 再按 w；期望：3 被吞、w 执行 dw（删一个词）；断言：Ctrl+Shift+→ 出现 1 次、Ctrl+X 1 次。
+- X-0081 输入：Insert 下进鼠标模式后按 Esc；期望：回 Insert 后按 Insert 的 Esc 规则（吞键进 Normal、无 Esc 帧）；断言：Esc 帧数为 0。
+- X-0082 输入：Normal 下按住右 Shift 按 Esc；期望：走 §1.1 的 Normal 空闲判定（真 Esc + 进 Insert + 开窗）；断言：Esc 帧 1 个、层为 BASE。
+- X-0083 输入：VISUAL 下按 Shift+y；期望：Ctrl+C ↓↑, Esc ↓↑，回 NORMAL；断言：Ctrl+C 1 次、Esc 1 次。
+- X-0084 输入：VISUAL_LINE 下按 Shift+d；期望：Home,Shift+End,Shift+→,Ctrl+X；断言：首帧 Home、Ctrl+X 1 次。
+- X-0085 输入：INDENT 层按 3；期望：吞掉、层不变；断言：帧数为 0、层仍 INDENT。
+- X-0086 输入：Z_OP 层按 3；期望：吞掉、层不变；断言：帧数为 0、层仍 Z_OP。
+
+### 8.3 三条作废/保留澄清
+
+```
+  INDENT / Z_OP 的数字位：按 E-02 吞掉、层不变
+    → X-0064 的「非目标格 VIM_PASSTHRU」**不适用于数字位**（数字有其专用处理）
+  作废：A 稿 R-0898（「3 再 w = 缩进三行」）
+  VISUAL_SHIFT 的 y：统一为 Ctrl+C + Esc（与 §4.5b 的 VIM_Y_UPPER 不同，属可视专用）
+    → B 稿 R-0741（VIM_Y_UPPER）在可视场景作废
+  3D/3C/3Y 的 count 展开：见 8.2 的 X-0074/X-0075，已与 §4.5b 的补充一致
+```
+
+PATCH16F: fix=2 gaps=13 voids=2
+
+### 8.4 补充作废（执行表 04:49 改动对应的旧断言）
+
+```
+  与「VIM_I 原地、VIM_A 右移、VIM_O End+Shift+Enter」相反——作废：
+    A 稿 R-0339 R-0340 R-0341 R-0969 R-0970 R-0971
+    B 稿 R-0400 R-0401 R-0402
+    C 稿 R-0058
+
+  与「VISUAL_SHIFT 的 4/6 用 VIM_VIS_DOL / VIM_VIS_CARET」相反——作废：
+    A 稿 R-0286 R-0287
+```
+
