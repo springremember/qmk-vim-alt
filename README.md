@@ -656,7 +656,7 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
    ├── 3. 字母成单个层键码
    │    ├── d → VIM_D_UPPER ──→ D（删选区到行尾）
    │    ├── c → VIM_C_UPPER ──→ C（改到行尾）
-   │    ├── y → VIM_Y_UPPER ──→ Y（复制行）
+   │    ├── y → VIM_VIS_Y ──→ Ctrl+C + Esc（复制选区，回 NORMAL）
    │    └── g → VIM_G_UPPER ──→ G（扩选到文档末 Ctrl+Shift+End）
    │
    ├── 4. 数字与符号位
@@ -688,7 +688,7 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
    ├── 3. 字母成单个层键码
    │    ├── d → VIM_D_UPPER ──→ 字符选：删到行尾（Shift+End）；行选：删整行（Home,Shift+End,Shift+→）
    │    ├── c → VIM_C_UPPER ──→ C（同上，改）
-   │    ├── y → VIM_Y_UPPER ──→ Y（同上，复制）
+   │    ├── y → VIM_VIS_Y ──→ Ctrl+C + Esc（复制选区，回 NORMAL）
    │    └── g → VIM_G_UPPER ──→ G（扩选到文档末）
    │
    ├── 4. 数字与符号位
