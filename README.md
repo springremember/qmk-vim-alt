@@ -306,49 +306,47 @@ qmk-vim-fn
 
 ### 2.1 普通（NORMAL）
 
+**本层只放「不需要 Shift」的键**；需要 Shift 的（^ $ Z > < J S V G）全在 2.2。
+
 ```
   NORMAL 层
    │
    ├── 1. 切层
-   │    ├── v ────────→ 进入 VISUAL
-   │    └── g ────────→ 进入 NORMAL_G 层
+   │    ├── v ────────→ TO(visual_layer)
+   │    └── g ────────→ TO(g_layer)
    │
    ├── 2. 字母成单个键（层映射，QMK 原生）
    │    ├── h j k l ──→ ← ↓ ↑ →
    │    ├── 0 ────────→ Home（KC_HOME）
-   │    ├── ^ ────────→ Home（KC_HOME）
-   │    ├── $ ────────→ End（KC_END）
    │    ├── x ────────→ Delete（KC_DEL）
    │    └── X ────────→ Backspace（KC_BSPC）
    │
    ├── 3. 字母成单个层键码
    │    │
-   │    ├── 3a. 直接处理的层键码
+   │    ├── 3a. 单键命令
    │    │    ├── i → VIM_I    a → VIM_A    o → VIM_O
-   │    │    ├── p → VIM_P    u → VIM_U    J → VIM_J
-   │    │    ├── s → VIM_S（替换字符：选中 1 字符后 Ctrl+X，进 Insert）
+   │    │    ├── p → VIM_P    u → VIM_U    s → VIM_S
    │    │    └── w/b/e → VIM_W/B/E（单键发 Ctrl+箭头；有计数/操作符时交 glue 当目标）
-   │    │
-   │    │    > S/C/D/Y/G 是 Shift 组合，NORMAL 层收不到（Shift 进 SHIFT 层）
    │    │
    │    └── 3b. 前缀与计数
    │         ├── 操作符 ── d → TO(delete_op_layer)   c → TO(change_op_layer)   y → TO(yank_op_layer)
-   │         ├── 保存 ──── Z → TO(z_layer)
-   │         ├── 缩进 ──── > / < → TO(indent_layer)
-   │         └── 计数 ───── 数字 1-9 → VIM_1..VIM_9（专用键码，glue 直接记录）
+   │         └── 计数 ───── 数字 1-9 → VIM_1..VIM_9（glue 只记 count）
    │
    ├── 4. 其他按键
-   │    ├── 数字 1-9 ──→ **映射成 VIM_1..VIM_9**，glue 只记一个 count，不进状态机
    │    ├── 其他字母 ──→ 吞掉（不发宿主）
-   │    ├── 其他符号 ──→ 无修饰符时吞掉；按住 Alt/GUI 时由层显式给 BASE 值（不靠运行时守卫）
+   │    ├── 其他符号 ──→ 吞掉；但 §3.4.2 里 Normal 直接绑定的那些键（Backspace/Space/-/Shift+=//）例外
    │    └── 非 vim 键（F 区 / 媒体键 / 功能键）──→ 透传
    │
    └── 5. 修饰符情况
-        ├── Shift ────→ 进入 NORMAL_SHIFT 层
-        ├── Ctrl ─────→ 进入 NORMAL_CTRL 层
-        ├── Alt/GUI ──→ 按住期间后续按键全部透传：层里**显式写 BASE 值**（如 Alt+1 → 宿主 Alt+1）
-        └── 例外（仅无方向键键盘）── h/j/k/l 仍作方向键（Win+h = Win+←）
+        ├── Shift ────→ LM(normal_shift_layer, MOD_LSFT)
+        ├── Ctrl ─────→ LM(normal_ctrl_layer, MOD_LCTL)
+        ├── Alt ──────→ LM(normal_alt_layer, MOD_LALT)（层内全写 BASE 值）
+        ├── GUI ──────→ LM(normal_gui_layer, MOD_LGUI)（层内全写 BASE 值）
+        └── h/j/k/l 例外：按住 Alt/GUI 时仍作方向键（Win+h = Win+←）
 ```
+
+> **需要 Shift 的键不在这里**：`Z > < J S V G $ ^` 全部在 2.2 的 NORMAL_SHIFT 层，
+> 本层对应物理位置（z / . / , / j / s / v / g / 4 / 6）按 2.2 的写法处理，不重复列。
 
 **触发**：`TO(normal_layer)`
 
