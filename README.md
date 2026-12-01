@@ -689,7 +689,7 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
    │    ├── d → VIM_D_UPPER ──→ 字符选：删到行尾（Shift+End）；行选：删整行（Home,Shift+End,Shift+→）
    │    ├── c → VIM_C_UPPER ──→ C（同上，改）
    │    ├── y → VIM_VIS_Y ──→ Ctrl+C + Esc（复制选区，回 NORMAL）
-   │    └── g → VIM_G_UPPER ──→ G（扩选到文档末）
+   │    └── g → VIM_VIS_G ──→ G（扩选到文档末 Ctrl+Shift+End）
    │
    ├── 4. 数字与符号位
    │    ├── 4 → VIM_VIS_DOL ──→ $（字符选：扩选到行尾；行选：不变）

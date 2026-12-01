@@ -4897,3 +4897,13 @@ PATCH16H: fix=4 voids=11 restore=4 rules=4
     X-0116 输入：VISUAL 按 c；期望：Ctrl+X,Shift+Enter,← → 进 Insert；断言：Shift+Enter 1 次、Left 1 次。
     X-0117 输入：VISUAL_LINE 按 c；期望：Shift+→,Ctrl+X,Shift+Enter,← → 进 Insert；断言：同上。
 ```
+
+### 10.9 行选 g 与 cc/S 帧序收口
+
+```
+  §2.7 行选的 g 已改为 VIM_VIS_G（与 §2.6 一致，同一物理格不会产出两个码）
+
+  作废：
+    C 稿 R-0742（断言 VISUAL_SHIFT 按 g 产出 VIM_G_UPPER）
+    C 稿 R-0708（断言 V c 只有 Ctrl+X 后进 BASE，漏 Shift+Enter,←）
+```
