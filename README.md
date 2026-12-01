@@ -666,29 +666,40 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
         └── 回退：松开 Shift 回 VISUAL
 ```
 
-### 2.7 可视行 SHIFT（VISUAL_LINE_SHIFT）【目的：可视行模式的大写命令与 Shift 符号】
+### 2.7 行选模式的 SHIFT（复用 VISUAL_SHIFT）
+
+**16 层方案里没有独立的 VISUAL_LINE_SHIFT 层**：行选和字符选**共用 `visual_shift_layer`**，
+按当前模式（VISUAL 还是 VISUAL_LINE）决定动作语义。
 
 ```
-  VISUAL_LINE_SHIFT 层
+  VISUAL_SHIFT 层（按住 Shift 时，两种可视模式共用）
    │
    ├── 1. 切层
-   │    └── v ────────→ TO(visual_layer)（V = 切回字符选）
+   │    └── v ────────→ 在 VISUAL ↔ VISUAL_LINE 之间切换
    │
    ├── 2. 字母成单个键
    │    └── （无）
    │
    ├── 3. 字母成单个层键码
-   │    ├── d → VIM_D_UPPER ──→ D（删整行）
-   │    ├── c → VIM_C_UPPER ──→ C（改整行）
-   │    ├── y → VIM_Y_UPPER ──→ Y（复制整行）
+   │    ├── d → VIM_D_UPPER ──→ D（字符选：删到行尾；行选：删整行）
+   │    ├── c → VIM_C_UPPER ──→ C（同上，改）
+   │    ├── y → VIM_Y_UPPER ──→ Y（同上，复制）
    │    └── g → VIM_G_UPPER ──→ G（扩选到文档末）
    │
-   ├── 4. 其他字母
+   ├── 4. 数字与符号位
+   │    ├── 4 → VIM_VIS_DOL ──→ $（字符选：扩选到行尾；行选：不变）
+   │    ├── 6 → VIM_VIS_CARET ─→ ^（同上）
+   │    └── 其余 → KC_NO
+   │
+   ├── 5. 其他字母
    │    └── 白名单外一律吞掉
    │
-   └── 5. 修饰符情况
-        └── 回退：松开 Shift 回 VISUAL_LINE
+   └── 6. 修饰符情况
+        └── 回退：松开 Shift 回当前可视模式
 ```
+
+> 两种可视模式的动作差异由 glue 读「当前在 VISUAL 还是 VISUAL_LINE」决定，
+> 不靠两层区分——这样省下一层，16 层装得下。
 
 ### 2.8 普通的 G（NORMAL_G）【目的：g 前缀用层实现】
 
