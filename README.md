@@ -512,13 +512,15 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
 - `V d` = 真正删整行
 - `V c` ≡ `V s`（删整行、留空行、进 INSERT）
 
-### 2.6 可视 SHIFT（VISUAL_SHIFT）【目的：可视模式下的大写单字母指令用层实现】
+### 2.6 可视 SHIFT（VISUAL_SHIFT）【目的：可视模式的大写命令与 Shift 符号】
+
+**按物理位置列**（同 2.2）。
 
 ```
   VISUAL_SHIFT 层
    │
    ├── 1. 切层
-   │    └── （无）
+   │    └── v ────────→ TO(visual_line_layer)（V = 切行选）
    │
    ├── 2. 字母成单个键
    │    └── （无）
@@ -526,25 +528,28 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
    ├── 3. 字母成单个层键码
    │    ├── d → VIM_D_UPPER ──→ D（删选区到行尾）
    │    ├── c → VIM_C_UPPER ──→ C（改到行尾）
-   │    └── y → VIM_Y_UPPER ──→ Y（复制行）
+   │    ├── y → VIM_Y_UPPER ──→ Y（复制行）
+   │    └── g → VIM_G_UPPER ──→ G（扩选到文档末 Ctrl+Shift+End）
    │
-   ├── 4. 其他字母
+   ├── 4. 数字与符号位
+   │    ├── 4 → VIM_DOLLAR ──→ $（扩选到行尾，不含换行）
+   │    ├── 6 → VIM_CARET  ──→ ^（扩选到行首）
+   │    └── 其余 → KC_NO
+   │
+   ├── 5. 其他字母
    │    └── 白名单外一律吞掉
    │
-   └── 5. 修饰符情况
+   └── 6. 修饰符情况
         └── 回退：松开 Shift 回 VISUAL
 ```
 
-> **实现状态**：本层的 `D/C/Y` 目前**送不到**——`visual.c` 只匹配 `KV_D/KV_X/KV_Y/KV_C/KV_S/KV_P`，
-> 大写键码 `KV_C_D/KV_C_C/KV_C_Y` 落在兜底分支被吞。属目标未落地。
-
-### 2.7 可视行 SHIFT（VISUAL_LINE_SHIFT）【目的：可视行模式下的大写单字母指令用层实现】
+### 2.7 可视行 SHIFT（VISUAL_LINE_SHIFT）【目的：可视行模式的大写命令与 Shift 符号】
 
 ```
   VISUAL_LINE_SHIFT 层
    │
    ├── 1. 切层
-   │    └── （无）
+   │    └── v ────────→ TO(visual_layer)（V = 切回字符选）
    │
    ├── 2. 字母成单个键
    │    └── （无）
@@ -552,7 +557,8 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
    ├── 3. 字母成单个层键码
    │    ├── d → VIM_D_UPPER ──→ D（删整行）
    │    ├── c → VIM_C_UPPER ──→ C（改整行）
-   │    └── y → VIM_Y_UPPER ──→ Y（复制整行）
+   │    ├── y → VIM_Y_UPPER ──→ Y（复制整行）
+   │    └── g → VIM_G_UPPER ──→ G（扩选到文档末）
    │
    ├── 4. 其他字母
    │    └── 白名单外一律吞掉
