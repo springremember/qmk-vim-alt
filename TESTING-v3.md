@@ -4404,3 +4404,60 @@ RULES: total=1277 groups=12
 - X-0059 输入：3i 输入 abc 后 Esc；期望：先 a b c，再补 2 遍 abc，最后 1 个 Left；断言：帧序列为 abcabcabc、末尾 Left。
 
 PATCH16: conflicts=16 gaps=20 rules=59
+
+## 三、作废清单（与裁决相反的旧条目）
+
+> 以下条目与「二、冲突裁决」相反，**作废**，实现时不得按它们断言。
+
+```
+  C-08 d3w 不支持（D_OP 里数字吞掉）——以下条目作废：
+    A 稿：R-0205 R-0327 R-0450 R-0789 R-0827 R-0861 R-0896 R-0965 R-1213
+    B 稿：R-0918 R-0919
+    C 稿：R-0291 R-0292 R-0794 R-0795 R-0824 R-0900
+
+  C-07 VISUAL 内 Enter/Space/Backspace 吞掉——以下条目作废：
+    B 稿：R-0884 R-0888 R-0889（若与 C-07 相反）
+
+  C-04 行级 p 前置为 End+→（不是 Shift+Enter）——以下条目作废：
+    A 稿：R-0096 R-0756
+
+  C-05 NORMAL_SHIFT 的 Esc 走判定——以下条目作废：
+    A 稿：R-0467 R-1170 R-0553
+
+  C-06 VISUAL_G 的 Esc 应退到 NORMAL——B 稿 R-0800 只断言中间态，以 A 稿 R-1179 为准
+
+  C-09 INDENT 非目标键应重识别——C 稿 R-0893 的「吞掉或回退」作废
+
+  C-10 宽限内切 VISUAL 转紫——B 稿 R-1398「宽限内必须橙」作废
+
+  C-12 X 用 VIM_X_UPPER——A 稿 R-0473/R-0474 需加键码断言，不得只断言 Backspace
+
+  C-13 VISUAL_SHIFT 的 d 删到行尾——A 稿 R-0531 的「或」作废
+
+  C-14 3D 一次 Ctrl+X——C 稿 R-0558 的「三次或等价」作废
+
+  C-15 无独立 G/VLINE_SHIFT 层——README 标题已改，按 16 层表
+
+  C-16 鼠标 Esc 退出后重识别——B 稿 R-1405「不发 Esc」作废
+
+  其它
+    B 稿 R-1005（INDENT 不切换方向）作废，以 A R-0897 / C R-0881 为准
+    B 稿 R-0916（g 后按 d）作废，g 层非 g 键回 NORMAL 重识别
+    C 稿 R-0315（VISUAL_LINE 按 V 零帧）作废，以 R-0317 为准
+    C 稿 R-0447（G 层 Esc 回 NORMAL）作废，应先回模式层再按 Esc 规则
+    C 稿 R-0898（Z_OP 非 Z 键透传）作废，应回 NORMAL 重识别
+    B 稿 R-1107–R-1110（3d$/3d0/3dG/3dgg 按 count 展开）作废，
+      G/gg 丢计数（§3.3.7），3d$ 只取一次
+    补丁 X-0036「其余作废」改为「其余作参考，不作废」
+    补丁 X-0046 只要求「g 层非 g 格为 VIM_PASSTHRU」，不约束 Shift 行为
+```
+
+## 四、再补五条缺口
+
+- X-0060 输入：三份测试代码完成后合并；期望：三份都保留、能编译、能运行；断言：合并后 `make test` 可执行。
+- X-0061 输入：三份实现中选优后自测；期望：选优实现必须自测通过；断言：自测报告存在且全绿。
+- X-0062 输入：Fn 层的 RGB 键（RGB_MOD 等）；期望：由键盘 keymap 定义、本规范不覆盖；断言：Fn 层 RGB 位不产生 vim 帧、不进入 vim 层。
+- X-0063 输入：Fn 层按鼠标相关键；期望：Fn 层没有鼠标键，零帧；断言：帧数为 0。
+- X-0064 输入：检查 INDENT 层与 Z_OP 层的非目标格；期望：全部为 VIM_PASSTHRU；断言：无非 VIM_PASSTHRU 的非目标格。
+
+PATCH16B: voids=11 groups rules=5
