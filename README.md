@@ -948,7 +948,8 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
   按 3 ──→ NORMAL 层映射成 VIM_3 → glue 记 count=3
   按 d ──→ 普通模式层把 d 映射成「进入删除操作符层」
   按 d ──→ D_OP 层映射成 VIM_OP_DD → 执行：读 count=3 → 删 3 行
-  其它 ──→ Esc / 非命令键 / 切模式：清 count
+  其它 ──→ Esc / 命令执行完 / 切模式（Normal↔Visual↔Visual-Line↔鼠标）/ vim 关闭：清 count
+            **透传键（F 区 / 方向键 / Tab / Enter / Alt 组合等）不清**
 ```
 
 **规则**：
@@ -1105,7 +1106,8 @@ glue 收到后只记一个整数 count，**不进任何状态机**；下一条�
 
 ```
   录制起点   收到带 count 的插入入口（i/a/I/A/o/O）时开始记
-  记什么     入口之后、Esc 之前发出的每一个字符键（含退格、回车、Tab）
+  记什么     入口之后、Esc 之前发出的每一个字符键
+             （字符键 = 非修饰、非层键、键码 < 0x7C00 的 HID 键，含退格/回车/Tab/F 区/方向键）
   重放       退出 Insert 时，把记下的内容再发 (N−1) 遍
   顺序       先发第 1 遍（用户自己打的），再补 (N−1) 遍（录制只记入口之内的内容，不含入口与数字），最后补 D26 的 Left
   o/O 差异   每遍都要重发入口（End,Shift+Enter / Home,Shift+Enter,Up）
