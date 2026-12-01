@@ -4874,3 +4874,15 @@ PATCH16H: fix=4 voids=11 restore=4 rules=4
     X-0112 输入：行选下按 Shift+c；期望：Home,Shift+End,Shift+→,Ctrl+X 后进 Insert；断言：Ctrl+X 1 次、层为 BASE。
     X-0113 输入：字符选下按 Shift+c；期望：Shift+End,Ctrl+X 后进 Insert；断言：Ctrl+X 1 次、层为 BASE。
 ```
+
+### 10.7 第 5 轮最后三条作废
+
+```
+  作废（可视场景用 VIM_Y_UPPER / VIM_DOLLAR / VIM_CARET，与专用码相反）：
+    B 稿 R-0741（组 7 的可视 y）
+    B 稿 R-0745 R-0746（组 7 的 VISUAL_SHIFT 4/6）
+
+  补两条规则：
+    X-0114 输入：VISUAL_SHIFT 按 g；期望：VIM_VIS_G → Ctrl+Shift+End；断言：帧为 Ctrl+Shift+End、不是 Ctrl+End。
+    X-0115 输入：NORMAL_SHIFT 按 g；期望：VIM_G_UPPER → Ctrl+End；断言：帧为 Ctrl+End、不带 Shift。
+```

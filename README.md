@@ -657,7 +657,7 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
    │    ├── d → VIM_D_UPPER ──→ D（删选区到行尾）
    │    ├── c → VIM_C_UPPER ──→ C（改到行尾）
    │    ├── y → VIM_VIS_Y ──→ Ctrl+C + Esc（复制选区，回 NORMAL）
-   │    └── g → VIM_G_UPPER ──→ G（扩选到文档末 Ctrl+Shift+End）
+   │    └── g → VIM_VIS_G ──→ G（扩选到文档末 Ctrl+Shift+End）
    │
    ├── 4. 数字与符号位
    │    ├── 4 → VIM_VIS_DOL   ──→ $（扩选到行尾，不含换行）
@@ -1585,7 +1585,7 @@ typedef struct {
   VIM_O       End ↓↑, Shift+Enter ↓↑ → 进 Insert（下方新行）
   VIM_P       按 last_yank_kind 决定：字符级 → → ↓↑, Ctrl+V ↓↑；行级 → End ↓↑, → ↓↑, Shift+Enter ↓↑, Ctrl+V ↓↑
   VIM_U       Ctrl+Z ↓↑ × N
-  VIM_S       Shift+→ ↓↑, Ctrl+X ↓↑ → 进 Insert
+  VIM_S       Shift+→ ↓↑ ×N, Ctrl+X ↓↑ → 进 Insert（N 个字符）
   VIM_X       Delete ↓↑ × N
   VIM_X_UPPER Backspace ↓↑ × N
   VIM_W       Ctrl+→ ↓↑ × N
@@ -1601,6 +1601,7 @@ typedef struct {
               行选：Home ↓↑, Shift+End ↓↑, Shift+→ ↓↑, Ctrl+X ↓↑（删整行）
               带 count N 时：先 Home，再 Shift+Down ↓↑×(N−1)，再 Shift+End、Shift+→、Ctrl+X（一次）
   VIM_C_UPPER 字符选：Shift+End ↓↑, Ctrl+X ↓↑ → 进 Insert
+              行选：Home ↓↑, Shift+End ↓↑, Shift+→ ↓↑, Ctrl+X ↓↑ → 进 Insert
               带 count N 时：先 Home，Shift+Down×(N−1)，Shift+End、Ctrl+X（一次），再进 Insert
   VIM_Y_UPPER 只用于 NORMAL_SHIFT 的 Y：Home,Home,Shift+Down×1,Ctrl+C ↓↑, Esc ↓↑, Up ↓↑（Y ≡ yy）
               带 count N 时：Shift+Down 展开为 N（一次 Ctrl+C）
@@ -1612,7 +1613,7 @@ typedef struct {
   VIM_A_UPPER End ↓↑ → 进 Insert
   VIM_O_UPPER Home ↓↑, Shift+Enter ↓↑, Up ↓↑ → 进 Insert
   VIM_W_UPPER / B_UPPER / E_UPPER  同小写（Ctrl+→ / Ctrl+← / Ctrl+→）
-  VIM_G_UPPER Ctrl+End ↓↑
+  VIM_G_UPPER 只用于 NORMAL_SHIFT 的 G：Ctrl+End ↓↑
 
   前缀子层
   ──────────────────────────────────────────────────────────────
@@ -1741,6 +1742,7 @@ typedef struct {
 
   可视移动（glue 要按 count 重复，所以必须有专用键码）
   ─────────────────────────────────────────────────────
+  VIM_1..9               可视内也记计数（零帧、不切层），供 VIM_VIS_* 按 count 展开
   VIM_VIS_H / J / K / L  扩选 左/下/上/右（Shift+方向），按 count 重复
   VIM_VIS_W / B / E      扩选 词首/词首/词尾（Ctrl+Shift+方向）
   VIM_VIS_0 / CARET / DOL 扩选到行首/首非空白/行尾（字符级不含换行）
