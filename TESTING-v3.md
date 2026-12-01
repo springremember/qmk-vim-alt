@@ -4354,8 +4354,8 @@ RULES: total=1277 groups=12
 
 ### G10 右 Shift + 字母（2 条）
 
-- X-0041 输入：Normal 下按住右 Shift 按 a；期望：不补左 Shift，a 按 vim 语义进 Insert；断言：无 Shift 帧。
-- X-0042 输入：Visual 下按住右 Shift 按 h；期望：不补左 Shift，h 按 vim 语义扩展选区；断言：无 Shift 帧。
+- X-0041 输入：Insert 下按住右 Shift 按 a；期望：补左 Shift、发大写 A；断言：帧含 Shift+A。
+- X-0042 输入：Normal 下按住右 Shift 按 a；期望：不补左 Shift，a 按 vim 语义进 Insert；断言：无 Shift 帧。
 
 ### G11 Fn + Alt / GUI（2 条）
 
@@ -4392,7 +4392,7 @@ RULES: total=1277 groups=12
 
 ### G18 空文档（3 条）
 
-- X-0054 输入：空文档（0 行）按 dd；期望：发固定序列 Home ↓↑、Shift+End ↓↑、Shift+→ ↓↑、Ctrl+X ↓↑（键盘读不到屏幕，无法知道文档为空）；断言：帧序固定、不报错。
+- X-0054 输入：空文档（0 行）按 dd；期望：发固定序列 Home ↓↑、Home ↓↑、Shift+End ↓↑、Shift+→ ↓↑、Ctrl+X ↓↑（键盘读不到屏幕，无法知道文档为空）；断言：帧序固定、不报错。
 - X-0055 输入：空文档按 gg / G；期望：Ctrl+Home / Ctrl+End 各一次、不报错；断言：帧正常。
 - X-0056 输入：空文档按 V d；期望：进入行选会发 Home、Shift+End，d 发一次 Ctrl+X；断言：帧序为 Home,Shift+End,Ctrl+X，层回 NORMAL。
 
