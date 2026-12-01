@@ -1565,8 +1565,9 @@ typedef struct {
 **两条总规则**：
 
 ```
-  规则 1  同一个键码在不同模式发不同序列时，**拆成两个键码**（如 VIM_DOLLAR / VIM_VIS_DOL）
-          ——不要在同一键码里按模式分支，那样 glue 要读状态、测试也难写
+  规则 1  **优先**拆成两个键码（如 VIM_DOLLAR / VIM_VIS_DOL）；
+          但操作符（VIM_D_UPPER/C_UPPER/Y_UPPER）**允许按模式分支**——
+          它们本来就同时服务字符选与行选，拆开会长出 6 个新码，得不偿失
   规则 2  可视模式的移动一律用 VIM_VIS_* 专用键码，不用静态层映射
           ——否则 glue 收不到，count 无法生效
 ```
@@ -1743,6 +1744,11 @@ typedef struct {
   VIM_VIS_W / B / E      扩选 词首/词首/词尾（Ctrl+Shift+方向）
   VIM_VIS_0 / CARET / DOL 扩选到行首/首非空白/行尾（字符级不含换行）
   VIM_VIS_G / GG         扩选到文档末/首（Ctrl+Shift+End/Home）
+  VIM_H / J / K / L      归一化码（层映射的箭头 → 这四个，再按 count 展开）
+  VIM_DOWN_HOME          下一行行首（= ↓, Home）
+  VIM_OP_DG_OR_GG        d 后按 g：第一次 g 记标志，第二次 g = dgg；带 Shift = dG
+  VIM_OP_CG_OR_GG        c 后同上
+  VIM_OP_YG_OR_GG        y 后同上
 
   模式开关
   ─────────────────────────────────────────────────────
