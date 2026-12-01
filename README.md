@@ -1237,43 +1237,61 @@ glue 收到这四个值后**归一化回 VIM_H/J/K/L**，于是：
 
 ## 4.6 键码表（VIM_*）
 
+**原则：层映射只能产出这表里的键码；表里没有的，就是层不该用的。**
+
 ```
-  键码            用途
-  ──────────────────────────────
-  VIM_OP_DD       dd（删 N 行）      VIM_OP_DW  dw   VIM_OP_DB  db   VIM_OP_DE  de
-  VIM_OP_DJ       dj                 VIM_OP_DK  dk   VIM_OP_DL  dl
-  VIM_OP_D0       d0                 VIM_OP_DDOL d$  VIM_OP_DG  dG
-  VIM_OP_CC       cc（改 N 行）      VIM_OP_CW  cw   VIM_OP_CB  cb   VIM_OP_CE  ce
-  VIM_OP_CJ       cj                 VIM_OP_CK  ck   VIM_OP_CL  cl
-  VIM_OP_C0       c0                 VIM_OP_CDOL c$  VIM_OP_CG  cG
-  VIM_OP_YY       yy（复制 N 行）    VIM_OP_YW  yw   VIM_OP_YB  yb   VIM_OP_YE  ye
-  VIM_OP_YJ       yj                 VIM_OP_YK  yk   VIM_OP_YL  yl
-  VIM_OP_Y0       y0                 VIM_OP_YDOL y$  VIM_OP_YG  yG
-  VIM_1..VIM_9    数字计数（1-9，glue 只记 count）
-  VIM_OP_ZZ       ZZ（保存）
-  VIM_OP_GT       >>（缩进）         VIM_OP_LT  <<
-  VIM_D_UPPER     D（删到行尾）
-  VIM_C_UPPER     C（改到行尾）
-  VIM_Y_UPPER     Y（复制行）
-  VIM_I           i（进 Insert）
-  VIM_A           a（右侧插入）
-  VIM_O           o（下方插入）
-  VIM_ZERO        0（行首 Home）
-  VIM_DOLLAR      $（行尾 End）
-  VIM_G           G（Ctrl+End，文档末）
-  VIM_G_LOWER     g（前缀，进 NORMAL_G 层）
-  VIM_W/B/E       w/b/e（Ctrl+箭头，motion）
-  VIM_P           p（粘贴）
-  VIM_U           u（撤销）
-  VIM_J           J（合并行）
-  VIM_S           s（替换字符）
-  VIM_GG          g（Ctrl+Home，NORMAL_G 层）
-  VIM_GG_VIS      g（Ctrl+Shift+Home，VISUAL_G 层）
-  VIM_GG_VLINE    g（Ctrl+Shift+Home，VISUAL_LINE_G 层）
-  VIM_TOGGLE      开关 vim（Fn+Caps）
+  单键命令（NORMAL 层用）
+  ─────────────────────────────────────────────────────
+  VIM_I / VIM_A / VIM_O       i / a / o（进 Insert）
+  VIM_P / VIM_U / VIM_S       p / u / s
+  VIM_W / VIM_B / VIM_E       w / b / e（Ctrl+箭头）
+
+  计数（NORMAL 层用）
+  ─────────────────────────────────────────────────────
+  VIM_1 .. VIM_9              数字计数，glue 只记 count
+  VIM_0                       0（行首 Home，不是计数）
+
+  大写与符号（NORMAL_SHIFT 层用）
+  ─────────────────────────────────────────────────────
+  VIM_D_UPPER / C_UPPER / Y_UPPER    D / C / Y
+  VIM_W_UPPER / B_UPPER / E_UPPER    W / B / E
+  VIM_J_UPPER / S_UPPER / G_UPPER    J / S / G
+  VIM_P_UPPER / I_UPPER / A_UPPER / O_UPPER   P / I / A / O
+  VIM_X_UPPER                        X（删前一字符）
+  VIM_DOLLAR / VIM_CARET             $ / ^
+
+  前缀子层用
+  ─────────────────────────────────────────────────────
+  VIM_GG                 g→g（Ctrl+Home，NORMAL_G）
+  VIM_GG_VIS             g→g（Ctrl+Shift+Home，VISUAL_G）
+  VIM_GG_VLINE           g→g（Ctrl+Shift+Home，VISUAL_LINE_G）
+  VIM_OP_ZZ              Z→Z（保存）
+
+  操作符层用（D / C / Y 三套同构）
+  ─────────────────────────────────────────────────────
+  VIM_OP_DD / DW / DB / DE    dd / dw / db / de
+  VIM_OP_DJ / DK / DL         dj / dk / dl
+  VIM_OP_D0 / DDOL / DG       d0 / d$ / dG
+  VIM_OP_C*                   同上，前缀 C（cc/cw/cb/ce/cj/ck/cl/c0/c$/cG）
+  VIM_OP_Y*                   同上，前缀 Y（yy/yw/yb/ye/yj/yk/yl/y0/y$/yG）
+  VIM_OP_DGG / CGG / YGG      dgg / cgg / ygg
+
+  缩进层用
+  ─────────────────────────────────────────────────────
+  VIM_OP_GT / VIM_OP_LT       >> / <<
+  VIM_OP_GT_W 等              缩进到 motion 范围（W/B/E/J/K 各一个）
+
+  归一化（glue 内部用，不由层产出）
+  ─────────────────────────────────────────────────────
+  VIM_H / VIM_J / VIM_K / VIM_L   层映射的 KC_LEFT/DOWN/UP/RGHT 归一化而来
+
+  模式开关
+  ─────────────────────────────────────────────────────
+  VIM_TOGGLE              Fn+Caps 开关 vim
 ```
 
-> `x`/`X` 在 NORMAL 层直接映射为 `KC_DEL`/`KC_BSPC`，**没有** `VIM_X` 键码。
+> `x`/`X` 在 NORMAL 层直接映射为 `KC_DEL`/`KC_BSPC`（不经 glue）；
+> 小写 `x` 的计数由层映射的原生码承担，大写 `X` 用 `VIM_X_UPPER`（必须先清 Shift）。
 
 ## 4.7 多行 Shift 选择法
 
