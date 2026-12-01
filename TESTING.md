@@ -4354,3 +4354,32 @@ PATCH2: gaps=16 rules=62
 - Q3-0012 [G51] 输入：VISUAL / VISUAL_LINE 下按 g 后立即切模式（如按 v 或 V）；期望：g 前缀随切层丢弃，进入目标模式后不残留任何 pending；判定：切模式后的第一次按键按目标模式的语义执行，无 gg 的 Ctrl+Shift+Home 帧。
 
 PATCH3: gaps=3(49-51) rules=12
+
+# 补丁 v5（操作符层：D_OP / C_OP / Y_OP / Z_OP / INDENT）
+
+## 补丁 v5：操作符层（D_OP / C_OP / Y_OP / Z_OP / INDENT）
+
+- V-0001 [L01] 输入：NORMAL 下按 d；期望：宿主零帧，模式进入 D_OP；判定：帧数==0、mode==D_OP。
+- V-0002 [L01] 输入：D_OP 下按 d；期望：`Ctrl+X` 删除 N 行（N 由计数决定，默认 1）；判定：帧序列为 Home,Home,Shift+Down×(N-1),Shift+End,Shift+→,Ctrl+X（N=1 时无 Shift+Down），mode 回 NORMAL。
+- V-0003 [L01] 输入：D_OP 下按 w；期望：`Ctrl+X` 删除到下一词首；判定：帧序含 `Ctrl+Right` 选中后一次 `Ctrl+X`，mode 回 NORMAL。
+- V-0004 [L01] 输入：D_OP 下按 b / e；期望：分别删到上一词首 / 词尾；判定：`Ctrl+Left` / `Ctrl+Right` 后各一次 `Ctrl+X`。
+- V-0005 [L01] 输入：D_OP 下按 j / k / l；期望：分别删到下一行 / 上一行 / 当前字符；判定：对应 `Shift+Down` / `Shift+Up` / `Shift+Right` 后一次 `Ctrl+X`。
+- V-0006 [L01] 输入：D_OP 下按 0 / $ / G；期望：删到行首 / 行尾 / 文档末；判定：`Home` / `End` / `Ctrl+End` 后各一次 `Ctrl+X`。
+- V-0007 [L01] 输入：D_OP 下按 g 再按 g；期望：删到文档首；判定：`Ctrl+Home` 选中后一次 `Ctrl+X`。
+- V-0008 [L01] 输入：D_OP 下按非目标键（如 q）；期望：先回 NORMAL，q 按 NORMAL 语义处理（吞键）；判定：无 `Ctrl+X` 帧、mode==NORMAL。
+- V-0009 [L01] 输入：D_OP 下按 Esc；期望：回 NORMAL，零帧；判定：帧数==0、mode==NORMAL。
+- V-0010 [L02] 输入：NORMAL 下按 c；期望：零帧进入 C_OP；后续 c/w/b/e/j/k/l/0/$/G/g 分别发对应 `VIM_OP_C*`，动作后进 Insert；判定：mode 序列 NORMAL→C_OP→INSERT。
+- V-0011 [L02] 输入：C_OP 下按 c；期望：删 N 行、留一个空行、进 Insert，寄存器为行级；判定：`Ctrl+X` 后补 `Shift+Enter,←`，mode==INSERT。
+- V-0012 [L02] 输入：C_OP 下按非目标键；期望：回 NORMAL 重识别；判定：mode==NORMAL、无 `Ctrl+X`。
+- V-0013 [L03] 输入：NORMAL 下按 y；期望：零帧进入 Y_OP；后续目标发 `VIM_OP_Y*`，动作只写寄存器不改缓冲区；判定：无 `Ctrl+X`、模式回 NORMAL。
+- V-0014 [L03] 输入：Y_OP 下按 y；期望：复制 N 行并补一次 Esc 取消宿主残留选区；判定：`Ctrl+C` 后紧跟 `Esc` 两帧，mode==NORMAL。
+- V-0015 [L03] 输入：Y_OP 下按 e；期望：复制到词尾；判定：`Ctrl+Shift+Right` 选中后 `Ctrl+C`，mode==NORMAL。
+- V-0016 [L04] 输入：NORMAL 下按 Z；期望：零帧进入 Z_OP；判定：帧数==0、mode==Z_OP。
+- V-0017 [L04] 输入：Z_OP 下按 Z；期望：保存（`Ctrl+S` 和弦）、回 NORMAL；判定：帧序列为 `Ctrl+S↓,Ctrl+S↑`，mode==NORMAL。
+- V-0018 [L04] 输入：Z_OP 下按非 Z 键；期望：回 NORMAL 并重识别该键；判定：无 `Ctrl+S` 帧、mode==NORMAL。
+- V-0019 [L05] 输入：NORMAL 下按 > ；期望：零帧进入 INDENT；再按 > → `>>`（`Tab`）；按 < → 反缩进（`Shift+Tab`）；判定：`Tab`/`Shift+Tab` 各一次、mode 回 NORMAL。
+- V-0020 [L05] 输入：INDENT 下按 w / j 等目标；期望：缩进到该 motion 覆盖的范围；判定：先选中范围再 `Tab`，mode 回 NORMAL。
+- V-0021 [L06] 输入：NORMAL 下按 3 再按 d 再按 d；期望：删 3 行（不是 1 行，也不是 9 行）；判定：`Shift+Down` 出现 2 次、`Ctrl+X` 一次。
+- V-0022 [L06] 输入：检查层表配置；期望：存在 delete_op_layer / change_op_layer / yank_op_layer / z_layer / indent_layer 五个字段，且与其他层字段互不相同；判定：字段齐全、六值两两不等。
+
+PATCH5: layers=5 rules=22
