@@ -139,7 +139,7 @@ qmk-vim-fn
   右 Shift 剥离（不发 Shift）
 ```
 
-**消费 press 的键，release 也必须一并消费**（记住已消费的键、无条件吞），否则会多打出一个键。
+**消费 press 的键，release 也必须一并消费**（按当前模式判定），否则会多打出一个键。
 
 ### 1.2 CAPS
 
@@ -758,7 +758,7 @@ qmk-vim-fn
 **Esc（Insert ↔ Normal 切换）**：`Insert` 按 `Esc` → 吞键进 `Normal`（不发 Esc）；`Normal` 空闲按 `Esc` → 发真实 `Esc` 回 `Insert`，并开启 **3s 宽限窗口**（窗口内再按 `Esc` 仍是真实 `Esc`，不切回 Normal；窗口过期后恢复切换语义）。
 
 - **Normal 下按住 `Ctrl`/`Alt`/`GUI`**：普通键组合原样透传宿主（如 `Ctrl+C`）；**仅 `h/j/k/l` 例外**——仍作方向键并与该修饰键组合（如 `Win+h` 发 `Win+←`）。
-- **消费 press 的组合键，其 release 也须一并消费**：如 `Shift+Esc` 改发 `~`/`` ` `` 后，其抬起必须吞掉，否则会多打出一个键。
+- **消费 press 的组合键，其 release 也须一并消费**：如 `Shift+Esc` 改发 `~`/`` ` `` 后，其抬起必须吞掉，否则会多打出一个键（按模式判定，不维护独立配对表）。
 - **右 `Shift`**（仅 vim 开启）：单独不发送；与其它键同按才临时补左 Shift（`右Shift+a`=`A`、`右Shift+Ctrl+C`=`Ctrl+Shift+C`）。
 
 #### 3.4.3 状态指示（RGB）
