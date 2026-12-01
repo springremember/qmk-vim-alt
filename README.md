@@ -287,6 +287,11 @@ qmk-vim-fn
   visual_line_g_layer      VISUAL_LINE_G       g（VISUAL_LINE 层）         行选 g 前缀（见 2.8c）
   delete_op_layer          D_OP                d（NORMAL 层）              删除操作符（见 §2.10a）
   delete_op_g_layer        D_OP_G              g（D_OP 层）                dgg（见 §2.10a）
+  delete_op_shift_layer    D_OP_SHIFT          Shift（D_OP 层）            d$ / dG 等大写目标
+  change_op_shift_layer    C_OP_SHIFT          Shift（C_OP 层）            c$ / cG
+  yank_op_shift_layer      Y_OP_SHIFT          Shift（Y_OP 层）            y$ / yG
+  indent_shift_layer       INDENT_SHIFT        Shift（INDENT 层）          反缩进 <
+  z_shift_layer            Z_OP_SHIFT          Shift（Z_OP 层）            （预留）
   change_op_layer          C_OP                c（NORMAL 层）              修改操作符（见 §2.10b）
   change_op_g_layer        C_OP_G              g（C_OP 层）                cgg
   yank_op_layer            Y_OP                y（NORMAL 层）              复制操作符（见 §2.10c）
