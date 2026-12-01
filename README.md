@@ -924,8 +924,6 @@ qmk-vim-fn
   VIM_D           d（operator）
   VIM_C           c（operator）
   VIM_Y           y（operator）
-  VIM_CTRL_F      Ctrl+f（PageDown）
-  VIM_CTRL_B      Ctrl+b（PageUp）
   VIM_D_UPPER     D（删到行尾）
   VIM_C_UPPER     C（改到行尾）
   VIM_Y_UPPER     Y（复制行）
@@ -933,6 +931,12 @@ qmk-vim-fn
   VIM_A           a（右侧插入）
   VIM_O           o（下方插入）
   VIM_V           v（进 Visual）
+  VIM_ZERO        0（行首 Home）
+  VIM_DOLLAR      $（行尾 End）
+  VIM_G           G（Ctrl+End，文档末）
+  VIM_G_LOWER     g（前缀，进 NORMAL_G 层）
+  VIM_X           x（删字符，写无名寄存器）
+  VIM_X_UPPER     X（删前一字符）
   VIM_W/B/E       w/b/e（Ctrl+箭头，motion）
   VIM_P           p（粘贴）
   VIM_U           u（撤销）
