@@ -158,7 +158,7 @@ qmk-vim-fn
 **判定表（四种基本 + 两个特殊场景）**：
 
 ```
-  当前状态                      press→release 时长   结果
+  当前状态                      press→release 时长   结果（宿主 = 接收按键的电脑）
   ────────────────────────────────────────────────────────────────────────────
   Insert（宽限窗口外）          任意                 → Normal，宿主零帧
   Insert（宽限窗口内）          < 200ms              → 发真 Esc，留 Insert，重置窗口
@@ -789,11 +789,27 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
 
 ### 2.10b 修改操作符（C_OP）
 
-与 D_OP 完全同构，目标键 `c/w/b/e/j/k/l/0/$/G/g` 分别映射为 `VIM_OP_CC/CW/CB/CE/CJ/CK/CL/C0/CDOL/CG`，动作是「改」并进 Insert。
+与 D_OP 同一套目标键，只是动作换成「改」并进 Insert：
+
+```
+  cc → VIM_OP_CC（改 N 行）      cw → VIM_OP_CW（改到下一词首）
+  cb → VIM_OP_CB（改到上一词首）  ce → VIM_OP_CE（改到词尾）
+  cj → VIM_OP_CJ（改到下一行）    ck → VIM_OP_CK（改到上一行）
+  cl → VIM_OP_CL（改当前字符）    c0 → VIM_OP_C0（改到行首）
+  c$ → VIM_OP_CDOL（改到行尾）    cG → VIM_OP_CG（改到文档末）
+  g  → 进 C_OP_G 子层，再按 g = cgg（改到文档首）
+```
 
 ### 2.10c 复制操作符（Y_OP）
 
-与 D_OP 完全同构，目标键映射为 `VIM_OP_YY/YW/YB/YE/YJ/YK/YL/Y0/YDOL/YG`，动作是「复制」写寄存器，不改缓冲区。
+与 D_OP 同一套目标键，动作换成「复制」（只写剪贴板，不改内容）：
+
+```
+  yy → VIM_OP_YY（复制 N 行）    yw → VIM_OP_YW    yb → VIM_OP_YB
+  ye → VIM_OP_YE                yj → VIM_OP_YJ    yk → VIM_OP_YK
+  yl → VIM_OP_YL                y0 → VIM_OP_Y0    y$ → VIM_OP_YDOL
+  yG → VIM_OP_YG                g  → 进 Y_OP_G 子层，再按 g = ygg
+```
 
 ### 2.10d 保存（Z_OP）【目的：ZZ 用层实现】
 
