@@ -4886,3 +4886,14 @@ PATCH16H: fix=4 voids=11 restore=4 rules=4
     X-0114 输入：VISUAL_SHIFT 按 g；期望：VIM_VIS_G → Ctrl+Shift+End；断言：帧为 Ctrl+Shift+End、不是 Ctrl+End。
     X-0115 输入：NORMAL_SHIFT 按 g；期望：VIM_G_UPPER → Ctrl+End；断言：帧为 Ctrl+End、不带 Shift。
 ```
+
+### 10.8 V c / V s 的留空行尾串
+
+```
+  裁决：V c、V s（字符选与行选都一样）在 Ctrl+X 之后必须补 Shift+Enter,←，
+        让原位置留一个空行并进入 Insert——与 cc/S 完全等价。
+  作废：C 稿 R-0708（只断言 Ctrl+X 后进 BASE，漏了留空行）
+  补规则：
+    X-0116 输入：VISUAL 按 c；期望：Ctrl+X,Shift+Enter,← → 进 Insert；断言：Shift+Enter 1 次、Left 1 次。
+    X-0117 输入：VISUAL_LINE 按 c；期望：Shift+→,Ctrl+X,Shift+Enter,← → 进 Insert；断言：同上。
+```
