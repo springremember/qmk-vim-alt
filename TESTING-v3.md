@@ -5,7 +5,7 @@
 
 ---
 
-# 稿 A（1271 条）
+# 稿 A（1270 条）
 
 # qmk-vim-fn 测试规则（16 层方案·独立稿 A）
 
@@ -2876,7 +2876,7 @@ RULES: total=1497 groups=12
 
 ---
 
-# 稿 C（1278 条）
+# 稿 C（1277 条）
 
 # qmk-vim-fn 完整测试规则（16 层规格，C 版）
 
@@ -4326,8 +4326,8 @@ RULES: total=1277 groups=12
 - X-0025 输入：VIM_VIS_B；期望：Ctrl+Shift+←；断言：帧为 Ctrl+Shift+←。
 - X-0026 输入：VIM_VIS_E；期望：Ctrl+Shift+→；断言：帧为 Ctrl+Shift+→。
 - X-0027 输入：VIM_VIS_0；期望：Shift+Home；断言：帧为 Shift+Home。
-- X-0028 输入：VIM_VIS_CARET；期望：Shift+Home（首非空白近似）；断言：帧为 Shift+Home。
-- X-0029 输入：VIM_VIS_DOL；期望：Shift+End；断言：帧为 Shift+End、不含 Shift+→。
+- X-0028 输入：**字符选下** glue 收到 VIM_VIS_CARET；期望：Shift+Home（首非空白近似）；断言：帧为 Shift+Home（行选下应零帧）。
+- X-0029 输入：**字符选下** glue 收到 VIM_VIS_DOL；期望：Shift+End；断言：帧为 Shift+End、不含 Shift+→（行选下应零帧）。
 - X-0030 输入：VIM_VIS_G；期望：Ctrl+Shift+End；断言：帧为 Ctrl+Shift+End。
 - X-0031 输入：VIM_VIS_GG；期望：Ctrl+Shift+Home；断言：帧为 Ctrl+Shift+Home。
 
@@ -4545,7 +4545,8 @@ PATCH16C: conflicts=14 voids=12
         补丁：C-04 里多写的 Esc 已删（见 D-10）
 
   E-02  操作符层 1-9 吞掉
-        裁决：d/c/y/>/< 之后按 1-9 → 零帧、count 不变、层不变
+        裁决：d/c/y/>/< 之后按 **无 Shift** 的 1-9 → 零帧、count 不变、层不变
+              （带 Shift 的 4/6/g 走各自分支，见 X-0106~X-0110）
         依据：§3.2「操作符后不支持计数」
         正例：d3w 退化为 dw（按 d 后按 3 被吞，再按 w 执行 dw）
 
@@ -4763,8 +4764,8 @@ PATCH16F: fix=2 gaps=13 voids=2
 - X-0091 输入：glue 收到 VIM_O；期望：End ↓↑, Shift+Enter ↓↑ 后进 Insert；断言：帧序为 End,Shift+Enter。
 - X-0092 输入：Normal 下 p（字符级）；期望：→ 先发，再 Ctrl+V；断言：首帧为 Right、随后 Ctrl+V。
 - X-0093 输入：C_OP 下**无 Shift** 按 1-9；期望：零帧、count 不变、层仍 C_OP；断言：帧数为 0、count 值与按下前相同、层仍 C_OP。
-- X-0106 输入：C_OP 下按住 Shift 按 4；期望：c$（Shift+End+Ctrl+X）；断言：Ctrl+X 1 次、无 Shift+Down。
-- X-0107 输入：C_OP 下按住 Shift 按 g；期望：cG（Ctrl+Shift+End+Ctrl+X）；断言：Ctrl+X 1 次。
+- X-0106 输入：C_OP 下按住 Shift 按 4；期望：c$（Shift+End+Ctrl+X）后进 Insert；断言：Ctrl+X 1 次、层为 BASE。
+- X-0107 输入：C_OP 下按住 Shift 按 g；期望：cG（Ctrl+Shift+End+Ctrl+X）后进 Insert；断言：Ctrl+X 1 次、层为 BASE。
 - X-0094 输入：Y_OP 下**无 Shift** 按 1-9；期望：零帧、count 不变、层仍 Y_OP；断言：帧数为 0、count 值与按下前相同、层仍 Y_OP。
 - X-0108 输入：Y_OP 下按住 Shift 按 4；期望：y$（Shift+End+Ctrl+C+Esc）；断言：Ctrl+C 1 次。
 - X-0109 输入：Y_OP 下按住 Shift 按 g；期望：yG（Ctrl+Shift+End+Ctrl+C+Esc）；断言：Ctrl+C 1 次。
@@ -4820,7 +4821,7 @@ PATCH16G: fix=6 voids=6 rules=13
 
 ### 10.3 落地 X-0087 / X-0088 并补鼠标 Esc 两模式
 
-- X-0087 输入：Normal 下按住右 Shift 按 a；期望：不补左 Shift，a 按 vim 语义进 Insert；断言：无 Shift 帧、层为 BASE。
+- X-0087（与 X-0042 同义，任选其一执行）输入：Normal 下按住右 Shift 按 a；期望：不补左 Shift，a 按 vim 语义进 Insert；断言：无 Shift 帧、层为 BASE。
 - X-0088 输入：VISUAL 下按住右 Shift 按 h；期望：不补左 Shift，h 扩展选区；断言：无 Shift 帧、层仍 VISUAL。
 - X-0102 输入：VISUAL 进鼠标模式后按 Esc；期望：回 VISUAL 再按可视 Esc 规则 → 退选区 + 恰好 1 Esc；断言：Esc 帧 1 个、层为 NORMAL。
 - X-0103 输入：VISUAL_LINE 进鼠标模式后按 Esc；期望：回 VISUAL_LINE 再按行选 Esc 规则 → NORMAL + 1 Esc；断言：Esc 帧 1 个。

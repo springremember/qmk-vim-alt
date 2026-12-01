@@ -815,7 +815,8 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
    ├── Fn+Caps 打开 → 从 Insert 开始，从此进入 Vim 行为
    ├── Fn+Caps 再按 → 关闭，强制切回 BASE 层并清 count
    └── 关闭期间：右 Shift、Caps 都是普通修饰键
-   ├── 右 Shift + 字母 ────────→ 临时补左 Shift（右Shift+a = A）
+   ├── 右 Shift + 字母（仅 Insert）→ 临时补左 Shift（右Shift+a = A）
+   │   Normal / Visual / 行选下不补，字母走 vim 语义；vim 关闭时它就是普通修饰键
    ├── 右 Shift + 数字（仅 Insert）──→ 见下
    └── 松开右 Shift ──────────→ 撤下左 Shift
   vim 关闭时 ──→ 右 Shift 与普通修饰键无异
