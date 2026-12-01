@@ -4203,7 +4203,7 @@ RULES: total=1277 groups=12
 
 # 合计
 
-三稿共 4046 条（A/B/C 全部保留，未去重）。
+三稿共 4044 条（A 1270 + B 1497 + C 1277，全部保留，未去重）。
 
 ---
 
@@ -4620,8 +4620,9 @@ PATCH16D: gaps=6 rules=6 fix=2
       有 Shift → VIM_OP_DG（dG）
     其余数字位（1/2/3/5/6/7/8/9）：吞掉；0 是 Home 命令，正常执行
 
-  X-0054 修正（空文档 dd 与 V d 统一）
-    空文档按 dd → 与 V d 一样发固定序列：Home ↓↑、Shift+End ↓↑、Shift+→ ↓↑、Ctrl+X ↓↑
+  X-0054 修正（空文档 dd 与 V d 的区别）
+    空文档按 dd → Home,Home,Shift+End,Shift+→,Ctrl+X
+    空文档按 V d → Home,Shift+End,Shift+→,Ctrl+X（V 已发 Home）
     （不是零帧：§4.5b 的序列是固定的，键盘读不到屏幕，无法知道文档是空的）
 
   X-0046 修正（不约束修饰键格）
@@ -4709,7 +4710,7 @@ PATCH16F: fix=2 gaps=13 voids=2
     （两个 Home：第一个归零列，第二个归行首）
 
   X-0075（改）3Y 的固定序列
-    正确序列：Home ↓↑, Home ↓↑, Shift+Down ↓↑×(N−1), Ctrl+C ↓↑, Esc ↓↑, Up ↓↑
+    正确序列：Home ↓↑, Home ↓↑, Shift+Down ↓↑×N, Ctrl+C ↓↑, Esc ↓↑, Up ↓↑
 
   X-0064（改）INDENT / Z_OP 的非目标格
     非目标格：非数字、非修饰键 → VIM_PASSTHRU
@@ -4752,7 +4753,7 @@ PATCH16F: fix=2 gaps=13 voids=2
   D-15 最终版（覆盖旧的「五节为最终层」）
     本文件从「一、冲突裁决」到「十、最小修复」的全部内容共同构成最终裁决层；
     任何编号出现过两次的（D-12、X-0041/42、X-0054、X-0075、X-0064、X-0046），
-    以**编号更大的一节**（即本节）为准。
+    以**节号更大的一节**为准（十 > 九 > 八 > … > 一）。
 ```
 
 ### 9.4 补十条正向规则
