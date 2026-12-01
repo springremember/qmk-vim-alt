@@ -1647,6 +1647,8 @@ typedef struct {
   VIM_VIS_C   Ctrl+X ↓↑ → 进 Insert
   VIM_VIS_S   Ctrl+X ↓↑ → 进 Insert
   VIM_VIS_P   Ctrl+V ↓↑, Esc ↓↑ → 回 NORMAL
+  VIM_VIS_DOL   字符选：Shift+End ↓↑（不含 Shift+→）；行选：不发键
+  VIM_VIS_CARET 字符选：Shift+Home ↓↑；行选：不发键
 
   缩进
   ──────────────────────────────────────────────────────────────

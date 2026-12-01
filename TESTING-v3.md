@@ -4761,15 +4761,17 @@ PATCH16F: fix=2 gaps=13 voids=2
 - X-0090 输入：glue 收到 VIM_A；期望：→ ↓↑ 后进 Insert；断言：帧为 Right、层为 BASE。
 - X-0091 输入：glue 收到 VIM_O；期望：End ↓↑, Shift+Enter ↓↑ 后进 Insert；断言：帧序为 End,Shift+Enter。
 - X-0092 输入：Normal 下 p（字符级）；期望：→ 先发，再 Ctrl+V；断言：首帧为 Right、随后 Ctrl+V。
-- X-0093 输入：C_OP 下按 1-9；期望：零帧、count 不变、层仍 C_OP；断言：帧数为 0。
-- X-0094 输入：Y_OP 下按 1-9；期望：零帧、count 不变、层仍 Y_OP；断言：帧数为 0。
+- X-0093 输入：C_OP 下按 1-9；期望：零帧、count 不变、层仍 C_OP；断言：帧数为 0、count 值与按下前相同、层仍 C_OP。
+- X-0094 输入：Y_OP 下按 1-9；期望：零帧、count 不变、层仍 Y_OP；断言：帧数为 0、count 值与按下前相同、层仍 Y_OP。
 - X-0095 输入：Normal 按 3 再按 D；期望：Home,Shift+Down×2,Shift+End,Shift+→,Ctrl+X；断言：Shift+Down 2 次、Ctrl+X 1 次。
 - X-0096 输入：D_OP 按 3 再按 $（Shift+4）；期望：3 被吞、$ 执行 d$（Shift+End+Ctrl+X）；断言：Ctrl+X 1 次、无 Shift+Down。
 - X-0097 输入：D_OP 按 3 再按 0；期望：3 被吞、0 执行 d0（Shift+Home+Ctrl+X）；断言：Ctrl+X 1 次。
 - X-0098 输入：D_OP 按 Shift+6；期望：吞掉（d^ 不提供）；断言：帧数为 0、层仍 D_OP。
 - X-0099 输入：Normal 按 V 进行选、y 复制、p 粘贴；期望：End,→,Shift+Enter,Ctrl+V（末尾无 Esc）；断言：帧序固定。
-- X-0100 输入：VISUAL_SHIFT 按 Shift+4；期望：VIM_VIS_DOL → Shift+End；断言：帧为 Shift+End、不含 Shift+→。
-- X-0101 输入：VISUAL_SHIFT 按 Shift+6；期望：VIM_VIS_CARET → Shift+Home；断言：帧为 Shift+Home。
+- X-0100 输入：VISUAL（字符选）下按 Shift+4；期望：VIM_VIS_DOL → Shift+End；断言：帧为 Shift+End、不含 Shift+→。
+- X-0104 输入：VISUAL_LINE（行选）下按 Shift+4；期望：不发键、行范围不变；断言：帧数为 0。
+- X-0101 输入：VISUAL（字符选）下按 Shift+6；期望：VIM_VIS_CARET → Shift+Home；断言：帧为 Shift+Home。
+- X-0105 输入：VISUAL_LINE（行选）下按 Shift+6；期望：不发键、行范围不变；断言：帧数为 0。
 
 PATCH16G: fix=6 voids=6 rules=13
 
