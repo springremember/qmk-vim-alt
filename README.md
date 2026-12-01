@@ -258,7 +258,6 @@ qmk-vim-fn
 ```
 
 ### 2.0.1 层互斥与切层丢弃
-### 2.0.1 层互斥与切层丢弃
 
 **层互斥（QMK 原生 `TO()`）**：
 
@@ -401,7 +400,7 @@ qmk-vim-fn
 
 **重要**：本层所有键码都必须在 glue 发键前清掉物理 Shift，否则 `D` 会变成 `Ctrl+Shift+X`。
 
-### 2.3 普通的 CTRL（NORMAL_CTRL）### 2.3 普通的 CTRL（NORMAL_CTRL）【目的：把 VIM 的 Ctrl 单字母指令用层实现】
+### 2.3 普通的 CTRL（NORMAL_CTRL）【目的：把 VIM 的 Ctrl 单字母指令用层实现】
 
 ```
   NORMAL_CTRL 层
@@ -673,7 +672,33 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
   Esc ─────→ 回 VISUAL_LINE 后再按 VISUAL_LINE 的 Esc 规则处理
 ```
 
-### 2.11a 删除操作符（D_OP）【目的：d 之后的单键目标用层实现】
+### 2.9 右 Shift 懒发送（仅 vim 开启）
+
+```
+  vim 开启时
+   ├── 孤立右 Shift 按下/抬起 ──→ 不发任何键（避免输入法切换）
+   ├── 右 Shift + 字母 ────────→ 临时补左 Shift（右Shift+a = A）
+   ├── 右 Shift + 数字（仅 Insert）──→ 见下
+   └── 松开右 Shift ──────────→ 撤下左 Shift
+  vim 关闭时 ──→ 右 Shift 与普通修饰键无异
+```
+
+**右 Shift + 数字**：
+
+```
+  Insert 模式（右 Shift 当 F 区用）
+    右Shift+1..9 ──→ F1..F9
+    右Shift+0    ──→ F10
+    右Shift+-    ──→ F11
+    右Shift+=    ──→ F12
+    右 Shift 本身仍不发出
+
+  Normal / Visual / Visual-Line（数字是计数前缀）
+    右Shift+1..9 ──→ 零帧：数字被裁为计数，右 Shift 不补左 Shift，
+                      也不留悬空修饰
+```
+
+### 2.10a 删除操作符（D_OP）【目的：d 之后的单键目标用层实现】
 
 ```
   D_OP 层（d 已按下，等目标）
@@ -707,15 +732,15 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
 **进入**：NORMAL 层按 `d` → `TO(delete_op_layer)`
 **计数**：数字在 NORMAL 层已记进 glue 的 count，层里按目标后由 glue 按 count 执行
 
-### 2.11b 修改操作符（C_OP）
+### 2.10b 修改操作符（C_OP）
 
 与 D_OP 完全同构，目标键 `c/w/b/e/j/k/l/0/$/G/g` 分别映射为 `VIM_OP_CC/CW/CB/CE/CJ/CK/CL/C0/CDOL/CG`，动作是「改」并进 Insert。
 
-### 2.11c 复制操作符（Y_OP）
+### 2.10c 复制操作符（Y_OP）
 
 与 D_OP 完全同构，目标键映射为 `VIM_OP_YY/YW/YB/YE/YJ/YK/YL/Y0/YDOL/YG`，动作是「复制」写寄存器，不改缓冲区。
 
-### 2.11d 保存（Z_OP）【目的：ZZ 用层实现】
+### 2.10d 保存（Z_OP）【目的：ZZ 用层实现】
 
 ```
   Z_OP 层
@@ -728,7 +753,7 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
 
 **进入**：NORMAL 层按 `Z` → `TO(z_layer)`
 
-### 2.11e 缩进操作符（INDENT）
+### 2.10e 缩进操作符（INDENT）
 
 ```
   INDENT 层
@@ -743,32 +768,6 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
 ```
 
 **进入**：NORMAL 层按 `>` 或 `<` → `TO(indent_layer)`（记住方向）
-
-### 2.9 右 Shift 懒发送（仅 vim 开启）
-
-```
-  vim 开启时
-   ├── 孤立右 Shift 按下/抬起 ──→ 不发任何键（避免输入法切换）
-   ├── 右 Shift + 字母 ────────→ 临时补左 Shift（右Shift+a = A）
-   ├── 右 Shift + 数字（仅 Insert）──→ 见下
-   └── 松开右 Shift ──────────→ 撤下左 Shift
-  vim 关闭时 ──→ 右 Shift 与普通修饰键无异
-```
-
-**右 Shift + 数字**：
-
-```
-  Insert 模式（右 Shift 当 F 区用）
-    右Shift+1..9 ──→ F1..F9
-    右Shift+0    ──→ F10
-    右Shift+-    ──→ F11
-    右Shift+=    ──→ F12
-    右 Shift 本身仍不发出
-
-  Normal / Visual / Visual-Line（数字是计数前缀）
-    右Shift+1..9 ──→ 零帧：数字被裁为计数，右 Shift 不补左 Shift，
-                      也不留悬空修饰
-```
 
 ## 3. 执行层（层 + glue）
 
