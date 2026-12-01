@@ -233,7 +233,7 @@ qmk-vim-fn
 
 ### 2.0.0 唯一权威层表
 
-**本表是层号与用途的唯一权威**；与归档的 `docs/archive/vim/design.md §4.19.2`（7 层通用描述）冲突时，以本表为准。
+**本表是层号与用途的唯一权威**，本 README 内不做其它层表。
 
 ```
   层号  名称                触发                    内容
@@ -631,10 +631,9 @@ qmk-vim-fn
 - `G`/`gg` 丢计数
 
 
-
 ### 3.3 动作参考（移动 / 编辑 / 插入 / 计数 / 前缀 / Visual）
 
-> 速查表。权威规格见 [`docs/archive/vim/readme.md`](docs/archive/vim/readme.md)。
+> 速查表。
 
 #### 3.3.1 移动（Normal / Visual）
 
@@ -730,8 +729,8 @@ qmk-vim-fn
 
 #### 3.3.7 计数（**本项目为单数字，见 §3.2**）
 
-> 注意：`docs/archive/vim/readme.md` 描述的是多位计数（≤99、`2d3w` 相乘）；本 README 采用
-> `docs/archive/vim/design.md §4.19` 的**单数字**规则（1-9，后按覆盖，不累积不乘积）。以本节为准。
+> 注意：本项目采用**单数字**计数（1-9，后按覆盖，不累积、不乘积）；
+> 不是多位计数，也不支持 `2d3w` 这种前后相乘。
 
 ```
   作用于 ──→ 移动、行操作（Ndd/Nyy/Ncc）、缩进（N>>）、单键编辑、NC/ND/NY
@@ -796,7 +795,7 @@ qmk-vim-fn
 
 ### 3.4 鼠标 / Caps / RGB / 不提供
 
-> 速查表。权威规格见 [`docs/archive/vim/readme.md`](docs/archive/vim/readme.md) §8–§11。
+> 速查表。
 
 #### 3.4.1 鼠标模式（键盘层）
 
@@ -873,7 +872,7 @@ qmk-vim-fn
 
 # 二、fn 层规范
 
-> 权威规格见 [`docs/archive/fn/readme.md`](docs/archive/fn/readme.md)。**前提**：键盘自身没有占用这些组合；被占用的由键盘定义。
+> **前提**：键盘自身没有占用这些组合；被占用的由键盘定义。
 
 ## 2.1 基础规则
 
@@ -1055,24 +1054,16 @@ qmk-vim-fn
 
 # 五、工程规范
 
-三份规范是权威，本节只是索引：
-
-```
-  流程与同步 ──→ qmk/README.md（文档先行六步、编译归档、验证清单）
-  验收与预算 ──→ qmk/engineering-spec.md（验收基线、矩阵测试、键码预算）
-  测试纪律 ───→ qmk/testing-rules.md（TDD 八条、帧感知、变异门禁）
-```
-
 ## 5.1 文档先行
 
-改代码前先改文档（硬性顺序）。六步流程见 [`qmk/README.md`](qmk/README.md) §2。
+改代码前先改文档（硬性顺序）。
 
 ## 5.2 验收基线
 
 - `make test` 全绿
 - `make glue-test` 全绿
 - 功能套件全绿
-- 矩阵测试无 NEW-FAIL（见 [`qmk/engineering-spec.md`](qmk/engineering-spec.md) §3）
+- 矩阵测试无 NEW-FAIL
 
 ## 5.3 测试规则
 
@@ -1082,9 +1073,7 @@ qmk-vim-fn
   变异门禁 ── 关键断言必须非空转
 ```
 
-细则见 [`qmk/testing-rules.md`](qmk/testing-rules.md)。
 
 ## 5.4 键码预算规范
 
-键码是**正确性资源**（不只是速度）：溢出 = 丢键 = 数据损坏。详见
-[`qmk/engineering-spec.md`](qmk/engineering-spec.md) §4。
+键码是**正确性资源**（不只是速度）：溢出 = 丢键 = 数据损坏。
