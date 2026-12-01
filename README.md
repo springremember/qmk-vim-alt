@@ -44,6 +44,14 @@ qmk-vim-fn
 │    │    │    ├── 其他按键 ── 字母/符号吞掉；F 区/媒体键透传
 │    │    │    └── 修饰符 ──── Shift→SHIFT、Ctrl→CTRL、Alt/GUI→按住期间后续按键全部透传（层里显式给 BASE 值）
 │    │    │
+│    │    ├── 可视 G（VISUAL_G）【目的：可视模式下的 g 前缀用层实现】
+│    │    │    ├── g ────────→ gg（Ctrl+Shift+Home，扩选到文档首）
+│    │    │    └── 回退 ───── 非 g 键立即回 VISUAL（无超时）
+│    │    │
+│    │    ├── 可视行 G（VISUAL_LINE_G）【目的：可视行模式下的 g 前缀用层实现】
+│    │    │    ├── g ────────→ gg（Ctrl+Shift+Home，扩选到文档首）
+│    │    │    └── 回退 ───── 非 g 键立即回 VISUAL_LINE（无超时）
+│    │    │
 │    │    ├── 普通的 G（NORMAL_G）【目的：g 前缀用层实现】
 │    │    │    ├── g ────────→ VIM_GG（Ctrl+Home）
 │    │    │    └── 回退 ───── 非 g 键立即回 NORMAL（无超时）
@@ -247,6 +255,8 @@ qmk-vim-fn
   normal_ctrl_layer        NORMAL_CTRL         LM(…, MOD_LCTL)             f/b → KC_PGDN/KC_PGUP（见 2.3）
   caps_hold_layer          CAPS_HOLD           LT(…, KC_LCTL)              Caps 按住期间；层内全空
   g_layer                  NORMAL_G            g（NORMAL 层）              g 前缀 → VIM_GG（见 2.8）
+  visual_g_layer           VISUAL_G            g（VISUAL 层）              g 前缀 → Ctrl+Shift+Home（见 2.8b）
+  visual_line_g_layer      VISUAL_LINE_G       g（VISUAL_LINE 层）          g 前缀 → Ctrl+Shift+Home（见 2.8c）
   visual_line_layer        VISUAL_LINE         V（NORMAL_SHIFT 层）         行选（见 2.5）
   visual_line_shift_layer  VISUAL_LINE_SHIFT   LM(…, MOD_LSFT)             行选大写（见 2.7）
 ```
@@ -429,8 +439,7 @@ qmk-vim-fn
    │    ├── c s ──────→ Ctrl+X + INSERT（修改）
    │    └── p ────────→ Ctrl+V + Esc（粘贴覆盖；Esc 取消宿主残留选区）
    │
-   │    > g ──→ 引擎前缀（等下一个 g 变 gg；非 g 清空并把该键当新命令重识别）
-   │    > gg ─→ Ctrl+Shift+Home（两键序列，层映射做不到，必须走引擎）
+   │    > g ──→ 进入 VISUAL_G 层，等下一个 g
    │
    ├── 4. 其他字母
    │    └── 吞掉（非法键，留在 VISUAL，不产生 pending）
@@ -465,7 +474,7 @@ qmk-vim-fn
    │    ├── c s ──────→ Ctrl+X + INSERT（改整行，留空行）
    │    └── p ────────→ Ctrl+V + Esc（粘贴覆盖；Esc 取消宿主残留选区）
    │
-   │    > gg ──→ 与 VISUAL 相同：g 是引擎前缀，非层映射
+   │    > g ──→ 进入 VISUAL_LINE_G 层，等下一个 g
    │
    ├── 4. 其他字母
    │    └── 吞掉（非法键，留在 VISUAL_LINE）
@@ -583,6 +592,71 @@ qmk-vim-fn
 > `VIM_G_LOWER` / `VIM_G`）。属目标未落地。
 >
 > VISUAL_LINE 层（层 13）与 VISUAL_LINE_SHIFT 层（层 14）在 keymap 中尚不存在（只有 `[0]..[11]`）；`VISUAL_LINE` 目前复用 VISUAL 层。
+
+### 2.8b 可视 G（VISUAL_G）【目的：可视模式下的 g 前缀用层实现】
+
+```
+  VISUAL_G 层
+   │
+   ├── 1. 切层
+   │    └── （无）
+   │
+   ├── 2. 字母成单个键
+   │    └── （无）
+   │
+   ├── 3. 字母成单个层键码
+   │    └── g → VIM_GG_VIS ──→ Ctrl+Shift+Home（扩选到文档首）
+   │
+   ├── 4. 其他字母
+   │    └── 非 g 键：先回 VISUAL，再把该键当新命令重新识别
+   │
+   └── 5. 修饰符情况
+        └── 回退：非 g 键立即回 VISUAL（无超时）
+```
+
+**进入**：VISUAL 层按 `g` → `TO(visual_g_layer)`
+
+**退出**：
+
+```
+  g → g ────→ 发 Ctrl+Shift+Home（扩选到文档首），然后 TO(visual_layer) 回 VISUAL
+  非 g 键 ──→ 先 TO(visual_layer)，再把该键当新命令重新识别
+  Esc ─────→ TO(visual_layer) 后再按 VISUAL 的 Esc 规则处理
+```
+
+**为什么单独成层**：可视下的 `gg` 是两键序列，单键层映射做不到；而按 `g` 之后的行为
+取决于下一个键是不是 `g`，按 §2.0.1 的分工归层（与 NORMAL_G 一致）。
+
+### 2.8c 可视行 G（VISUAL_LINE_G）【目的：可视行模式下的 g 前缀用层实现】
+
+```
+  VISUAL_LINE_G 层
+   │
+   ├── 1. 切层
+   │    └── （无）
+   │
+   ├── 2. 字母成单个键
+   │    └── （无）
+   │
+   ├── 3. 字母成单个层键码
+   │    └── g → VIM_GG_VLINE ──→ Ctrl+Shift+Home（扩选到文档首，整行）
+   │
+   ├── 4. 其他字母
+   │    └── 非 g 键：先回 VISUAL_LINE，再把该键当新命令重新识别
+   │
+   └── 5. 修饰符情况
+        └── 回退：非 g 键立即回 VISUAL_LINE（无超时）
+```
+
+**进入**：VISUAL_LINE 层按 `g` → `TO(visual_line_g_layer)`
+
+**退出**：
+
+```
+  g → g ────→ 发 Ctrl+Shift+Home（扩选到文档首），然后 TO(visual_line_layer) 回 VISUAL_LINE
+  非 g 键 ──→ 先 TO(visual_line_layer)，再把该键当新命令重新识别
+  Esc ─────→ 回 VISUAL_LINE 后再按 VISUAL_LINE 的 Esc 规则处理
+```
 
 ### 2.9 右 Shift 懒发送（仅 vim 开启）
 
@@ -1045,7 +1119,9 @@ qmk-vim-fn
   VIM_U           u（撤销）
   VIM_J           J（合并行）
   VIM_S           s（替换字符）
-  VIM_GG          g（Ctrl+Home）
+  VIM_GG          g（Ctrl+Home，NORMAL_G 层）
+  VIM_GG_VIS      g（Ctrl+Shift+Home，VISUAL_G 层）
+  VIM_GG_VLINE    g（Ctrl+Shift+Home，VISUAL_LINE_G 层）
   VIM_TOGGLE      开关 vim（Fn+Caps）
 ```
 
