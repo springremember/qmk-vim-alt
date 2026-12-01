@@ -365,7 +365,7 @@ qmk-vim-fn
    │    ├── b → VIM_B_UPPER ──→ B（Ctrl+← 上一词首）
    │    ├── e → VIM_E_UPPER ──→ E（Ctrl+→ 词尾近似）
    │    ├── g → VIM_G_UPPER ──→ G（Ctrl+End 文档末）
-   │    ├── x → KC_BSPC  ──────→ X（删前一字符，与NORMAL 层 的 X 一致）
+   │    ├── x → KC_BSPC  ──────→ X（删前一字符，与 NORMAL 层的 X 一致）
    │    ├── p → VIM_P_UPPER ──→ P（粘贴到光标前）
    │    ├── i → VIM_I_UPPER ──→ I（行首插入）
    │    ├── a → VIM_A_UPPER ──→ A（行尾插入）
