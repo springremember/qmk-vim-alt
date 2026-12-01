@@ -1602,7 +1602,7 @@ typedef struct {
               行选：Home ↓↑, Shift+End ↓↑, Shift+→ ↓↑, Ctrl+X ↓↑（删整行）
               带 count N 时：先 Home，再 Shift+Down ↓↑×(N−1)，再 Shift+End、Shift+→、Ctrl+X（一次）
   VIM_C_UPPER 字符选：Shift+End ↓↑, Ctrl+X ↓↑ → 进 Insert
-              行选：Home ↓↑, Shift+End ↓↑, Shift+→ ↓↑, Ctrl+X ↓↑, Shift+Enter ↓↑, ← ↓↑ → 进 Insert（留空行）
+              行选（DOWN 态）：Home ↓↑, Shift+End ↓↑, Shift+→ ↓↑, Ctrl+X ↓↑, Shift+Enter ↓↑, ← ↓↑ → 进 Insert（留空行）
               带 count N 时：先 Home，Shift+Down×(N−1)，Shift+End、Ctrl+X（一次），再进 Insert
   VIM_Y_UPPER 只用于 NORMAL_SHIFT 的 Y：Home,Home,Shift+Down×1,Ctrl+C ↓↑, Esc ↓↑, Up ↓↑（Y ≡ yy）
               带 count N 时：Shift+Down 展开为 N（一次 Ctrl+C）
@@ -1646,12 +1646,13 @@ typedef struct {
   ──────────────────────────────────────────────────────────────
   VIM_V       Shift+→ ↓↑ → 切到 VISUAL 层（先选中 1 个字符）
   VIM_VLINE   Home ↓↑, Shift+End ↓↑ → 切到 VISUAL_LINE 层（选中整行）
-  VIM_VIS_D   字符选：Ctrl+X ↓↑；行选：Shift+→ ↓↑, Ctrl+X ↓↑（先把换行纳入）→ 回 NORMAL
-  VIM_VIS_X   字符选：Ctrl+X ↓↑；行选：Shift+→ ↓↑, Ctrl+X ↓↑ → 回 NORMAL
-  VIM_VIS_Y   字符选：Ctrl+C ↓↑, Esc ↓↑；行选：Shift+→ ↓↑, Ctrl+C ↓↑, Esc ↓↑ → 回 NORMAL
-  （行选的 Shift+→ 是必须的：否则复制/删除不含换行，V y 就不是行级寄存器）
-  VIM_VIS_C   字符选：Ctrl+X ↓↑ → 进 Insert；行选：Shift+→ ↓↑, Ctrl+X ↓↑, Shift+Enter ↓↑, ← ↓↑ → 进 Insert（留空行）
-  VIM_VIS_S   字符选：Ctrl+X ↓↑ → 进 Insert；行选：Shift+→ ↓↑, Ctrl+X ↓↑, Shift+Enter ↓↑, ← ↓↑ → 进 Insert（留空行）
+  VIM_VIS_D   字符选：Ctrl+X ↓↑；行选（**DOWN 态**）：Shift+→ ↓↑, Ctrl+X ↓↑（先把换行纳入）→ 回 NORMAL
+  VIM_VIS_X   字符选：Ctrl+X ↓↑；行选（**DOWN 态**）：Shift+→ ↓↑, Ctrl+X ↓↑ → 回 NORMAL
+  VIM_VIS_Y   字符选：Ctrl+C ↓↑, Esc ↓↑；行选（**DOWN 态**）：Shift+→ ↓↑, Ctrl+C ↓↑, Esc ↓↑ → 回 NORMAL
+  （行选的 Shift+→ **只在 DOWN 态（向下扩选）必须**：向上扩选时选区顶部已含上一行的换行，
+    再发 Shift+→ 会多选一行——见 §3.3.9 与 X-0120）
+  VIM_VIS_C   字符选：Ctrl+X ↓↑ → 进 Insert；行选（DOWN 态）：Shift+→ ↓↑, Ctrl+X ↓↑, Shift+Enter ↓↑, ← ↓↑ → 进 Insert（留空行）
+  VIM_VIS_S   字符选：Ctrl+X ↓↑ → 进 Insert；行选（DOWN 态）：Shift+→ ↓↑, Ctrl+X ↓↑, Shift+Enter ↓↑, ← ↓↑ → 进 Insert（留空行）
   VIM_VIS_P   Ctrl+V ↓↑, Esc ↓↑ → 回 NORMAL
   VIM_VIS_DOL   字符选：Shift+End ↓↑（不含 Shift+→）；行选：不发键
   VIM_VIS_CARET 字符选：Shift+Home ↓↑；行选：不发键

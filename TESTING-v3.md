@@ -4767,8 +4767,8 @@ PATCH16F: fix=2 gaps=13 voids=2
 - X-0106 输入：C_OP 下按住 Shift 按 4；期望：c$（Shift+End+Ctrl+X）后进 Insert；断言：Ctrl+X 1 次、层为 BASE。
 - X-0107 输入：C_OP 下按住 Shift 按 g；期望：cG（Ctrl+Shift+End+Ctrl+X）后进 Insert；断言：Ctrl+X 1 次、层为 BASE。
 - X-0094 输入：Y_OP 下**无 Shift** 按 1-9；期望：零帧、count 不变、层仍 Y_OP；断言：帧数为 0、count 值与按下前相同、层仍 Y_OP。
-- X-0108 输入：Y_OP 下按住 Shift 按 4；期望：y$（Shift+End+Ctrl+C+Esc）；断言：Ctrl+C 1 次。
-- X-0109 输入：Y_OP 下按住 Shift 按 g；期望：yG（Ctrl+Shift+End+Ctrl+C+Esc）；断言：Ctrl+C 1 次。
+- X-0108 输入：Y_OP 下按住 Shift 按 4；期望：y$（Shift+End+Ctrl+C+Esc）；断言：Ctrl+C 1 次、Esc 1 次、层回 NORMAL。
+- X-0109 输入：Y_OP 下按住 Shift 按 g；期望：yG（Ctrl+Shift+End+Ctrl+C+Esc）；断言：Ctrl+C 1 次、Esc 1 次、层回 NORMAL。
 - X-0095 输入：Normal 按 3 再按 D；期望：Home,Shift+Down×2,Shift+End,Shift+→,Ctrl+X；断言：Shift+Down 2 次、Ctrl+X 1 次。
 - X-0096 输入：D_OP 按 3 再按 $（Shift+4）；期望：3 被吞、$ 执行 d$（Shift+End+Ctrl+X）；断言：Ctrl+X 1 次、无 Shift+Down。
 - X-0097 输入：D_OP 按 3 再按 0；期望：3 被吞、0 执行 d0（Shift+Home+Ctrl+X）；断言：Ctrl+X 1 次。
@@ -4921,4 +4921,13 @@ PATCH16H: fix=4 voids=11 restore=4 rules=4
   误作废已撤回：B 稿 R-0741 / R-0745 / R-0746（Caps 规则，不是可视场景）
   已确认作废：C 稿 R-0741（可视 y）、R-0742（行选 g）、R-0708（V c 帧序）
   保留不动：B 稿 R-0797 / R-0852（可视 y 只断言 Ctrl+C,Esc，不含旧键码）
+```
+
+### 10.11 行选 Shift+→ 的方向限定
+
+```
+  补规则：
+    X-0120 输入：VISUAL_LINE 向上扩选（按 k）后按 d；期望：不发 Shift+→，直接 Ctrl+X；
+                 断言：Shift+→ 帧数为 0、Ctrl+X 1 次。
+  依据：§3.3.9「DOWN 态补一次 Shift+Right」——向上选时顶部已含换行，再补会多选一行。
 ```
