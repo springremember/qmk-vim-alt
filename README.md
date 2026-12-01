@@ -35,7 +35,7 @@ qmk-vim-fn
 │    │
 │    ├── 2. 层定义（8 个模式层 + 1 个 Caps 暂存层）
 │    │    │
-│    │    ├── 普通（NORMAL，层 5）
+│    │    ├── 普通（NORMAL）
 │    │    │    ├── 切层 ────── v→VISUAL、g→NORMAL_G
 │    │    │    ├── 字母成键 ── h/j/k/l→箭头、0/^→Home、$→End、x→Del、X→Bspc
 │    │    │    ├── 层键码 ──── i/a/o/p/u/J/s/w/b/e→VIM_*
@@ -44,33 +44,33 @@ qmk-vim-fn
 │    │    │    ├── 其他按键 ── 字母/符号吞掉；F 区/媒体键透传
 │    │    │    └── 修饰符 ──── Shift→SHIFT、Ctrl→CTRL、Alt/GUI→按住期间后续按键全部透传（层里显式给 BASE 值）
 │    │    │
-│    │    ├── 普通的 G（NORMAL_G，层 12）【目的：g 前缀用层实现】
+│    │    ├── 普通的 G（NORMAL_G）【目的：g 前缀用层实现】
 │    │    │    ├── g ────────→ VIM_GG（Ctrl+Home）
 │    │    │    └── 回退 ───── 非 g 键立即回 NORMAL（无超时）
 │    │    │
-│    │    ├── 普通的 SHIFT（NORMAL_SHIFT，层 8）【目的：把 VIM 普通层的大写单字母指令用层实现】
+│    │    ├── 普通的 SHIFT（NORMAL_SHIFT）【目的：把 VIM 普通层的大写单字母指令用层实现】
 │    │    │    ├── 白名单 ─── d/c/y/w/b/e/g/x/p/a/i/o（能模拟的大写命令）
 │    │    │    ├── V ────────→ 进入可视行模式（VISUAL_LINE）
 │    │    │    └── 回退 ───── 松开 Shift 回 NORMAL
 │    │    │
-│    │    ├── 普通的 CTRL（NORMAL_CTRL，层 10）【目的：把 VIM 的 Ctrl 单字母指令用层实现】
+│    │    ├── 普通的 CTRL（NORMAL_CTRL）【目的：把 VIM 的 Ctrl 单字母指令用层实现】
 │    │    │    ├── 特殊 ───── f → KC_PGDN、b → KC_PGUP（层映射原生键码）
 │    │    │    ├── 其他 ───── 透传
 │    │    │    └── 回退 ───── 松开 Ctrl 回 NORMAL
 │    │    │
-│    │    ├── 可视模式（VISUAL，层 6）
+│    │    ├── 可视模式（VISUAL）
 │    │    │    ├── 进入 ───── v
 │    │    │    └── 回退 ───── Esc / d/c/y 执行后回 NORMAL
 │    │    │
-│    │    ├── 可视行模式（VISUAL_LINE，层 13）
+│    │    ├── 可视行模式（VISUAL_LINE）
 │    │    │    ├── 进入 ───── V（SHIFT 层进入）
 │    │    │    └── 回退 ───── Esc / d/c/y 执行后回 NORMAL
 │    │    │
-│    │    ├── 可视 SHIFT（VISUAL_SHIFT，层 9）【目的：可视模式下的大写单字母指令用层实现】
+│    │    ├── 可视 SHIFT（VISUAL_SHIFT）【目的：可视模式下的大写单字母指令用层实现】
 │    │    │    ├── 白名单 ─── 仅 D/C/Y 有效，其他键吞掉
 │    │    │    └── 回退 ───── 松开 Shift 回 VISUAL
 │    │    │
-│    │    └── 可视行 SHIFT（VISUAL_LINE_SHIFT，层 14）【目的：可视行模式下的大写单字母指令用层实现】
+│    │    └── 可视行 SHIFT（VISUAL_LINE_SHIFT）【目的：可视行模式下的大写单字母指令用层实现】
 │    │         ├── 白名单 ─── 仅 D/C/Y 有效，其他键吞掉
 │    │         └── 回退 ───── 松开 Shift 回 VISUAL_LINE
 │    │
@@ -93,12 +93,12 @@ qmk-vim-fn
 │    ├── 亮度 ───────── Fn+↑ / ↓ = 亮度【强制覆盖】
 │    ├── 电量 ───────── Fn+Space = 电量
 │    ├── 蓝牙/无线 ───── Fn+Q/W/E/R = BLE1/2/3、2.4G
-│    └── VIM_TOGGLE ─── Caps 位置（层 11 = CAPS_HOLD）
+│    └── VIM_TOGGLE ─── Caps 位置（CAPS_HOLD 层 = CAPS_HOLD）
 │
-└── ③ 鼠标模式（层 7）
+└── ③ 鼠标模式（MOUSE 层）
      ├── 方向 ───────── h/j/k/l、原生 ↑↓←→ → KC_MS_*（都是鼠标）
      ├── 按键 ───────── Space → 左键、Enter → 右键
-     └── 进出 ───────── 右 Alt 短按 / TO(7) 进出
+     └── 进出 ───────── 右 Alt 短按 / TO(mouse_layer) 进出
 ```
 
 ---
@@ -174,8 +174,8 @@ qmk-vim-fn
 - 其余进 Insert 的路径（开机、`Caps` 开、`i/a/o`）**没有**宽限
 - 模式切换**丢弃** pending（`d` 后切模式，`w` 不会变成 `dw`）
 
-**Shift+Esc 与层 8 的关系**：Insert 下按 Shift 会进层 8（`LM(8, MOD_LSFT)`），所以层 8 的 **Esc 位必须
-保持 `KC_ESC`（透传）**，由 keymap 在「层判定之前」拦截 Shift+Esc 并改发 `~`/`` ` ``；否则会被层 8 拦走。
+**Shift+Esc 与SHIFT 层 的关系**：Insert 下按 Shift 会进SHIFT 层（`LM(normal_shift_layer, MOD_LSFT)`），所以SHIFT 层 的 **Esc 位必须
+保持 `KC_ESC`（透传）**，由 keymap 在「层判定之前」拦截 Shift+Esc 并改发 `~`/`` ` ``；否则会被SHIFT 层 拦走。
 
 **Shift+Esc（仅 Insert）**：
 
@@ -233,34 +233,31 @@ qmk-vim-fn
 
 ### 2.0.0 唯一权威层表
 
-**本表是层号与用途的唯一权威**，本 README 内不做其它层表。
+**层号不写死**：每一层由 `vim_cfg` 的字段指定，换键盘只改配置，不改文档、不改代码。
 
 ```
-  层号  名称                触发                    内容
-  ────────────────────────────────────────────────────────────────────────────
-  0     BASE                默认                    Insert 打字；Shift = KC_LSFT
-  5     NORMAL              TO(5)                   Vim 单键指令（见 2.1）
-  6     VISUAL              v（NORMAL 层）          字符选（见 2.4）
-  7     MOUSE               TO(7) / 右 Alt 短按     鼠标（见第三章）
-  8     NORMAL_SHIFT        LM(8,  MOD_LSFT)        大写指令（见 2.2）
-  9     VISUAL_SHIFT        LM(9,  MOD_LSFT)        可视大写（见 2.6）
-  10    NORMAL_CTRL         LM(10, MOD_LCTL)        f/b → KC_PGDN/KC_PGUP（见 2.3）
-  11    CAPS_HOLD           LT(11, KC_LCTL)         Caps 按住期间；**层内全空**，
-                                                    按住 Caps = 纯左 Ctrl（见 §1.2）
-  12    NORMAL_G            g（NORMAL 层）          g 前缀 → VIM_GG（见 2.8）
-  13    VISUAL_LINE         V（NORMAL_SHIFT 层）    行选（见 2.5）
-  14    VISUAL_LINE_SHIFT   LM(14, MOD_LSFT)        行选大写（见 2.7）
+  配置字段                 名称                触发                        内容
+  ──────────────────────────────────────────────────────────────────────────────────
+  base_layer               BASE                默认                        Insert 打字；Shift = KC_LSFT
+  normal_layer             NORMAL              TO(normal_layer)            Vim 单键指令（见 2.1）
+  visual_layer             VISUAL              v（NORMAL 层）              字符选（见 2.4）
+  mouse_layer              MOUSE               TO(mouse_layer) / 右Alt短按  鼠标（见第三章）
+  normal_shift_layer       NORMAL_SHIFT        LM(…, MOD_LSFT)             大写指令（见 2.2）
+  visual_shift_layer       VISUAL_SHIFT        LM(…, MOD_LSFT)             可视大写（见 2.6）
+  normal_ctrl_layer        NORMAL_CTRL         LM(…, MOD_LCTL)             f/b → KC_PGDN/KC_PGUP（见 2.3）
+  caps_hold_layer          CAPS_HOLD           LT(…, KC_LCTL)              Caps 按住期间；层内全空
+  g_layer                  NORMAL_G            g（NORMAL 层）              g 前缀 → VIM_GG（见 2.8）
+  visual_line_layer        VISUAL_LINE         V（NORMAL_SHIFT 层）         行选（见 2.5）
+  visual_line_shift_layer  VISUAL_LINE_SHIFT   LM(…, MOD_LSFT)             行选大写（见 2.7）
 ```
 
 **规则**：
-- 模式层（5/6/7/13）用 `TO()`，**严格互斥**，切层即丢弃 pending
-- 修饰层（8/9/10/14）用 `LM()`，叠加在模式层之上，松手自动回退
-- 层 11 只为 `LT(11, KC_LCTL)` 的 hold 语义存在，**层内不定义任何键**
-- 层 12 由 `g` 进入，**非 g 键立即回层 5**，被吞的键重新识别
+- 模式层（`normal` / `visual` / `mouse` / `visual_line`）用 `TO()`，**严格互斥**，切层即丢弃 pending
+- 修饰层（`normal_shift` / `visual_shift` / `normal_ctrl` / `visual_line_shift`）用 `LM()`，叠加在模式层上，松手自动回退
+- `caps_hold_layer` 只为 `LT(…, KC_LCTL)` 的 hold 语义存在，**层内不定义任何键**
+- `g_layer` 由 `g` 进入，**非 g 键立即回 NORMAL 层**，被吞的键重新识别
 
-> 本节按「NORMAL 家族 → VISUAL 家族 → 前缀层」分组，**不是**按层号顺序：
-> 2.1 普通(5) → 2.2 SHIFT(8) → 2.3 CTRL(10) → 2.4 可视(6) → 2.5 可视行(13)
-> → 2.6 可视 SHIFT(9) → 2.7 可视行 SHIFT(14) → 2.8 前缀 g(12) → 2.9 右 Shift。
+> 本节按「NORMAL 家族 → VISUAL 家族 → 前缀层」分组，不是按层号顺序。
 
 ### 2.0.1 层互斥与切层丢弃
 
@@ -273,7 +270,7 @@ qmk-vim-fn
        ├── 只设目标层
        └── → 天然互斥（不嵌套）
 
-  模式层：NORMAL(5) / VISUAL(6) / VISUAL_LINE(13) / NORMAL_G(12) / MOUSE(7)
+  模式层：NORMAL / VISUAL / VISUAL_LINE / NORMAL_G / MOUSE
     ├── 不嵌套
     ├── 无「回退老层」概念
     └── 切到新层 = 旧层完全退出
@@ -285,7 +282,7 @@ qmk-vim-fn
   MO(layer)         = 临时开层，松开自动恢复
   LM(layer, mod)    = 层 + 真实修饰键
 
-  修饰层：NORMAL_SHIFT(8) / NORMAL_CTRL(10) / VISUAL_SHIFT(9) / VISUAL_LINE_SHIFT(14)
+  修饰层：NORMAL_SHIFT / NORMAL_CTRL / VISUAL_SHIFT / VISUAL_LINE_SHIFT
     └── → QMK 自动叠加/恢复（不互斥）
 ```
 
@@ -303,7 +300,7 @@ qmk-vim-fn
 例：`d` → 切模式 → 回 NORMAL 按 `w`，只执行 `w`，不残留 `dw`。
 
 
-### 2.1 普通（NORMAL，层 5）
+### 2.1 普通（NORMAL）
 
 ```
   NORMAL 层
@@ -347,9 +344,9 @@ qmk-vim-fn
         └── 例外（仅无方向键键盘）── h/j/k/l 仍作方向键（Win+h = Win+←）
 ```
 
-**触发**：`TO(5)`
+**触发**：`TO(normal_layer)`
 
-### 2.2 普通的 SHIFT（NORMAL_SHIFT，层 8）【目的：把 VIM 普通层的大写单字母指令用层实现】
+### 2.2 普通的 SHIFT（NORMAL_SHIFT）【目的：把 VIM 普通层的大写单字母指令用层实现】
 
 ```
   NORMAL_SHIFT 层（Shift 已按住，按的是字母键）
@@ -368,7 +365,7 @@ qmk-vim-fn
    │    ├── b → VIM_B_UPPER ──→ B（Ctrl+← 上一词首）
    │    ├── e → VIM_E_UPPER ──→ E（Ctrl+→ 词尾近似）
    │    ├── g → VIM_G_UPPER ──→ G（Ctrl+End 文档末）
-   │    ├── x → KC_BSPC  ──────→ X（删前一字符，与层 5 的 X 一致）
+   │    ├── x → KC_BSPC  ──────→ X（删前一字符，与NORMAL 层 的 X 一致）
    │    ├── p → VIM_P_UPPER ──→ P（粘贴到光标前）
    │    ├── i → VIM_I_UPPER ──→ I（行首插入）
    │    ├── a → VIM_A_UPPER ──→ A（行尾插入）
@@ -383,9 +380,9 @@ qmk-vim-fn
         └── 回退：松开 Shift 回 NORMAL
 ```
 
-**触发**：`LM(8, MOD_LSFT)`（按住 Shift，层 + 真实 Shift）
+**触发**：`LM(normal_shift_layer, MOD_LSFT)`（按住 Shift，层 + 真实 Shift）
 
-### 2.3 普通的 CTRL（NORMAL_CTRL，层 10）【目的：把 VIM 的 Ctrl 单字母指令用层实现】
+### 2.3 普通的 CTRL（NORMAL_CTRL）【目的：把 VIM 的 Ctrl 单字母指令用层实现】
 
 ```
   NORMAL_CTRL 层
@@ -407,9 +404,9 @@ qmk-vim-fn
         └── 回退：松开 Ctrl 回 NORMAL
 ```
 
-**触发**：`LM(10, MOD_LCTL)`（按住 Ctrl，层 + 真实 Ctrl）
+**触发**：`LM(normal_ctrl_layer, MOD_LCTL)`（按住 Ctrl，层 + 真实 Ctrl）
 
-### 2.4 可视模式（VISUAL，层 6）
+### 2.4 可视模式（VISUAL）
 
 ```
   VISUAL 层
@@ -446,7 +443,7 @@ qmk-vim-fn
 **进入**：`v`（NORMAL 层）。进入时先发一个 `Shift+→` **预选光标下 1 个字符**（Vim 的 `v` 立即可见选区），
 引擎据此记 `lo=0, hi=1, 方向=R`。
 
-### 2.5 可视行模式（VISUAL_LINE，层 13）
+### 2.5 可视行模式（VISUAL_LINE）
 
 ```
   VISUAL_LINE 层
@@ -498,7 +495,7 @@ qmk-vim-fn
 - `V d` = 真正删整行
 - `V c` ≡ `V s`（删整行、留空行、进 INSERT）
 
-### 2.6 可视 SHIFT（VISUAL_SHIFT，层 9）【目的：可视模式下的大写单字母指令用层实现】
+### 2.6 可视 SHIFT（VISUAL_SHIFT）【目的：可视模式下的大写单字母指令用层实现】
 
 ```
   VISUAL_SHIFT 层
@@ -524,7 +521,7 @@ qmk-vim-fn
 > **实现状态**：本层的 `D/C/Y` 目前**送不到**——`visual.c` 只匹配 `KV_D/KV_X/KV_Y/KV_C/KV_S/KV_P`，
 > 大写键码 `KV_C_D/KV_C_C/KV_C_Y` 落在兜底分支被吞。属目标未落地。
 
-### 2.7 可视行 SHIFT（VISUAL_LINE_SHIFT，层 14）【目的：可视行模式下的大写单字母指令用层实现】
+### 2.7 可视行 SHIFT（VISUAL_LINE_SHIFT）【目的：可视行模式下的大写单字母指令用层实现】
 
 ```
   VISUAL_LINE_SHIFT 层
@@ -547,7 +544,7 @@ qmk-vim-fn
         └── 回退：松开 Shift 回 VISUAL_LINE
 ```
 
-### 2.8 普通的 G（NORMAL_G，层 12）【目的：g 前缀用层实现】
+### 2.8 普通的 G（NORMAL_G）【目的：g 前缀用层实现】
 
 ```
   NORMAL_G 层
@@ -568,24 +565,24 @@ qmk-vim-fn
         └── 回退：非 g 键立即回 NORMAL（无超时）
 ```
 
-**进入**：NORMAL 层按 `g` → `TO(12)`
+**进入**：NORMAL 层按 `g` → `TO(g_layer)`
 
-**退出与回退**（`TO(12)` 会清掉层 5 的位，必须显式切回）：
+**退出与回退**（`TO(g_layer)` 会清掉NORMAL 层 的位，必须显式切回）：
 
 ```
-  g → g ────→ 发 Ctrl+Home，然后 TO(5) 回 NORMAL
-  非 g 键 ──→ 先 TO(5)，再把该键当新命令重新识别
-              （是 vim 键就按层 5 的语义执行；非 vim 键原样透传）
-  Esc ─────→ TO(5)，不消费
+  g → g ────→ 发 Ctrl+Home，然后 TO(normal_layer) 回 NORMAL
+  非 g 键 ──→ 先 TO(normal_layer)，再把该键当新命令重新识别
+              （是 vim 键就按NORMAL 层 的语义执行；非 vim 键原样透传）
+  Esc ─────→ TO(normal_layer)，不消费
 ```
 
-**谁执行**：`TO(5)` 由引擎在 keymap 层回调里调 `layer_move(5)`，不依赖 keymap 静态映射
+**谁执行**：`TO(normal_layer)` 由引擎在 keymap 层回调里调 `layer_move(normal_layer)`，不依赖 keymap 静态映射
 ——因为「被吞的键要重新识别」必须在运行时做。
 
-> **实现状态**：`NORMAL_G` 层 12 尚未在 keymap 落地；`VIM_GG` 键码也未定义（头文件现为
+> **实现状态**：`NORMAL_G` NORMAL_G 层 尚未在 keymap 落地；`VIM_GG` 键码也未定义（头文件现为
 > `VIM_G_LOWER` / `VIM_G`）。属目标未落地。
 >
-> 层 13 / 14 在 keymap 中尚不存在（只有 `[0]..[11]`）；`VISUAL_LINE` 目前复用层 6。
+> VISUAL_LINE 层 / 14 在 keymap 中尚不存在（只有 `[0]..[11]`）；`VISUAL_LINE` 目前复用VISUAL 层。
 
 ### 2.9 右 Shift 懒发送（仅 vim 开启）
 
@@ -922,14 +919,14 @@ qmk-vim-fn
 
 # 三、鼠标模式
 
-鼠标模式是**独立模式层**（层 7），与 Insert / Normal / Visual 并列，可从任一模式进出，退出回进入前的模式。
+鼠标模式是**独立模式层**（MOUSE 层），与 Insert / Normal / Visual 并列，可从任一模式进出，退出回进入前的模式。
 
 ## 3.1 进出
 
 ```
   右 Alt 短按 ──→ 进/出鼠标模式（不输出键）
   右 Alt 长按 ──→ 当普通 RAlt 修饰键（阈值 200ms）
-  TO(7) ────────→ 由层键直接进出
+  TO(mouse_layer) ────────→ 由层键直接进出
 ```
 
 ## 3.2 键位
@@ -1007,7 +1004,7 @@ qmk-vim-fn
 
 - **归一化，不是反解**：不依赖层映射，零同步
 - `ST_OP` 下收到方向键或原键都能识别 motion（`dl` 与 `d→` 等价）
-- `x`/`X` **不做归一化**：它们在层 5 已被映射成 `KC_DEL`/`KC_BSPC`，引擎根本收不到 `KC_X`
+- `x`/`X` **不做归一化**：它们在NORMAL 层 已被映射成 `KC_DEL`/`KC_BSPC`，引擎根本收不到 `KC_X`
 
 ## 4.6 键码表（VIM_*）
 
@@ -1036,7 +1033,7 @@ qmk-vim-fn
   VIM_TOGGLE      开关 vim（Fn+Caps）
 ```
 
-> `x`/`X` 在层 5 直接映射为 `KC_DEL`/`KC_BSPC`，**没有** `VIM_X` 键码。
+> `x`/`X` 在NORMAL 层 直接映射为 `KC_DEL`/`KC_BSPC`，**没有** `VIM_X` 键码。
 
 ## 4.7 多行 Shift 选择法
 
