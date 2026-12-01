@@ -376,7 +376,7 @@ qmk-vim-fn
   NORMAL 层
    │
    ├── 1. 切层
-   │    ├── v ────────→ TO(visual_layer)
+   │    ├── v ────────→ VIM_V（glue 先发「Shift+→」预选 1 字符，再切到 VISUAL 层）
    │    └── g ────────→ TO(g_layer)
    │
    ├── 2. 字母成单个键（层映射，QMK 原生）
@@ -425,7 +425,7 @@ qmk-vim-fn
   NORMAL_SHIFT 层（Shift 已按住）
    │
    ├── 1. 切层
-   │    ├── v ────────→ TO(visual_line_layer)      （V = 行选）
+   │    ├── v ────────→ VIM_VLINE（先发 Home、Shift+End 选中整行，再切到 VISUAL_LINE 层）
    │    ├── z ────────→ TO(z_layer)                （Z = 保存前缀）
    │    ├── . ────────→ TO(indent_layer)（缩进 +）  （> = Shift+.）
    │    └── , ────────→ TO(indent_layer)（缩进 -）  （< = Shift+,）
@@ -463,7 +463,8 @@ qmk-vim-fn
 
 > **H/K/L 不提供**（H 需读视口、K/L 无对应命令）；`J`、`S` 提供，映射见上。
 
-**触发**：`LM(normal_shift_layer, MOD_LSFT)`
+**触发**：`LM(normal_shift_layer, MOD_LSFT)` —— **只由左 Shift 触发**；
+右 Shift 走 §2.9 的懒发送，不进入本层
 
 **重要**：本层所有键码都必须在 glue 发键前清掉物理 Shift，否则 `D` 会变成 `Ctrl+Shift+X`。
 
@@ -1459,6 +1460,20 @@ glue 收到这四个值后**归一化回 VIM_H/J/K/L**，于是：
   归一化（glue 内部用，不由层产出）
   ─────────────────────────────────────────────────────
   VIM_H / VIM_J / VIM_K / VIM_L   层映射的 KC_LEFT/DOWN/UP/RGHT 归一化而来
+
+  模式开关
+  ─────────────────────────────────────────────────────
+  可视模式入口
+  ─────────────────────────────────────────────────────
+  VIM_V                  进入字符选（先发 Shift+→ 预选 1 字符）
+  VIM_VLINE              进入行选（先发 Home、Shift+End 选中整行）
+
+  可视模式动作（层映射到这里，由 glue 发序列并切层）
+  ─────────────────────────────────────────────────────
+  VIM_VIS_D / VIM_VIS_X  删选区（Ctrl+X），回 NORMAL
+  VIM_VIS_Y              复制选区（Ctrl+C + Esc），回 NORMAL
+  VIM_VIS_C / VIM_VIS_S  剪选区（Ctrl+X），进 Insert
+  VIM_VIS_P              粘贴覆盖（Ctrl+V + Esc），回 NORMAL
 
   模式开关
   ─────────────────────────────────────────────────────
