@@ -300,6 +300,7 @@ qmk-vim-fn
   indent_layer             INDENT              > / <（NORMAL_SHIFT 层）     缩进操作符（见 §2.10e）
   visual_line_layer        VISUAL_LINE         V（NORMAL_SHIFT 层）         行选（见 2.5）
   visual_line_shift_layer  VISUAL_LINE_SHIFT   LM(…, MOD_LSFT)             行选大写与符号（见 2.7）
+  fn_layer                 FN                  按住 Fn 键                  fn 键位（见二.3）
 ```
 
 **规则**：
@@ -371,6 +372,39 @@ qmk-vim-fn
 ```
 
 例：`d` → 切模式 → 回 NORMAL 按 `w`，只执行 `w`，不残留 `dw`。
+
+**「非目标键重新识别」怎么做**（操作符/前缀层必须靠这个才能回退）：
+
+```
+  问题     QMK 交给回调的已经是「按当前层解析后的键码」，
+           非目标格写 KC_NO 后，回调只拿到 KC_NO，拿不回原键是什么
+  做法     非目标格不写 KC_NO，统一写一个标记键码 VIM_PASSTHRU
+           glue 收到它时：
+             ① 用 record->event.key 取物理位置（row/col）
+             ② 切回原模式层
+             ③ keymap_key_to_keycode(原模式层, 位置) 重新解析这个键
+             ④ 把解析结果再走一遍按键处理
+  例外     数字键保持原有映射（进操作符层时不清 count）
+```
+
+**可视选区的状态**（VISUAL / VISUAL_LINE 共用）：
+
+```
+  anchor   选区固定端（进入时 = 光标位置）
+  cursor   活动端（随移动键变化）
+  dir      方向：R（向右/向下扩）、L（向左/向上扩）
+  off      行选偏移：VISUAL_LINE 时记录活动端相对 anchor 的行数
+
+  进入     anchor = cursor = 光标位置；dir = R
+  h/l      字符级：cursor 左右移一格
+  j/k      行级：cursor 上下移一行
+  w/b/e    按词移动（字符级）/ 按行移动（行级）
+  0/$/^    到行首/行尾/首个非空白
+  G/gg     到文档末/首（之后 off 失效，不许反向）
+  动作键   先按 anchor↔cursor 把选区补齐，再执行动作，然后退出
+```
+
+
 
 
 ### 2.1 普通（NORMAL）
