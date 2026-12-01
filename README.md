@@ -1102,7 +1102,7 @@ glue 收到后只记一个整数 count，**不进任何状态机**；下一条�
   电量           无线键盘，能读电池电量
   蓝牙/无线      三模键盘，由厂商固件处理
   初始化         QMK 的 EEPROM reset 可用
-  bootloader     QMK 的 bootloader 跳转可用
+  bootloader     键盘原厂固件自带 bootloader 键位（本规范不修改、不覆盖）
   休眠/唤醒      无物理开关、非 USB 有线时才有意义；唤醒键由布局决定
   Fn+T 有线      三模键盘，支持切换到 USB 有线
   RGB            键盘有 RGB 灯
@@ -1118,7 +1118,7 @@ glue 收到后只记一个整数 count，**不进任何状态机**；下一条�
   蓝牙/无线 ──→ Fn+Q/W/E/R = BLE1 / BLE2 / BLE3 / 2.4G（厂商处理）
   VIM_TOGGLE ─→ Fn+Caps = 开关 vim
   初始化 ────→ Fn+Esc 长按 3s = EEPROM reset
-  bootloader ─→ Fn+右 Shift+Esc（保命键，须用物理修饰影子判定）
+  bootloader ─→ **保留原键盘的 bootloader 键位**（由键盘固件定义，本规范不改动）
   休眠/唤醒 ──→ Fn+L = 休眠；Fn+右上角 = 唤醒（键位由布局自定）
   有线模式 ──→ Fn+T = 切换到 USB 有线模式
   Ctrl+Alt+Del → Fn+某键（保命组合，键位由布局自定）
@@ -1133,8 +1133,8 @@ glue 收到后只记一个整数 count，**不进任何状态机**；下一条�
 ```
   process_record_user
     │
+    ├── 0. 原键盘的 bootloader 键位（最高优先级，本规范完全不介入）
     ├── 1. 键盘专属（按此顺序）
-    │        ├── Fn+右Shift+Esc → bootloader（最高优先级，物理影子判定）
     │        ├── Fn+Esc 长按 3s → EEPROM reset
     │        ├── Ctrl+Alt+Del（Fn+某键，布局自定）
     │        └── Insert 下的 Shift+Esc → ~ / `
@@ -1152,15 +1152,14 @@ glue 收到后只记一个整数 count，**不进任何状态机**；下一条�
   鼠标 ──────→ Fn 层无鼠标键
 ```
 
-> **bootloader 是最高优先级保命键**：
+> **bootloader 键位强制保留，高于一切功能实现**：
 >
 > ```
->   组合     Fn + 右 Shift + Esc（三个物理键同时按住）
->   判定     用**物理修饰键影子**：RShift 被吞掉后 get_mods() 已不含它，
->            必须读影子（按下置位、松开清位）才能认出这个组合
->   动作     调用 bootloader_jump()（QMK 的标准入口，进入芯片的 bootloader 模式）
->   时序     允许 wait_ms(50)：确认按键状态稳定后再跳转，防误触
->   优先级   必须在所有其它规则之前判定，包括 Esc 的四种情况与 Fn+Esc 3s
+>   是什么   键盘原厂固件自带的「刷机模式」组合键（各家键盘不同，由键盘自己定义）
+>   要求     本规范**不修改、不覆盖、不拦截**这个组合
+>   优先级   高于一切 vim 功能与自定义功能；它不归本规范的任何规则管
+>   原因     进了刷机模式才能重新烧固件；若被 vim 拦掉，键盘就再也刷不回来
+>   Fn+Esc 3s 的 EEPROM reset 是另一件事，两者不要混淆
 > ```
 
 # 三、鼠标模式
