@@ -741,15 +741,7 @@ qmk-vim-fn
   其它非修饰键 ──→ 立即退出，自动松开所有按下的鼠标键/指针/滚轮，回原模式并重新识别该键码
 ```
 
-#### 3.4.2 Caps
-
-Caps = 左 Ctrl（单击即按下并释放左 Ctrl）；`Fn+Caps` = `VIM_TOGGLE`。详见 §1.2。
-
-> 旧版「Caps 长按模式」（按下即进、`1-0`→F1-F12、其余 `Ctrl+该键`、`Ctrl+Esc`）**已废弃**
-> ——见 [`caps/changes.md`](caps/changes.md) 2.0.0：Caps 就是 Ctrl，不再有 F 区模式。
-> 别名冲突自担：`Ctrl+M`=Enter、`Ctrl+I`=Tab、`Ctrl+H`=Backspace、`Ctrl+[`=Esc。
-
-#### 3.4.3 键盘层实现（Normal 下）
+#### 3.4.2 键盘层实现（Normal 下）
 
 ```
   Backspace ──→ 左移（←）
@@ -769,7 +761,7 @@ Caps = 左 Ctrl（单击即按下并释放左 Ctrl）；`Fn+Caps` = `VIM_TOGGLE`
 - **消费 press 的组合键，其 release 也须一并消费**：如 `Shift+Esc` 改发 `~`/`` ` `` 后，其抬起必须吞掉，否则会多打出一个键。
 - **右 `Shift`**（仅 vim 开启）：单独不发送；与其它键同按才临时补左 Shift（`右Shift+a`=`A`、`右Shift+Ctrl+C`=`Ctrl+Shift+C`）。
 
-#### 3.4.4 状态指示（RGB）
+#### 3.4.3 状态指示（RGB）
 
 ```
   绿   ── Insert
@@ -786,7 +778,7 @@ Caps = 左 Ctrl（单击即按下并释放左 Ctrl）；`Fn+Caps` = `VIM_TOGGLE`
 - **橙只由「Normal 空闲 Esc 回 Insert」开启**，窗口内再按 `Esc` 会重置计时；其余进 Insert 的路径（开机、`Caps` 开 vim、`i/a/o/s/c`）**不亮橙**。
 - 窗口计时用 **32 位** timer：QMK `timer_read()` 是 16 位，65536ms 回绕会让已过期窗口"复活"（持续打字 65.5s 后 3s 假亮橙），故一律 `timer_read32()/timer_elapsed32()`。
 
-#### 3.4.5 不提供的功能
+#### 3.4.4 不提供的功能
 
 ```
   文本对象 ──→ iw / aw / i" 等（需识别文本边界）
