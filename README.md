@@ -564,7 +564,7 @@ qmk-vim-fn
 
 ### 3.3 动作参考（移动 / 编辑 / 插入 / 计数 / 前缀 / Visual）
 
-> 速查表。权威规格见 [`vim/readme.md`](vim/readme.md)。
+> 速查表。权威规格见 [`docs/archive/vim/readme.md`](docs/archive/vim/readme.md)。
 
 #### 3.3.1 移动（Normal / Visual）
 
@@ -660,8 +660,8 @@ qmk-vim-fn
 
 #### 3.3.7 计数（**本项目为单数字，见 §3.2**）
 
-> 注意：`vim/readme.md` 描述的是多位计数（≤99、`2d3w` 相乘）；本 README 采用
-> `design.md §4.19` 的**单数字**规则（1-9，后按覆盖，不累积不乘积）。以本节为准。
+> 注意：`docs/archive/vim/readme.md` 描述的是多位计数（≤99、`2d3w` 相乘）；本 README 采用
+> `docs/archive/vim/design.md §4.19` 的**单数字**规则（1-9，后按覆盖，不累积不乘积）。以本节为准。
 
 ```
   作用于 ──→ 移动、行操作（Ndd/Nyy/Ncc）、缩进（N>>）、单键编辑、NC/ND/NY
@@ -726,7 +726,7 @@ qmk-vim-fn
 
 ### 3.4 鼠标 / Caps / RGB / 不提供
 
-> 速查表。权威规格见 [`vim/readme.md`](vim/readme.md) §8–§11。
+> 速查表。权威规格见 [`docs/archive/vim/readme.md`](docs/archive/vim/readme.md) §8–§11。
 
 #### 3.4.1 鼠标模式（键盘层）
 
@@ -800,7 +800,7 @@ qmk-vim-fn
 
 # 二、fn 层规范
 
-> 权威规格见 [`fn/readme.md`](fn/readme.md)。**前提**：键盘自身没有占用这些组合；被占用的由键盘定义。
+> 权威规格见 [`docs/archive/fn/readme.md`](docs/archive/fn/readme.md)。**前提**：键盘自身没有占用这些组合；被占用的由键盘定义。
 
 ## 2.1 基础规则
 
