@@ -3981,3 +3981,358 @@ PATCH: gaps=34 rules=51
 - P-0044 [G34][C1] 输入：NORMAL 且未按 Ctrl、Alt、GUI、Shift 时按 /；期望：宿主只收到一次 Ctrl+F 和弦（左 Ctrl+KC_F 的按下帧与抬起帧），不出现 / 字符，模式保持 NORMAL；判定：帧序列恰为 Ctrl+KC_F↓、Ctrl+KC_F↑ 两帧、无 KC_SLSH 帧 【冲突裁决：依 README §3.4.2】。
 
 PATCH: gaps=34 rules=44
+
+# 补丁 v2（覆盖第 2 轮评审：G22/G23 互斥已裁决 + G35-G48 新增）
+
+## 补丁 v2 A 稿（覆盖第 2 轮评审的 16 个缺口）
+
+# 补丁 v2：第 2 轮评审缺口规则（G22、G23、G35–G48）
+
+本文件只补 16 条缺口，不重复已有规则。记号约定：`↓` 为按下帧、`↑` 为抬起帧，`(…)×N` 表示括号内帧序列原样连续重复 N 次，`mods` 为该帧的修饰位，`零帧` 为该次按下未向宿主发出任何报告。
+
+## G22（D1）计数开行：3o / 3O
+
+- Q-0001 [G22] 输入：Normal 下按 3 再按 o，键入 x 后按 Esc；期望：宿主收到 `(End↓, End↑, Shift+Enter↓, Shift+Enter↑, x↓, x↑)×3` 后接 `Left↓, Left↑`，模式回 Normal；判定：End 的 press 帧数==3、Enter 的 press 帧数==3 且其 mods 含 LShift、x 的 press 帧数==3、Left 的 press 帧数==1、mode==Normal、count==0。【裁决：依 README:750】
+- Q-0002 [G22] 输入：Normal 下按 3 再按 O，键入 x 后按 Esc；期望：宿主收到 `(Home↓, Home↑, Shift+Enter↓, Shift+Enter↑, Up↓, Up↑, x↓, x↑)×3` 后接 `Left↓, Left↑`，模式回 Normal；判定：Home、Enter、Up、x 的 press 帧数各==3、Enter 帧 mods 含 LShift 而 Home 与 Up 帧 mods 为空、Left 的 press 帧数==1、mode==Normal、count==0。【裁决：依 README:750】
+
+## G23（D2）3D / 3C 的计数范围
+
+- Q-0003 [G23] 输入：Normal 下按 3 再按 D；期望：宿主收到 `Home↓, Home↑, Home↓, Home↑, (Shift+Down↓, Shift+Down↑)×2, Shift+End↓, Shift+End↑, Ctrl+X↓, Ctrl+X↑`，帧序列中不出现 `Shift+→`，模式回 Normal；判定：Home 的 press 帧数==2、Down 的 press 帧数==2 且其 mods 含 LShift、End 的 press 帧数==1、Right 的 press 帧数==0、Ctrl+X 的 press 帧数==1、mode==Normal、count==0。【裁决：依 README:1062】
+- Q-0004 [G23] 输入：Normal 下按 3 再按 C，键入 x 后按 Esc；期望：先发 `Home↓, Home↑, Home↓, Home↑, (Shift+Down↓, Shift+Down↑)×2, Shift+End↓, Shift+End↑`（不含 `Shift+→`、不含 `Shift+Enter`），再一次 `Ctrl+X↓, Ctrl+X↑` 后进 Insert 且只插入一次 x，退出补 `Left↓, Left↑`；判定：Down 的 press 帧数==2、Right 的 press 帧数==0、Ctrl+X 的 press 帧数==1、x 的 press 帧数==1、Left 的 press 帧数==1、退出后 mode==Normal。【裁决：依 README:1062】
+
+## G35 VISUAL 下 x
+
+- Q-0005 [G35] 输入：VISUAL 下（由 v 进入、宿主已选中 1 字符）不按任何修饰直接按 x；期望：宿主收到 `Ctrl+X↓, Ctrl+X↑` 后模式回 Normal；判定：帧数==2、按键为 X、两帧 mods 含 LCtrl 且不含 Shift、mode==Normal、宿主选区已取消、rgb 回到 Normal 的蓝色、帧序列无 Esc、无 Left、无 Insert 入口帧。
+- Q-0006 [G35] 输入：VISUAL 下按 l 两次扩展选区后按 x，并在同样的起点按 l 两次后按 d；期望：x 与 d 发出逐帧相同的宿主序列（同一位置的一次 `Ctrl+X↓, Ctrl+X↑`）；判定：两组帧序列的 keys、mods、顺序全等、各自 Ctrl+X 的 press 帧数==1、两次执行后 mode 均为 Normal、宿主都只发生一次编辑。
+
+## G36 VISUAL_LINE 下 x
+
+- Q-0007 [G36] 输入：VISUAL_LINE 下由 V 进入（`Home↓, Home↑, Shift+End↓, Shift+End↑`）再按 j 扩成 2 行后按 x；期望：宿主收到 `Shift+Down↓, Shift+Down↑, Shift+→↓, Shift+→↑, Ctrl+X↓, Ctrl+X↑`（先收行尾换行、再一次删整行），模式回 Normal；判定：Down 的 press 帧数==1、Right 的 press 帧数==1 且其 mods 含 LShift、Ctrl+X 的 press 帧数==1、mode==Normal、帧序列无 Esc、无 Ctrl+V。
+- Q-0008 [G36] 输入：VISUAL_LINE 下由 V 进入（只选中当前 1 行、未按 j 或 k）后按 x，并在同样的起点按 d；期望：x 的帧序列与 d 逐帧相同（同为一次 `Ctrl+X↓, Ctrl+X↑`；若该状态下 d 先补一次 `Shift+→` 收行尾，x 也按同一次序补同一次），执行后回 Normal；判定：x 与 d 的帧序列逐帧相等、Ctrl+X 的 press 帧数==1、无 Esc、无 Ctrl+V、mode==Normal。
+
+## G37 VISUAL_LINE 下 p
+
+- Q-0009 [G37] 输入：VISUAL_LINE 下由 V 进入只选中 1 行后按 p；期望：宿主收到 `Ctrl+V↓, Ctrl+V↑, Esc↓, Esc↑` 后模式回 Normal；判定：帧数==4、V 的 press 帧数==1 且 mods 含 LCtrl、Esc 的 press 帧数==1 且 mods 为空、Esc 帧在帧序上紧邻 Ctrl+V 的 release、mode==Normal、帧序列无 Ctrl+X、无 Ctrl+C、无 `Shift+→`。
+- Q-0010 [G37] 输入：VISUAL_LINE 下由 V 进入后按 j 两次扩成 3 行再按 p；期望：宿主仍只收到一次 `Ctrl+V↓, Ctrl+V↑` 与紧随的一次 `Esc↓, Esc↑`，不补选区帧；判定：Ctrl+V 的 press 帧数==1、Esc 的 press 帧数==1、帧序列无 Ctrl+X、无 `Shift+→`、无 `Shift+Down`、mode==Normal、宿主剪贴板内容未被改写。
+
+## G38 VISUAL_LINE 下非法字母
+
+- Q-0011 [G38] 输入：VISUAL_LINE 下由 V 进入后逐个按 i、a、q、r、t、u、n、m、f、z、o（每次都是独立的一次按下与抬起）；期望：每个字母都零帧、模式保持 VISUAL_LINE、不产生待决前缀、选区不动；判定：每个字母的宿主帧数==0、按键后 mode==VISUAL_LINE、pending==false、count==0、选区两端与按键前相同、rgb 为洋红。
+- Q-0012 [G38] 输入：VISUAL_LINE 下先按 i 与 a（都被吞）再按 j；期望：i 与 a 零帧且不改变状态，随后的 j 仍按行选语义发 `Shift+Down↓, Shift+Down↑` 扩展整行；判定：i 与 a 的宿主帧数各==0、j 的 press 帧数==1 且 mods 含 LShift、mode==VISUAL_LINE、count==0。
+- Q-0013 [G38] 输入：VISUAL_LINE 下按 i（被吞）后再按 Esc；期望：Esc 仍按可视退出语义补发一次真 `Esc↓, Esc↑` 并回 Normal，先前被吞的 i 不影响该判定、也不在退出时补发；判定：i 的宿主帧数==0、Esc 的 press 帧数==1、Esc 之后 mode==Normal、宿主选区已取消、帧序列中无 i 键码。
+
+## G39 右 Shift 释放撤下临时左 Shift
+
+- Q-0014 [G39] 输入：vim 开启且处于 Insert，按住右 Shift 按 a，松开 a 后再松开右 Shift；期望：宿主收到 `Shift+a↓, Shift+a↑`，随后收到一帧 keys 为空、mods 的 Shift 位由 1 变 0 的报告（撤下临时补出的左 Shift）；判定：前两帧 mods 含 LShift 且 keys 为 a、末帧 keys 为空且 mods 的 Shift 位==0、a 的 press 帧数==1、宿主最终无按下键、帧序列中无右 Shift 键码。
+- Q-0015 [G39] 输入：vim 开启且处于 Insert，按住右 Shift 与 a 后先松开右 Shift（a 仍按住），再松开 a；期望：松右 Shift 时宿主收到一帧 a 仍按下而 mods 的 Shift 位清 0 的报告，不重发 a、不抬起 a，松 a 时才收到 `a↑`；判定：松右 Shift 的决策周期内 a 的 press 帧数仍==1、a 的 release 帧数==0、该帧 mods 的 Shift 位==0、松 a 后 a 的 release 帧数==1、宿主收到的字符数==1。
+- Q-0016 [G39] 输入：按住右 Shift 按 a，松开右 Shift 后再按 b（仍在 Insert）；期望：撤下左 Shift 之后按的 b 以小写发出（`b↓, b↑`、mods 无 Shift）；判定：b 的两帧 mods 的 Shift 位==0、keys 为 b、a 与 b 的 press 帧数各==1、宿主无残留修饰、无孤儿 release。
+
+## G40 鼠标模式 Shift+J / Shift+K 滚轮
+
+- Q-0017 [G40] 输入：鼠标模式下先按 Shift（按下被吞、不进宿主）再按 J；期望：宿主收到一帧 `滚轮下(wheel=-1)`，按键位与指针位移不变；判定：该帧为滚轮报告且 wheel==-1、dx==0、dy==0、buttons 保持按下前状态、KEY 帧数==0、mode 仍为鼠标模式、帧序列中无 Shift 键码。
+- Q-0018 [G40] 输入：鼠标模式下先按 Shift 再按 K；期望：宿主收到一帧 `滚轮上(wheel=+1)`；判定：wheel==+1、dx==0、dy==0、buttons 不变、KEY 帧数==0、mode 仍为鼠标模式、帧序列中无 Shift 键码。
+- Q-0019 [G40] 输入：鼠标模式下按住 Shift 再按住 J 不放；期望：按住期间持续产生 wheel==-1 的滚轮帧，不出现 wheel==+1，也不出现任何字符帧；判定：按住期间所有滚轮帧的 wheel==-1、KEY 帧数==0、Shift 的按下与抬起都不产生宿主帧、mode 仍为鼠标模式。
+- Q-0020 [G40] 输入：进入鼠标模式前已按住 Shift（该 Shift 已透传给宿主），进入后按 K，随后退出鼠标模式；期望：滚轮帧 `wheel=+1` 照常发出，Shift 在进入、滚轮、退出全程保持按下，不因滚轮帧被自动松开；判定：滚轮帧前后键盘报告均保持 Shift 按下、退出鼠标模式时不凭空发出 Shift 释放帧、KEY 帧数==0。
+
+## G41 Normal 下 Enter / Tab 透传
+
+- Q-0021 [G41] 输入：Normal 下不按任何修饰按 Enter；期望：宿主收到 `Enter↓, Enter↑`，模式保持 Normal；判定：帧数==2、keys 为 Enter、两帧 mods 为空、mode==Normal、count==0、pending==false、rgb 为 Normal 的蓝色。
+- Q-0022 [G41] 输入：Normal 下按 Tab；期望：宿主收到 `Tab↓, Tab↑`；判定：帧数==2、keys 为 Tab、mods 为空、mode==Normal、帧序列无 Ctrl 或 Shift 修饰、count==0。
+- Q-0023 [G41] 输入：Normal 下连续按 Enter 三次（每次完整按下与抬起），随后按 j；期望：前三次各发 `Enter↓, Enter↑` 且中间不夹杂重映射键，随后的 j 仍发 `Down↓, Down↑`；判定：Enter 的 press 帧数==3、每次 press 之间无 Home/Right/Left 帧、随后 Down 的 press 帧数==1、全程 mode==Normal、count==0。
+
+## G42 Fn+1..0 → F1..F10
+
+- Q-0024 [G42] 输入：按住 Fn 依次按 1、2、3、4、5（每次独立按下抬起）；期望：依次收到 `F1↓, F1↑` 到 `F5↓, F5↑`；判定：keys 依次为 F1 至 F5、每次帧数==2、mods 为空、帧序列无数字键码、count 与 pending 不变。
+- Q-0025 [G42] 输入：按住 Fn 依次按 6、7、8、9、0；期望：依次收到 `F6↓, F6↑` 到 `F10↓, F10↑`（0 对应 F10）；判定：keys 依次为 F6 至 F10、每次帧数==2、mods 为空、帧序列无数字键码。
+- Q-0026 [G42] 输入：vim 开启且处于 Normal，按住 Fn 按 1；期望：仍发 `F1↓, F1↑`，不把 1 识别为计数、不产生待决前缀；判定：keys 为 F1、帧数==2、count==0、pending==false、mode==Normal、帧序列无数字键码。
+
+## G43 Fn+← / Fn+→ 音量
+
+- Q-0027 [G43] 输入：按住 Fn 按左方向键；期望：宿主收到 `音量-↓, 音量-↑`；判定：keys 为音量减、帧数==2、帧序列无 Left、mods 为空、mode 与按键前相同、count 不变。
+- Q-0028 [G43] 输入：按住 Fn 按右方向键；期望：宿主收到 `音量+↓, 音量+↑`；判定：keys 为音量加、帧数==2、帧序列无 Right、mods 为空、mode 与按键前相同、count 不变。
+- Q-0029 [G43] 输入：Normal 下按住 Fn 按左方向键（该物理键无 Fn 时会被映射成 Left）；期望：仍只发音量减，不发 Left；判定：keys 为音量减、帧序列无 Left、mode==Normal、count==0、pending==false。
+
+## G44 Fn+↑ / Fn+↓ 亮度
+
+- Q-0030 [G44] 输入：按住 Fn 按上方向键；期望：宿主收到 `亮度+↓, 亮度+↑`；判定：keys 为亮度加、帧数==2、帧序列无 Up、mods 为空、mode 与按键前相同。
+- Q-0031 [G44] 输入：按住 Fn 按下方向键；期望：宿主收到 `亮度-↓, 亮度-↑`；判定：keys 为亮度减、帧数==2、帧序列无 Down、mods 为空、mode 与按键前相同。
+- Q-0032 [G44] 输入：Insert 下按住 Fn 按上方向键后松开 Fn，再按 a；期望：先发亮度加，再发 `a↓, a↑`；判定：亮度加的 press 帧数==1、a 帧 keys 为 a 且 mods 为空、mode 仍为 Insert、count==0、宿主无残留修饰。
+
+## G45 Fn+Space 电量
+
+- Q-0033 [G45] 输入：Insert 下按住 Fn 按 Space；期望：宿主零帧、键盘进入电量显示，模式保持 Insert；判定：宿主帧数==0、帧序列无 Space、电量显示触发次数==1、mode==Insert、count==0。
+- Q-0034 [G45] 输入：Normal 下按住 Fn 按 Space（该物理键无 Fn 时映射为 Right）；期望：宿主零帧，既不发 Space 也不发 Right，电量显示触发；判定：宿主帧数==0、帧序列无 Space 与 Right、电量显示触发次数==1、mode==Normal、count==0。
+- Q-0035 [G45] 输入：按住 Fn 连续按 Space 两次；期望：两次都零帧、电量显示各触发一次；判定：两次的宿主帧数均为 0、电量显示触发次数==2、帧序列无 Space、mode 不变。
+
+## G46 Fn+Q/W/E/R 无线通道
+
+- Q-0036 [G46] 输入：按住 Fn 按 Q；期望：宿主零帧、无线通道切到 BLE1；判定：宿主帧数==0、通道==BLE1、帧序列无 q 键码、mode 与 count 与 pending 均与按键前相同。
+- Q-0037 [G46] 输入：按住 Fn 依次按 W 与 E；期望：宿主零帧、通道分别切到 BLE2 与 BLE3；判定：两次宿主帧数均为 0、每次通道与按键对应、帧序列无 w 与 e 键码、mode 不变。
+- Q-0038 [G46] 输入：Normal 下按住 Fn 按 R；期望：宿主零帧、通道切到 2.4G，且不把 r 当 vim 命令；判定：宿主帧数==0、通道==2.4G、帧序列无 r 键码、mode==Normal、count==0、pending==false。
+
+## G47 yy / Nyy 复制后补 Esc
+
+- Q-0039 [G47] 输入：Normal 下按 y 再按 y；期望：先发 `Home↓, Home↑, Shift+End↓, Shift+End↑, Shift+→↓, Shift+→↑` 的整行选区帧（与 1dd 的选区段逐帧相同），再 `Ctrl+C↓, Ctrl+C↑`，再 `Esc↓, Esc↑`，模式回 Normal；判定：Ctrl+C 的 press 帧数==1、Esc 的 press 帧数==1 且在帧序上紧邻 Ctrl+C 的 release、两帧 Esc 的 mods 为空、mode==Normal、宿主选区已取消、帧序列无 Ctrl+X、无 Insert 入口帧。
+- Q-0040 [G47] 输入：Normal 下按 3 再按 y 再按 y；期望：先发 `Home↓, Home↑, Home↓, Home↑, (Shift+Down↓, Shift+Down↑)×2, Shift+End↓, Shift+End↑, Shift+→↓, Shift+→↑`，再 `Ctrl+C↓, Ctrl+C↑`，再 `Esc↓, Esc↑`；判定：Down 的 press 帧数==2 且 mods 含 LShift、Ctrl+C 的 press 帧数==1、Esc 的 press 帧数==1 且在帧序上紧邻 Ctrl+C 的 release、mode==Normal、宿主选区已取消、无 Ctrl+X。
+- Q-0041 [G47] 输入：Normal 下 yy 完成后按 i 再按 z；期望：宿主只收到 `z↓, z↑`，不出现替换帧或删除帧；判定：yy 结束时宿主选区为未选中、z 的 press 帧数==1、帧序列无 Ctrl+X、无 Ctrl+C、无 Ctrl+V、mode==Insert、count==0。
+
+## G48 y e 复制到词尾
+
+- Q-0042 [G48] 输入：Normal 下按 y 再按 e；期望：宿主收到 `Ctrl+Shift+→↓, Ctrl+Shift+→↑, Ctrl+C↓, Ctrl+C↑`，模式回 Normal；判定：Right 的 press 帧数==1 且 mods 同时含 LCtrl 与 LShift、Ctrl+C 的 press 帧数==1、帧序列无 Ctrl+X、无字符键帧、无 Insert 入口帧、mode==Normal、寄存器类型为字符级。
+- Q-0043 [G48] 输入：Normal 下按 y 再按 e，随后按 p；期望：字符级粘贴，先 `→↓, →↑` 再 `Ctrl+V↓, Ctrl+V↑`；判定：Right 的 tap 次数==1、Ctrl+V 的 press 帧数==1、帧序列无 End、无 `Shift+Enter`、mode==Normal。
+- Q-0044 [G48] 输入：同一起点分别执行 y e 与 y w；期望：两者宿主帧序列逐帧相同（Right 与 C 各一次、mods 相同），差异只在寄存器覆盖的词范围；判定：两次帧序列的 keys、mods、顺序全等、各自 Ctrl+C 的 press 帧数==1、两者执行后都回 Normal。
+
+PATCH2: gaps=16 rules=44
+
+## 补丁 v2 B 稿（覆盖第 2 轮评审的 16 个缺口）
+
+# 补丁 v2 规则（16 条缺口：G22、G23、G35–G48）
+
+口径：
+
+- 本文件只补这 16 条缺口，每条缺口至少 1 条规则，不重复既有条目。
+- 一条一行、一条一句话，固定三段：输入 → 期望 → 判定。
+- 帧记号：`X↓` 为按下帧、`X↑` 为抬起帧；`Shift+a↓` 为同帧和弦（keys 为 a、mods 含 Shift）；`Shift↑` 为仅修饰抬起的空键帧（keys 为空、mods 不含 Shift）；`零帧` 指整个按键过程（press 与 release）不产生任何宿主帧；`×N` 指紧邻的整组帧重复 N 次。
+- 宿主帧模型：KEY 帧带 mods 与 keys，MOUSE 帧带 dx、dy、wheel 与按钮位。
+- 状态在按键处理完成后立即取快照：模式、模式层位图、计数、pending、宿主选区标志；默认层不计入互斥层位图。
+- 除注明者外，所有规则均在 vim 开启状态下执行。
+
+## 一、G22 计数开行（已裁决组，只此一套）
+
+- Q-0001 [G22] 输入：NORMAL 下按 3 再按 o，随后键入 X 并按 Esc → 期望：数字 3 零帧并记为计数 3，o 的入口组（End↓, End↑, Shift+Enter↓, Shift+Enter↑）与紧接的 X 组（X↓, X↑）整体重复 3 次，末尾补 1 组（Left↓, Left↑），宿主最终得到 3 行各含一个 X → 判定：帧序恰为 (End, Shift+Enter, X) 重复 3 组后再 Left 1 组，End 组 3、Shift+Enter 组 3、X 组 3、Left 组 1，结束模式 NORMAL 且计数为 0。【裁决：依 README:750】
+- Q-0002 [G22] 输入：NORMAL 下按 3 再按 O，随后键入 X 并按 Esc → 期望：数字 3 零帧并记为计数 3，O 的入口组（Home↓, Home↑, Shift+Enter↓, Shift+Enter↑, Up↓, Up↑）与紧接的 X 组整体重复 3 次，末尾补 1 组（Left↓, Left↑），宿主在光标原行上方得到 3 行各含一个 X → 判定：帧序恰为 (Home, Shift+Enter, Up, X) 重复 3 组后再 Left 1 组，Home 组 3、Shift+Enter 组 3、Up 组 3、X 组 3、Left 组 1，结束模式 NORMAL 且计数为 0。【裁决：依 README:750】
+
+## 二、G23 计数范围（已裁决组，只此一套）
+
+- Q-0003 [G23] 输入：NORMAL 下光标在第 1 行行中，按 3 再按物理 Shift+d（即 D） → 期望：数字 3 零帧，随后帧序为 Home↓, Home↑, Home↓, Home↑, Shift+Down↓, Shift+Down↑, Shift+Down↓, Shift+Down↑, Shift+End↓, Shift+End↑, Ctrl+X↓, Ctrl+X↑，删除范围自光标处到第 3 行行尾且不含末尾换行，结束回 NORMAL → 判定：帧序与上式逐帧相等，Shift+Right 组为 0、Shift+Down 组为 2、Shift+End 组为 1、Ctrl+X 组为 1，模式 NORMAL 且计数为 0。【裁决：依 README:1062】
+- Q-0004 [G23] 输入：NORMAL 下同一位置按 3 再按物理 Shift+c（即 C） → 期望：先发出与 3D 完全相同的选帧与删除帧（Home, Home, Shift+Down, Shift+Down, Shift+End, Ctrl+X，不含 Shift+Right），Ctrl+X 之后直接进 INSERT 且不补 Left → 判定：该段帧序与括注序列逐帧相等、Ctrl+X 组恰 1、Shift+Right 组 0、Left 组 0，模式快照为 INSERT 且计数为 0。【裁决：依 README:1062】
+
+## 三、G35 VISUAL 下的 x
+
+- Q-0005 [G35] 输入：VISUAL 下已扩选 3 个字符，按 x → 期望：宿主收到 1 组「Ctrl+X↓, Ctrl+X↑」删除当前选区，模式回 NORMAL，全程不发 Esc → 判定：帧序恰为 2 帧且 keys=X、mods 含 LCtrl，无 Delete 帧、无 Backspace 帧、无 Esc 帧，模式快照 NORMAL 且层位图仅含 normal_layer。
+- Q-0006 [G35] 输入：VISUAL 下对同一段 3 字符选区分别执行 d 与 x（每次各自重新进入 VISUAL 并重建选区） → 期望：两条命令产生完全一致的宿主帧序 → 判定：两次运行的 host_frame 序列在 mods 与 keys 上逐帧相等，且都不含 Delete 与 Backspace 帧。
+
+## 四、G36 VISUAL_LINE 下的 x
+
+- Q-0007 [G36] 输入：VISUAL_LINE 下进入后未做移动，按 x → 期望：进入 V 时已选中整行（Home 与 Shift+End 在进入帧里发完），x 只发 1 组「Ctrl+X↓, Ctrl+X↑」删掉整行，模式回 NORMAL → 判定：x 的帧序恰为 2 帧且 keys=X、mods 含 LCtrl，无 Shift+Right 补帧、无 Shift+End 补帧、无 Esc 帧、无 Delete 帧，模式 NORMAL。
+- Q-0008 [G36] 输入：VISUAL_LINE 下按 j 把选区扩到 3 行，再按 x → 期望：DOWN 态先补 1 组「Shift+Right↓, Shift+Right↑」把末行行尾换行纳入选区，再发 1 组「Ctrl+X↓, Ctrl+X↑」，3 行被整行删除且不留空行 → 判定：Shift+Right 组恰 1 且位于 Ctrl+X 组之前，Ctrl+X 组恰 1 且为最后 1 组，Ctrl+C 组 0、Esc 组 0，模式 NORMAL。
+- Q-0009 [G36] 输入：VISUAL_LINE 下分别按 x 与按 c（各自重新进入 VISUAL_LINE 并重选同一行） → 期望：两者都只发 1 组 Ctrl+X，但 x 后回 NORMAL、c 后进 INSERT → 判定：两次的 Ctrl+X 组均为 1、均无 Delete 帧，x 后模式快照为 NORMAL、c 后模式快照为 INSERT。
+
+## 五、G37 VISUAL_LINE 下的 p
+
+- Q-0010 [G37] 输入：VISUAL_LINE 下进入后按 p → 期望：宿主收到「Ctrl+V↓, Ctrl+V↑」用剪贴板覆盖整行，随后「Esc↓, Esc↑」取消宿主残留选区，模式回 NORMAL → 判定：帧序恰为 Ctrl+V 组 1 后接 Esc 组 1，Esc 为最后 1 组，无 Ctrl+X 组、无 Ctrl+C 组、无 Delete 帧，模式 NORMAL 且修饰位图为 0。
+- Q-0011 [G37] 输入：VISUAL_LINE 下按 j 扩到 2 行后按 p → 期望：同样只发 1 次粘贴与 1 次 Esc，顺序固定为先 Ctrl+V 后 Esc，不重复粘贴、不追加选帧 → 判定：Ctrl+V 组 1、Esc 组 1、总帧数 4、两组顺序为 Ctrl+V 在前 Esc 在后，无 Shift+Right 组，模式 NORMAL。
+
+## 六、G38 VISUAL_LINE 下的非法键
+
+- Q-0012 [G38] 输入：VISUAL_LINE 下逐个按 i、a、Z、<、>、q（每键按下再松开） → 期望：六个键各自零帧，模式保持 VISUAL_LINE，不进入 INSERT、不产生 pending、不改动选区 → 判定：每键的 press 与 release 合计 0 帧，每次按键后模式快照 VISUAL_LINE、pending 为假、状态色仍为洋红。
+- Q-0013 [G38] 输入：VISUAL_LINE 下先按非法键 a，再按 j → 期望：a 零帧且无副作用，j 仍按行选发 1 组「Shift+Down↓, Shift+Down↑」 → 判定：a 的帧计数为 0，随后 j 的帧序恰 2 帧且 keys=Down、mods 含 LShift，模式保持 VISUAL_LINE。
+
+## 七、G39 右 Shift 释放时撤下临时左 Shift
+
+- Q-0014 [G39] 输入：vim 开启的 INSERT 下按住右 Shift 按 a 并松开 a，再松开右 Shift → 期望：宿主先收到「Shift+a↓, Shift+a↑」，右 Shift 松开时再收到 1 个 keys 为空、mods 不含 Shift 的「Shift↑」，把临时补出的左 Shift 撤下，右 Shift 本身全程 0 帧 → 判定：帧序恰 3 帧、第 3 帧 keys 为空且 mods 不含 Shift、此后修饰位图为 0、无第二个 Shift 按下帧、无孤儿释放帧。
+- Q-0015 [G39] 输入：vim 开启的 INSERT 下按住右 Shift 按 a 并松开 a，先松开右 Shift，再按 b → 期望：撤下左 Shift 后 b 不再带任何修饰，宿主收到「b↓, b↑」 → 判定：右 Shift 松开帧 keys 为空且 mods 不含 Shift，随后 b 的按下帧 mods 为 0，帧序中无 Shift+b 和弦帧。
+
+## 八、G40 鼠标模式 Shift+J / Shift+K
+
+- Q-0016 [G40] 输入：MOUSE 层下按住 Shift 再按 J → 期望：产生 1 个 MOUSE 帧，滚轮纵向分量为向下（wheel = −1）、dx = 0、dy = 0、按钮位全 0，且不产生 KEY 帧 → 判定：MOUSE 帧计数 1、wheel 等于 −1、dx 与 dy 均为 0、按钮位为 0、KEY 帧计数 0。
+- Q-0017 [G40] 输入：MOUSE 层下按住 Shift 再按 K → 期望：产生 1 个 MOUSE 帧，滚轮纵向分量为向上（wheel = +1），其余分量与按钮位为 0，且不产生 KEY 帧 → 判定：wheel 等于 +1、dx 与 dy 均为 0、按钮位为 0、KEY 帧计数 0，且与向下的滚轮帧符号相反。
+- Q-0018 [G40] 输入：第一种情形在 MOUSE 层内按下 Shift 再按 J，第二种情形在进入 MOUSE 前已按住 Shift 再按 J → 期望：两种情形都不退出鼠标模式，滚轮方向均为向下；层内按下的 Shift 不发帧，进入前已按住的 Shift 在其滚轮帧里仍带 LShift → 判定：两次模式快照均为 MOUSE、两次 wheel 均为 −1、第一种情形的 Shift 按下与松开合计 0 帧且其滚轮帧 mods 不含 Shift、第二种情形的滚轮帧 mods 含 LShift、两次均无字母帧。
+
+## 九、G41 NORMAL 下 Enter / Tab 透传
+
+- Q-0019 [G41] 输入：NORMAL 下按 Enter → 期望：宿主收到 1 组「Enter↓, Enter↑」真实按键，不被吞掉、不改映射为其它键，模式保持 NORMAL → 判定：帧序恰 2 帧且 keys=Enter、mods 为 0，模式快照 NORMAL、层位图仅含 normal_layer、pending 为假。
+- Q-0020 [G41] 输入：NORMAL 下按 Tab → 期望：宿主收到 1 组「Tab↓, Tab↑」，不进入 INSERT、不被当作 vim 命令消费 → 判定：帧序恰 2 帧且 keys=Tab、mods 为 0，模式快照 NORMAL、计数为 0、pending 为假。
+
+## 十、G42 Fn+1..0 逐键映射
+
+- Q-0021 [G42] 输入：vim 开启下依次按 Fn+1、Fn+2、Fn+3、Fn+4、Fn+5、Fn+6、Fn+7、Fn+8、Fn+9，每组都先松开 Fn 再按下一组 → 期望：依次产生 F1 到 F9 的九个 tap，Fn 自身不产生任何帧，不出现 1..9 字符帧 → 判定：帧序 keys 依次为 F1、F2、F3、F4、F5、F6、F7、F8、F9，每组恰 2 帧、总帧数 18、mods 全为 0。
+- Q-0022 [G42] 输入：按下 Fn+0 再松开 → 期望：产生 1 组「F10↓, F10↑」，既不是字符 0 也不是 F0 → 判定：帧序恰 2 帧且 keys=F10，无 0 字符帧，松开 Fn 后修饰位图为 0。
+
+## 十一、G43 Fn+← / Fn+→ 音量
+
+- Q-0023 [G43] 输入：按 Fn+←（左方向键位） → 期望：产生 1 组「Volume Down↓, Volume Down↑」，不产生 Left 帧 → 判定：帧序恰 2 帧、keys 为音量减、无 Left 帧、mods 为 0。
+- Q-0024 [G43] 输入：按 Fn+→（右方向键位） → 期望：产生 1 组「Volume Up↓, Volume Up↑」，不产生 Right 帧 → 判定：帧序恰 2 帧、keys 为音量加、无 Right 帧、mods 为 0。
+- Q-0025 [G43] 输入：先按 Fn+← 再松开 Fn 单按左方向键，另一次先按 Fn+→ 再松开 Fn 单按右方向键 → 期望：强制覆盖只作用于 Fn 层，Fn 组合只发音量键，松开 Fn 后方向键恢复原功能 → 判定：四组帧的 keys 依次为音量减、Left、音量加、Right，无一组混发两个键码，且两次单按方向键时 Fn 层已关闭。
+
+## 十二、G44 Fn+↑ / Fn+↓ 亮度
+
+- Q-0026 [G44] 输入：按 Fn+↑（上方向键位） → 期望：产生 1 组「Brightness Up↓, Brightness Up↑」，不产生 Up 帧 → 判定：帧序恰 2 帧、keys 为亮度加、无 Up 帧、mods 为 0。
+- Q-0027 [G44] 输入：按 Fn+↓（下方向键位） → 期望：产生 1 组「Brightness Down↓, Brightness Down↑」，不产生 Down 帧 → 判定：帧序恰 2 帧、keys 为亮度减、无 Down 帧、mods 为 0。
+- Q-0028 [G44] 输入：先按 Fn+↑ 再松开 Fn 单按上方向键，另一次先按 Fn+↓ 再松开 Fn 单按下方向键 → 期望：强制覆盖只作用于 Fn 层，Fn 组合只发亮度键，松开 Fn 后方向键恢复原功能 → 判定：四组帧的 keys 依次为亮度加、Up、亮度减、Down，无一组混发两个键码，且两次单按方向键时 Fn 层已关闭。
+
+## 十三、G45 Fn+Space 电量
+
+- Q-0029 [G45] 输入：INSERT 下按住 Fn 再按 Space 并松开 → 期望：宿主 KEY 帧为 0（不输出空格字符），键盘端电量指示被触发 1 次，模式仍为 INSERT → 判定：KEY 帧计数 0、无 Space 字符帧、电量指示触发计数为 1、模式快照 INSERT。
+- Q-0030 [G45] 输入：连续两次按 Fn+Space（每次完整按下与松开），随后在 INSERT 下单独按 Space → 期望：两次组合各触发 1 次电量指示（累计 2 次），只有单独的 Space 才发字符 → 判定：两次组合后电量指示计数为 2 且 KEY 帧计数仍为 0，单独 Space 的帧序恰 2 帧且 keys=Space。
+
+## 十四、G46 Fn+Q / W / E / R 无线通道
+
+- Q-0031 [G46] 输入：依次按 Fn+Q、Fn+W、Fn+E、Fn+R（每组的 Fn 都先松开再按下一组） → 期望：键盘端通道依次切到 BLE1、BLE2、BLE3、2.4G，宿主全程 0 帧且不泄漏 q、w、e、r 字母 → 判定：四次按键后的通道状态依次为 BLE1、BLE2、BLE3、2.4G，宿主 KEY 帧计数为 0、无字母帧。
+- Q-0032 [G46] 输入：NORMAL 下按 3 后再按 Fn+W，松开 Fn 后按 j → 期望：Fn 层按键不经过 vim 引擎，通道切到 BLE2 但计数 3 保留，j 仍按计数发 3 次下移 → 判定：切通道后计数快照仍为 3、模式仍 NORMAL、pending 为假，j 产生 3 组「Down↓, Down↑」共 6 帧。
+
+## 十五、G47 yy / Nyy 复制后补 Esc
+
+- Q-0033 [G47] 输入：NORMAL 下按 y 再按 y → 期望：先以行级选区（Home、Shift+End、Shift+Right 纳入行尾换行）发「Ctrl+C↓, Ctrl+C↑」复制整行，随后立即补 1 组「Esc↓, Esc↑」取消宿主残留选区，模式回 NORMAL → 判定：Ctrl+C 组恰 1、Ctrl+C 之后紧跟的唯一一组帧是 Esc 且 Esc 组恰 1、Esc 为整条命令的最后 1 组，无 Ctrl+X 帧、无 Delete 帧、无字符帧。
+- Q-0034 [G47] 输入：NORMAL 下按 3 再按 y 再按 y → 期望：数字 3 零帧，行级选区覆盖 3 行（Shift+Down 出现 2 次、Shift+Right 纳入第 3 行换行）后发 1 次 Ctrl+C，再补 1 组 Esc → 判定：Shift+Down 组 2、Shift+Right 组 1、Ctrl+C 组 1、Esc 组 1 且 Esc 为最后 1 组，模式 NORMAL 且计数为 0。
+- Q-0035 [G47] 输入：NORMAL 下 yy 结束后立即按 j → 期望：Esc 已取消宿主选区，j 只发 1 组「Down↓, Down↑」，不产生替换或删除 → 判定：yy 结束后宿主选区标志为假，j 的帧序恰 2 帧且 keys=Down，无 Ctrl+X 帧、无 Ctrl+C 帧、无字符帧。
+
+## 十六、G48 y e 复制到词尾
+
+- Q-0036 [G48] 输入：NORMAL 下光标停在一个词的词首，按 y 再按 e → 期望：按住 Ctrl 与 Shift 扩选到词尾后复制，帧序为「Ctrl+Shift+Right↓, Ctrl+Shift+Right↑, Ctrl+C↓, Ctrl+C↑, Esc↓, Esc↑」，模式回 NORMAL → 判定：扩选帧 keys=Right 且 mods 同时含 LCtrl 与 LShift、恰 1 组，Ctrl+C 组恰 1，Esc 组恰 1 且为最后 1 组，无 Ctrl+X 帧、无 Delete 帧，模式快照 NORMAL。
+- Q-0037 [G48] 输入：NORMAL 下同一位置连续执行两次 y e，两次之间不按任何键 → 期望：第一次的 Esc 已清掉选区，第二次仍只扩选 1 个词，两次帧序完全相同 → 判定：两次运行的 host_frame 序列逐帧相等，第二次 Ctrl+Shift+Right 组仍为 1、Ctrl+C 组仍为 1，且第二次运行全程无 Delete 帧、无 Ctrl+X 帧、无字符帧。
+
+## 覆盖索引
+
+G22 Q-0001–Q-0002；G23 Q-0003–Q-0004；G35 Q-0005–Q-0006；G36 Q-0007–Q-0009；G37 Q-0010–Q-0011；G38 Q-0012–Q-0013；G39 Q-0014–Q-0015；G40 Q-0016–Q-0018；G41 Q-0019–Q-0020；G42 Q-0021–Q-0022；G43 Q-0023–Q-0025；G44 Q-0026–Q-0028；G45 Q-0029–Q-0030；G46 Q-0031–Q-0032；G47 Q-0033–Q-0035；G48 Q-0036–Q-0037。16 条缺口全部至少 1 条，共 37 条。
+
+PATCH2: gaps=16 rules=37
+
+## 补丁 v2 C 稿（覆盖第 2 轮评审的 16 个缺口）
+
+# qmk-vim-fn 测试规则补丁 v2（16 条缺口）
+
+本文件只补第 2 轮评审列出的 16 条缺口：14 条新增（G35–G48）加 2 组已裁决互斥（G22 计数开行、G23 计数范围）。不重复已有规则，不复述规格正文。
+
+记号约定：
+
+- `↓` 表示宿主收到该键按下，`↑` 表示宿主收到该键抬起；同名的一对 `↓`/`↑` 构成一次 tap，两帧之间隔一个 tap 间隔。
+- `Shift+Enter↓` 表示宿主收到「按住 Shift 的同时 Enter 按下」这一份报告（修饰键与非修饰键允许合并进同一帧）。
+- `×N` 表示紧邻的前一组帧连续重复 N 遍；`零帧` 表示宿主没有任何输出（按键被完全吞掉）。
+- 修饰键自身也按 `Shift↓`/`Shift↑` 的样子记帧；鼠标输出按 `滚轮↓(wheel=-1)`、`指针↓(dy>0)` 这类宿主可见事件记帧。
+- 每条规则一句话，结构固定为「输入 → 期望 → 判定」；判定只写可在帧序列或引擎状态上直接观察的断言。
+
+---
+
+## 一、D1 [G22] 计数 + o/O 开行（README:750）
+
+- Q-0001 [G22] 输入：NORMAL 层先按 `3`（计数 3）再按 `o`，键入字符 `x` 后按 `Esc` → 期望：宿主依次收到 `End↓, End↑, Shift+Enter↓, Shift+Enter↑, x↓, x↑` 这 6 帧，且这 6 帧按序连续重复 3 遍 → 判定：断言 `End` press 帧 3 个、`Shift+Enter` press 帧 3 个、`x` press 帧 3 个，每个 `x` 之前都有一个 `End` 与一个 `Shift+Enter`，`x` press 总数严格等于 3（等于 1 判错、等于 9 判错）。【裁决：依 README:750】
+- Q-0002 [G22] 输入：NORMAL 层按 `3` 再按 `O`，键入字符 `x` 后按 `Esc` → 期望：`Home↓, Home↑, Shift+Enter↓, Shift+Enter↑, Up↓, Up↑, x↓, x↑` 这 8 帧按序连续重复 3 遍 → 判定：断言 `Home` press 帧 3 个、`Up` press 帧 3 个、`x` press 帧 3 个，且每遍内部顺序固定为 `Home` → `Shift+Enter` → `Up` → `x`。【裁决：依 README:750】
+- Q-0003 [G22] 输入：NORMAL 层按 `3` 再按 `o`，键入字符 `x` `x` 后按 `Esc` → 期望：每一遍的文本是 `x↓, x↑, x↓, x↑` 两个字符，三遍合计 6 个 `x` press 帧 → 判定：断言 `x` press 帧总数等于 6，不得等于 9（把文本按遍数叠乘）、不得等于 2（文本只插一遍），且每遍的两个 `x` 都落在同一组 `Shift+Enter↓, Shift+Enter↑` 之后。【裁决：依 README:750】
+- Q-0004 [G22] 输入：NORMAL 层按 `3` 再按 `A`（行尾插入），键入字符 `x` 后按 `Esc` → 期望：`End↓, End↑` 只出现 1 次，随后 `x↓, x↑` 出现 3 次 → 判定：断言 `End` press 帧恰 1 个（出现 3 个即为入口被重发，判错）、`x` press 帧恰 3 个。【裁决：依 README:750】
+- Q-0005 [G22] 输入：NORMAL 层按 `3` 再按 `i`，键入字符 `x` 后按 `Esc` → 期望：`i` 入口不产生宿主帧，宿主只收到 `x↓, x↑` 连续 3 遍 → 判定：断言 `x` press 帧 3 个，两两之间不得出现 `End`、`Home`、`Left`、`Right` 帧（入口被重发必然带来光标移动帧）。【裁决：依 README:750】
+
+## 二、D2 [G23] 计数 + D/C 范围（README:753、README:1062）
+
+- Q-0006 [G23] 输入：NORMAL 层按 `3` 再按 `D` → 期望：宿主帧严格为 `Home↓, Home↑, Shift+Down↓, Shift+Down↑, Shift+Down↓, Shift+Down↑, Shift+End↓, Shift+End↑, Ctrl+X↓, Ctrl+X↑` → 判定：断言这 10 帧逐一匹配，`Shift+Down` press 帧恰 2 个（3 减 1）、`Shift+End` 在最后一个 `Shift+Down` 之后、`Shift+Right` press 帧为 0、`Ctrl+X` press 帧恰 1 个。【裁决：依 README:1062】
+- Q-0007 [G23] 输入：NORMAL 层按 `3` 再按 `C` → 期望：宿主帧与 `3D` 相同（`Home` 两次、`Shift+Down` 两次、`Shift+End`、`Ctrl+X`），之后引擎状态为 INSERT 且宿主不再收到额外帧 → 判定：断言 `Shift+Right` press 帧为 0、`Ctrl+X` press 帧恰 1 个、`Shift+Enter` press 帧为 0（不额外留空行）、动作后状态为 INSERT。【裁决：依 README:1062】
+- Q-0008 [G23] 输入：NORMAL 层按 `9` 再按 `D` → 期望：`Home` 之后 `Shift+Down` 出现 8 次，再 `Shift+End`、`Ctrl+X` → 判定：断言 `Shift+Down` press 帧恰 8 个（N 减 1）、全部位于 `Shift+End` 之前、`Shift+Right` 为 0、`Ctrl+X` 恰 1 个。【裁决：依 README:1062】
+- Q-0009 [G23] 输入：NORMAL 层按 `3` 再按 `d` `d` → 期望：`Home↓, Home↑, Shift+Down↓, Shift+Down↑, Shift+Down↓, Shift+Down↑, Shift+End↓, Shift+End↑, Shift+Right↓, Shift+Right↑, Ctrl+X↓, Ctrl+X↑`，比 `3D` 恰多一对 `Shift+Right` → 判定：断言 `Shift+Right` press 帧恰 1 个、`Ctrl+X` 恰 1 个，且该帧列表去掉这一对后与 `3D` 的帧列表逐帧相同（`D` 不含换行所以不出现该帧，`dd` 含换行所以出现 1 次）。【裁决：依 README:1062】
+
+## 三、G35 VISUAL 下 x（README:427）
+
+- Q-0010 [G35] 输入：VISUAL 层（`v` 已进入并预选 1 个字符）按 `x` → 期望：宿主只收到 `Ctrl+X↓, Ctrl+X↑` 一对，随后回 NORMAL，不再有 `Esc` 帧 → 判定：断言帧列表恰为这一对、无 `Delete` 键帧（`Delete` 是 NORMAL 层 `x` 的语义）、无 `Esc↓` 帧、状态为 NORMAL。
+- Q-0011 [G35] 输入：在同一 VISUAL 选区上分两次运行，一次按 `d`、一次按 `x` → 期望：两次运行的宿主帧列表逐帧相同，都是 `Ctrl+X↓, Ctrl+X↑` → 判定：断言两次帧数组长度相等且逐帧相同，两次都无 `Delete` 帧、无 `Esc` 帧。
+- Q-0012 [G35] 输入：VISUAL 层选 1 个字符后按 `j` 连续扩选 3 行，再按 `x` → 期望：仍然只发 `Ctrl+X↓, Ctrl+X↑` 一对，不按行循环发多次 → 判定：断言 `Ctrl+X` press 帧恰 1 个、`Delete` 帧 0 个、`Esc` 帧 0 个、状态回 NORMAL。
+
+## 四、G36 VISUAL_LINE 下 x（README:463）
+
+- Q-0013 [G36] 输入：VISUAL_LINE 层（`V` 已进入并选中整行）按 `x` → 期望：从按 `x` 到回 NORMAL 之间宿主只有 `Ctrl+X↓, Ctrl+X↑` 一对 → 判定：断言这一对之间无其它帧、无 `Delete` 帧、无 `Esc` 帧、无补发的 `Shift+End` 或 `Shift+Right` 帧、状态为 NORMAL。
+- Q-0014 [G36] 输入：在同一整行选区上分两次运行，一次按 `d`、一次按 `x` → 期望：两次宿主帧列表逐帧相同 → 判定：断言两次帧数组长度相等且逐帧相同，都是单次 `Ctrl+X`。
+- Q-0015 [G36] 输入：VISUAL_LINE 层选 1 整行按 `x` → 期望：行级删除直接作用于整行，`Ctrl+X` 之前不追加 `Shift+Enter`、之后不追加 `Up` → 判定：断言 `Shift+Enter` press 帧 0 个、`Up` press 帧 0 个、`Ctrl+X` press 帧恰 1 个（不留空行）。
+
+## 五、G37 VISUAL_LINE 下 p（README:466）
+
+- Q-0016 [G37] 输入：VISUAL_LINE 层按 `p` → 期望：宿主依次收到 `Ctrl+V↓, Ctrl+V↑, Esc↓, Esc↑` → 判定：断言这 4 帧顺序严格，`Esc↓` 在 `Ctrl+V↑` 之后，状态回 NORMAL。
+- Q-0017 [G37] 输入：VISUAL_LINE 层按 `p` → 期望：全程只 4 帧（`Ctrl+V` 一对加 `Esc` 一对），不做「下一行新建再粘贴」→ 判定：断言 `End`、`Shift+Enter`、`Up`、`Down` 的 press 帧均为 0，帧总数恰为 4。
+- Q-0018 [G37] 输入：VISUAL_LINE 层按 `p` 后再按 `x` → 期望：`p` 的那一对 `Esc` 已取消宿主残留选区，随后的 `x` 只发 `Delete↓, Delete↑` → 判定：断言 `Delete` press 帧恰 1 个、`Ctrl+X` press 帧 0 个、`p` 到 `x` 之间不再出现第二个 `Esc↓`。
+
+## 六、G38 VISUAL_LINE 下的非法字母（README:470-471）
+
+- Q-0019 [G38] 输入：VISUAL_LINE 层按 `i` → 期望：宿主零帧，状态仍 VISUAL_LINE，整行选区不变 → 判定：断言帧数 0、状态仍为 VISUAL_LINE，随后按 `j` 仍出 `Shift+Down↓, Shift+Down↑`（证明没有退出本模式）。
+- Q-0020 [G38] 输入：VISUAL_LINE 层依次按 `a`、`Z`、`<`、`>` → 期望：每个键都零帧，状态始终 VISUAL_LINE，不产生 pending → 判定：断言每个键按下后宿主帧增量均为 0、状态不变，四次按键后按 `Esc` 只出 1 次 `Esc`（退出补发）并回 NORMAL。
+- Q-0021 [G38] 输入：VISUAL_LINE 层依次按 `z`、`q` → 期望：`z`、`q` 都零帧且停留本模式 → 判定：断言两键各自后宿主帧数为 0、状态仍 VISUAL_LINE，且随后按 `j` 仍出 `Shift+Down`（选区仍可扩展）。
+- Q-0022 [G38] 输入：VISUAL_LINE 层先按 `3` 再按 `j` → 期望：按 `3` 时零帧，按 `j` 时 `Shift+Down↓, Shift+Down↑` 连续 3 遍 → 判定：断言 `Shift+Down` press 帧恰 3 个、按 `3` 之后的帧数为 0（数字是计数前缀，不属于非法键吞键）。
+
+## 七、G39 右 Shift 释放撤下补出的左 Shift（README:594）
+
+- Q-0023 [G39] 输入：vim 开启，按住右 Shift 再按 `a`，然后松开右 Shift → 期望：宿主收到 `Shift+A↓`（左 Shift 与 A 合并为同一份和弦报告）、`A↑`、`Shift↑`，右 Shift 自身不产生任何帧 → 判定：断言补出的左 Shift 恰按下 1 次（含合并进 `Shift+A↓` 的那一次）、抬起 1 次，`Shift↑` 出现在右 Shift 的 release 之后，右 Shift 的 press/release 期间宿主帧为 0。
+- Q-0024 [G39] 输入：按住右 Shift，先后按 `a` 与 `b`，再松开右 Shift → 期望：宿主收到 `Shift+A↓`、`A↑`、`B↓`、`B↑`、`Shift↑` → 判定：断言 `Shift↓` 帧恰 1 个（首个字母时补出）、`Shift↑` 帧恰 1 个（只在松开右 Shift 时撤下），字母之间不得反复补 `Shift↓` 或撤 `Shift↑`。
+- Q-0025 [G39] 输入：右 Shift 与 `a` 组合后松开右 Shift，再单独按 `a` → 期望：第二次 `a` 为小写，宿主收到 `a↓, a↑` 且修饰位为空 → 判定：断言该帧 mods 不含 Shift、`Shift↑` 帧已在此帧之前发出、其后不再出现任何 Shift 修饰帧。
+
+## 八、G40 鼠标 Shift+J / Shift+K 滚轮（README:824-825）
+
+- Q-0026 [G40] 输入：MOUSE 层按住左 Shift（按下 Shift 不退出鼠标模式）再按 `j` → 期望：宿主收到 1 个鼠标事件帧 `滚轮↓(wheel=-1)`，同一帧 `dx=0`、`dy=0` → 判定：断言该帧 `wheel=-1`、无指针位移、无 `J` 字符帧、状态仍 MOUSE。
+- Q-0027 [G40] 输入：MOUSE 层按住左 Shift 再按 `k` → 期望：宿主收到 `滚轮↑(wheel=+1)`，同一帧 `dx=0`、`dy=0` → 判定：断言该帧 `wheel=+1`、无指针位移、状态仍 MOUSE。
+- Q-0028 [G40] 输入：MOUSE 层按住左 Shift 后松开 Shift，再按 `j` → 期望：宿主收到 `指针↓(dy>0, wheel=0)` → 判定：断言该帧 `wheel=0` 且 `dy>0`（滚轮只在 Shift 组合下生效，Shift 松开后回到指针移动）。
+- Q-0029 [G40] 输入：进入鼠标模式之前已按住左 Shift，进入后再按 `j` → 期望：与「进入后按 Shift」的场合相同，收到 `滚轮↓(wheel=-1)` → 判定：断言两种 Shift 来源下该帧的 `wheel`、`dx`、`dy` 完全相同，且都不产生 `J` 字符帧。
+
+## 九、G41 NORMAL 下 Enter / Tab 透传（README:842）
+
+- Q-0030 [G41] 输入：NORMAL 层按 `Enter` → 期望：宿主收到 `Enter↓, Enter↑`（键码为 KC_ENT，mods 为空）→ 判定：断言键码为 Enter、帧内无其它键、无 `Esc` 帧、状态仍 NORMAL（不得因 Enter 进入 INSERT 或 VISUAL）。
+- Q-0031 [G41] 输入：NORMAL 层按 `Tab` → 期望：宿主收到 `Tab↓, Tab↑`（键码为 KC_TAB）→ 判定：断言键码为 Tab、状态仍 NORMAL、帧存在（未被吞键）。
+- Q-0032 [G41] 输入：NORMAL 层连按两次 `Enter`，再按 `h` → 期望：`Enter↓, Enter↑, Enter↓, Enter↑, Left↓, Left↑` → 判定：断言 Enter 出两对（逐次透传，不吞、不合并）、随后 `h` 仍映射为 `Left`（Enter 未破坏层状态）。
+
+## 十、G42 Fn+1..0 → F1..F10（README:902）
+
+- Q-0033 [G42] 输入：Fn 层按住 Fn 再按 `1` → 期望：宿主收到 `F1↓, F1↑`（KC_F1）→ 判定：断言键码为 F1、无 `1` 字符帧、Fn 自身不产生独立帧。
+- Q-0034 [G42] 输入：Fn 层按住 Fn 再按 `2` → 期望：宿主收到 `F2↓, F2↑`（KC_F2）→ 判定：断言键码为 F2、无 `2` 字符帧、Fn 自身不产生独立帧。
+- Q-0035 [G42] 输入：Fn 层按住 Fn 再按 `3` → 期望：宿主收到 `F3↓, F3↑`（KC_F3）→ 判定：断言键码为 F3、无 `3` 字符帧、Fn 自身不产生独立帧。
+- Q-0036 [G42] 输入：Fn 层按住 Fn 再按 `4` → 期望：宿主收到 `F4↓, F4↑`（KC_F4）→ 判定：断言键码为 F4、无 `4` 字符帧、Fn 自身不产生独立帧。
+- Q-0037 [G42] 输入：Fn 层按住 Fn 再按 `5` → 期望：宿主收到 `F5↓, F5↑`（KC_F5）→ 判定：断言键码为 F5、无 `5` 字符帧、Fn 自身不产生独立帧。
+- Q-0038 [G42] 输入：Fn 层按住 Fn 再按 `6` → 期望：宿主收到 `F6↓, F6↑`（KC_F6）→ 判定：断言键码为 F6、无 `6` 字符帧、Fn 自身不产生独立帧。
+- Q-0039 [G42] 输入：Fn 层按住 Fn 再按 `7` → 期望：宿主收到 `F7↓, F7↑`（KC_F7）→ 判定：断言键码为 F7、无 `7` 字符帧、Fn 自身不产生独立帧。
+- Q-0040 [G42] 输入：Fn 层按住 Fn 再按 `8` → 期望：宿主收到 `F8↓, F8↑`（KC_F8）→ 判定：断言键码为 F8、无 `8` 字符帧、Fn 自身不产生独立帧。
+- Q-0041 [G42] 输入：Fn 层按住 Fn 再按 `9` → 期望：宿主收到 `F9↓, F9↑`（KC_F9）→ 判定：断言键码为 F9、无 `9` 字符帧、Fn 自身不产生独立帧。
+- Q-0042 [G42] 输入：Fn 层按住 Fn 再按 `0` → 期望：宿主收到 `F10↓, F10↑`（KC_F10）→ 判定：断言键码为 F10（不是数字 0 与别的键的组合）、无 `0` 字符帧、Fn 自身不产生独立帧。
+- Q-0043 [G42] 输入：松开 Fn 后再按 `1`（Fn 层已退出）→ 期望：宿主收到 `1↓, 1↑`（KC_1）→ 判定：断言 `1` 字符帧存在、无 `F1` 帧（层已回 BASE，未卡在 Fn 层）。
+
+## 十一、G43 Fn+← / Fn+→ 音量（README:903）
+
+- Q-0044 [G43] 输入：INSERT 模式下按 Fn+`Left` → 期望：宿主收到 `音量-↓, 音量-↑`（KC_VOLD）→ 判定：断言键码为音量减、无 `Left` 帧（不得同时移动光标）、状态仍 INSERT。
+- Q-0045 [G43] 输入：INSERT 模式下按 Fn+`Right` → 期望：宿主收到 `音量+↓, 音量+↑`（KC_VOLU）→ 判定：断言键码为音量加、无 `Right` 帧、状态仍 INSERT。
+- Q-0046 [G43] 输入：NORMAL 层按 Fn+`Left` → 期望：只有 `音量-↓, 音量-↑` 一对，引擎模式与计数均不变 → 判定：断言帧列表只有音量键、状态仍 NORMAL、无 pending（层键不经过 vim 引擎）。
+
+## 十二、G44 Fn+↑ / Fn+↓ 亮度（README:904）
+
+- Q-0047 [G44] 输入：INSERT 模式下按 Fn+`Up` → 期望：宿主收到 `亮度+↓, 亮度+↑`（KC_BRIU）→ 判定：断言键码为亮度加、无 `Up` 帧、状态仍 INSERT。
+- Q-0048 [G44] 输入：INSERT 模式下按 Fn+`Down` → 期望：宿主收到 `亮度-↓, 亮度-↑`（KC_BRID）→ 判定：断言键码为亮度减、无 `Down` 帧、状态仍 INSERT。
+- Q-0049 [G44] 输入：VISUAL 层按 Fn+`Up` → 期望：只有 `亮度+↓, 亮度+↑` 一对，选区不扩展 → 判定：断言无 `Shift+Up` 帧、状态仍 VISUAL、选区端点不变。
+
+## 十三、G45 Fn+Space 电量（README:905）
+
+- Q-0050 [G45] 输入：INSERT 模式下按 Fn+`Space` → 期望：宿主零帧（电量由键盘本地显示，不得打出空格）→ 判定：断言 `Space` press 帧 0 个、宿主帧数 0、状态仍 INSERT。
+- Q-0051 [G45] 输入：分别在 INSERT、NORMAL、VISUAL 三种模式下按 Fn+`Space` → 期望：三种模式都零帧且模式不变 → 判定：断言三次运行的宿主帧数均为 0、按键前后的模式相同、无 `Space` 字符帧。
+
+## 十四、G46 Fn+Q / W / E / R 无线通道（README:906）
+
+- Q-0052 [G46] 输入：INSERT 模式下按 Fn+`Q` → 期望：宿主零帧，切换 BLE1 由键盘本地完成 → 判定：断言帧数 0、无 `q` 字符帧、状态仍 INSERT。
+- Q-0053 [G46] 输入：INSERT 模式下按 Fn+`W` → 期望：宿主零帧，切换到 BLE2 → 判定：断言帧数 0、无 `w` 字符帧、状态仍 INSERT。
+- Q-0054 [G46] 输入：INSERT 模式下按 Fn+`E` → 期望：宿主零帧，切换到 BLE3 → 判定：断言帧数 0、无 `e` 字符帧、状态仍 INSERT。
+- Q-0055 [G46] 输入：INSERT 模式下按 Fn+`R` → 期望：宿主零帧，切换到 2.4G → 判定：断言帧数 0、无 `r` 字符帧、状态仍 INSERT。
+- Q-0056 [G46] 输入：NORMAL 层按 Fn+`R` 后按 `h` → 期望：`h` 仍出 `Left↓, Left↑` → 判定：断言切通道不改引擎状态（仍 NORMAL、无待决计数、无 pending）。
+
+## 十五、G47 yy / Nyy 复制后补 Esc（README:707）
+
+- Q-0057 [G47] 输入：NORMAL 层按 `y` 再按 `y` → 期望：`Home↓, Home↑, Shift+End↓, Shift+End↑, Shift+Right↓, Shift+Right↑, Ctrl+C↓, Ctrl+C↑, Esc↓, Esc↑`（`Home` 允许 1 到 2 次，重复 Home 幂等）→ 判定：断言 `Home` press 帧为 1 或 2 个、`Shift+End` 在 `Home` 之后、`Shift+Right` 恰 1 个、`Ctrl+C` 恰 1 个、`Esc` 恰 1 个且紧跟 `Ctrl+C↑`、状态回 NORMAL。
+- Q-0058 [G47] 输入：NORMAL 层按 `3` 再按 `y` `y` → 期望：`Home`（1 到 2 次）、`Shift+Down` 2 次、`Shift+End`、`Shift+Right`、`Ctrl+C`、`Esc` → 判定：断言 `Shift+Down` press 帧恰 2 个且全部位于 `Shift+End` 之前、`Shift+Right` 恰 1 个、`Ctrl+C` 恰 1 个、`Esc` 恰 1 个且在本命令末尾、状态回 NORMAL。
+- Q-0059 [G47] 输入：NORMAL 层执行 `yy` 后按 `x` → 期望：`Delete↓, Delete↑`，不出现 `Ctrl+X` → 判定：断言 `Ctrl+X` press 帧 0 个（若复制后不补 `Esc`，宿主残留选区会把下一个键当替换动作，判错），且 `x` 只删 1 个字符。
+
+## 十六、G48 y e 复制到词尾（README:698）
+
+- Q-0060 [G48] 输入：NORMAL 层按 `y` 再按 `e` → 期望：`Ctrl+Shift+Right↓, Ctrl+Shift+Right↑, Ctrl+C↓, Ctrl+C↑` → 判定：断言扩选帧带 Shift（不带 Shift 的 `Ctrl+Right` 只移动光标、不构成选区，判错）、扩选帧在 `Ctrl+C` 之前、`Ctrl+C` press 帧恰 1 个、状态回 NORMAL。
+- Q-0061 [G48] 输入：在同一光标位置分两次运行，一次执行 `y e`，一次按 `v` 后按 `e` → 期望：两次的扩选帧相同，都是 `Ctrl+Shift+Right` → 判定：断言两次运行中 `Ctrl+Shift+Right` 的 press 帧数量与修饰位完全相同（`y e` 复用 VISUAL 的 `e` 动作）。
+- Q-0062 [G48] 输入：`y e` 之后按 `i` 再键入 `z` → 期望：`Ctrl+C↑` 之后补一对 `Esc`，`i` 进 INSERT 后正常打出 `z↓, z↑` → 判定：断言从 `Ctrl+C↑` 到进入 INSERT 之间 `Esc` press 帧恰 1 个、`z` 之前无 `Ctrl+X` 帧（残留选区已由该 `Esc` 取消）。
+
+---
+
+缺口与规则对应（条数）：
+
+- D1 [G22]：Q-0001 – Q-0005，5 条
+- D2 [G23]：Q-0006 – Q-0009，4 条
+- G35：Q-0010 – Q-0012，3 条
+- G36：Q-0013 – Q-0015，3 条
+- G37：Q-0016 – Q-0018，3 条
+- G38：Q-0019 – Q-0022，4 条
+- G39：Q-0023 – Q-0025，3 条
+- G40：Q-0026 – Q-0029，4 条
+- G41：Q-0030 – Q-0032，3 条
+- G42：Q-0033 – Q-0043，11 条
+- G43：Q-0044 – Q-0046，3 条
+- G44：Q-0047 – Q-0049，3 条
+- G45：Q-0050 – Q-0051，2 条
+- G46：Q-0052 – Q-0056，5 条
+- G47：Q-0057 – Q-0059，3 条
+- G48：Q-0060 – Q-0062，3 条
+
+PATCH2: gaps=16 rules=62
