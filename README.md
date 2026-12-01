@@ -12,7 +12,7 @@ qmk-vim-fn
 ├── ① VIM
 │    │
 │    ├── 1. 模式切换
-│    │    ├── ESC ──────── Insert ↔ Normal（5 个分支 + 3s 宽限）
+│    │    ├── ESC ──────── Insert ↔ Normal（6 个分支 + 3s 宽限）
 │    │    ├── CAPS ─────── Caps = Ctrl
 │    │    └── 灯光 ─────── RGB 状态指示（8 色）
 │    │
@@ -93,7 +93,7 @@ qmk-vim-fn
 
 ### 1.1 ESC
 
-**5 个分支**：
+**6 个分支**：
 
 ```
                     ┌──────────────────────────────┐
@@ -111,6 +111,7 @@ qmk-vim-fn
               │     ┌──────────────────────────────┐
               └─────┤ pending（如 d 后）            ├──→ 仅取消 pending
                     └──────────────────────────────┘
+  第 6 分支：Insert 宽限窗口内按住 Esc ≥200ms ──→ 视为长按，转 Normal（不切回 Insert）
 ```
 
 **Esc 宽限（3s）**：
@@ -740,25 +741,13 @@ qmk-vim-fn
   其它非修饰键 ──→ 立即退出，自动松开所有按下的鼠标键/指针/滚轮，回原模式并重新识别该键码
 ```
 
-#### 3.4.2 Caps 长按模式（Caps mode）
+#### 3.4.2 Caps
 
-**按下 `Caps` 立即进入**（不等 200ms）：
+Caps = 左 Ctrl（单击即按下并释放左 Ctrl）；`Fn+Caps` = `VIM_TOGGLE`。详见 §1.2。
 
-```
-  1-0 / - / = ──→ F1-F12（不带 Ctrl）
-  其余全部键 ──→ Ctrl+该键（修饰键即 Ctrl+Shift）
-  松开 Caps ──→ 退出（momentary），反注册本模式发出过的所有键与 Ctrl（防卡键）
-```
-
-模式内按键**不经过 vim 引擎**，vim 开关/模式完全不变，vim 关闭时同样可用；模式内 `Esc` 发 `Ctrl+Esc`（不触发 Esc 切换）。
-
-```
-  Caps 按下期间未按其它键就抬起 ──→ 撤销本次进入（不误发键、不改 vim 状态）
-  Caps 单击（裸按）──────────→ 无任何效果
-  Fn + Caps 单击 ──────────→ 切换 vim 开/关（Fn 先按住）
-```
-
-> 完整规格见 [`caps/readme.md`](caps/readme.md)、[`caps/design.md`](caps/design.md)、[`caps/testcase.md`](caps/testcase.md)。别名冲突自担：`Ctrl+M`=Enter、`Ctrl+I`=Tab、`Ctrl+H`=Backspace、`Ctrl+[`=Esc。
+> 旧版「Caps 长按模式」（按下即进、`1-0`→F1-F12、其余 `Ctrl+该键`、`Ctrl+Esc`）**已废弃**
+> ——见 [`caps/changes.md`](caps/changes.md) 2.0.0：Caps 就是 Ctrl，不再有 F 区模式。
+> 别名冲突自担：`Ctrl+M`=Enter、`Ctrl+I`=Tab、`Ctrl+H`=Backspace、`Ctrl+[`=Esc。
 
 #### 3.4.3 键盘层实现（Normal 下）
 
@@ -812,6 +801,88 @@ qmk-vim-fn
 > 注：引擎**禁用阻塞式 `wait_ms`**（emit 走非阻塞队列）；仅键盘层的保命流程（如原厂 bootloader 组合键）可例外使用 `wait_ms`。
 
 
+# 二、fn 层规范
+
+> 权威规格见 [`fn/readme.md`](fn/readme.md)。**前提**：键盘自身没有占用这些组合；被占用的由键盘定义。
+
+## 2.1 基础规则
+
+```
+  规则 1 ──→ Fn 层未定义的键（含修饰键）一律吞键（不泄漏到宿主）
+  规则 2 ──→ 层键豁免：MO/LT/LM/TT/OSL 的 press/release 一律放行
+              否则 Fn 释放时层已激活、落入 default 会「层永不关闭」，键盘整体失效
+  规则 3 ──→ 做不到的功能拦截后空跑（吞键），不泄漏
+```
+
+## 2.2 键位
+
+```
+  F 区 ──────→ Fn+1..0 = F1-F10；Fn+- = F11；Fn+= = F12
+  音量 ──────→ Fn+← = 音量-、Fn+→ = 音量+【强制覆盖，优先于键盘原功能】
+  亮度 ──────→ Fn+↑ = 亮度+、Fn+↓ = 亮度-【强制覆盖】
+  电量 ──────→ Fn+Space = 电量显示
+  蓝牙/无线 ──→ Fn+Q/W/E/R = BLE1 / BLE2 / BLE3 / 2.4G（由厂商处理）
+  VIM_TOGGLE ─→ Fn+Caps = 开关 vim
+  初始化 ────→ Fn+Esc 长按 3s = EEPROM reset
+  bootloader ─→ Fn+右 Shift+Esc（保命键，须用物理修饰影子判定）
+  休眠/唤醒 ──→ Fn+L = 休眠；Fn+右上角 = 唤醒（需无物理开关且非 USB 有线）
+```
+
+## 2.3 处理顺序
+
+```
+  process_record_user
+    │
+    ├── 1. 键盘专属（Fn+Esc 3s reset / Ctrl+Alt+Del / Shift+Esc）
+    ├── 2. myfn（Fn+L / Fn+右上角 / Fn+T / Fn+Space）
+    │        └── Fn+Q/W/E/R 由厂商处理
+    └── 3. 其他
+```
+
+## 2.4 与其他模块的关系
+
+```
+  vim 引擎 ──→ Fn 层按键不经过 vim 引擎
+  Caps ──────→ Fn+Caps = VIM_TOGGLE
+  RGB ───────→ Fn 层的 RGB 键（RGB_MOD 等）由键盘定义
+  鼠标 ──────→ Fn 层无鼠标键
+```
+
+> **bootloader 的 `wait_ms(50)` 是保命特例**，不受「引擎禁用 `wait_ms`」约束。
+> `Fn+RShift+Esc` 必须用**物理修饰键影子**判定：吞掉 RShift 后 `get_mods()` 已不含 RShift，组合会失效。
+
+# 三、鼠标模式
+
+鼠标模式是**独立模式层**（层 7），与 Insert / Normal / Visual 并列，可从任一模式进出，退出回进入前的模式。
+
+## 3.1 进出
+
+```
+  右 Alt 短按 ──→ 进/出鼠标模式（不输出键）
+  右 Alt 长按 ──→ 当普通 RAlt 修饰键（阈值 200ms）
+  TO(7) ────────→ 由层键直接进出
+```
+
+## 3.2 键位
+
+```
+  h j k l ──→ 指针 左/下/上/右（KC_MS_*）
+  Shift+J ──→ 滚轮向下
+  Shift+K ──→ 滚轮向上
+  Space ────→ 左键：短按单击、长按（≥200ms）拖动
+  Enter ────→ 右键
+```
+
+## 3.3 退出规则
+
+```
+  左/右 Shift ──→ 不退出（press 吞；进入前已按住的则透传，供 Shift+J/K 滚轮）
+  Ctrl/Alt/Gui ─→ 按下即退出：自动松开所有鼠标键/指针/滚轮，回原模式并重新识别该修饰键
+  其它任意键 ───→ 立即退出：自动松开所有鼠标键/指针/滚轮，回原模式并重新识别该键码
+```
+
+> 「重新识别该键码」是必须的：否则为退出而吃掉的那个键会丢失，用户感觉「按了没反应」。
+
 # 四、技术设计
 
 ## 4.1 emit 两阶段
@@ -862,8 +933,7 @@ qmk-vim-fn
 
 - **归一化，不是反解**：不依赖层映射，零同步
 - `ST_OP` 下收到方向键或原键都能识别 motion（`dl` 与 `d→` 等价）
-
-> **实现状态**：`classify.c` 目前只归一化 `KC_DEL → KV_X`；`KC_X`（`X` 键）未归一化，落 `T_OTHER`。
+- `KC_DEL` 归一化为 `T_X`，属于**剪切类命令**（选中后 Ctrl+X），不是移动类；`KC_BSPC` 未归一化
 
 ## 4.6 键码表（VIM_*）
 
@@ -897,11 +967,12 @@ qmk-vim-fn
 ## 4.7 多行 Shift 选择法
 
 ```
-  6dd = Home, Home, Shift+End, Shift+→, Shift+Down×5, Ctrl+X
+  6dd = Home, Home, Shift+Down×5, Shift+End, Shift+→, Ctrl+X
 ```
 
 **不是**循环 6 次 `dd`。
 
+- **顺序关键**：先 `Shift+Down` 下移，再 `Shift+End`/`Shift+→` 收行尾；反了会在末行夹取时漏选最后一行
 - `Shift+End` 只到末字符，`Shift+→` 把**行尾换行**纳入半开选区（否则首行留空行 = 数据损坏）
 - `Shift+Down` 只在 `n>1` 时出现，共 `n−1` 次
 - Shift 必须**保持按住**：`EMIT_MOD_ON` / `EMIT_MOD_OFF` 管 mods，`EMIT_KEY` 只动 key 不动 mods
