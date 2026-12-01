@@ -4585,3 +4585,52 @@ PATCH16C: conflicts=14 voids=12
 ```
 
 PATCH16D: gaps=6 rules=6 fix=2
+
+## 七、收口：补充作废、修正三条补丁、补三条缺口
+
+### 7.1 补充作废（K1/K2/K3/K11）
+
+```
+  与 C-01 相反（宽限内 250ms 仍发真 Esc）——作废：
+    A 稿 R-0133
+
+  与 C-02 相反（开机即 Insert / 绿灯 / 第一次 Esc 切 NORMAL）——作废：
+    A 稿 R-0127 R-1146
+    B 稿 R-0189 R-0190 R-1385
+    C 稿 R-0140 C:R-1186
+
+  与 C-03 相反（vim 关闭时 Caps 仍发左 Ctrl）——作废：
+    A 稿 R-0255 R-0629
+
+  与 D-03 相反（VISUAL 按 0 后 count 仍为 3）——作废：
+    A 稿 R-0683
+```
+
+### 7.2 修正三条补丁
+
+```
+  C-08 修正（与 d$/dG 影子判断不冲突）
+    D_OP 层的 4 / 6 位：**按影子判断**
+      无 Shift → 吞掉（不支持 d3w / d3$ 这类数字计数）
+      有 Shift → VIM_OP_DDOL / VIM_OP_DG（d$ / dG）
+    其余数字位（1/2/3/5/7/8/9/0）：吞掉
+
+  X-0054 修正（空文档 dd 与 V d 统一）
+    空文档按 dd → 与 V d 一样发固定序列：Home ↓↑、Shift+End ↓↑、Shift+→ ↓↑、Ctrl+X ↓↑
+    （不是零帧：§4.5b 的序列是固定的，键盘读不到屏幕，无法知道文档是空的）
+
+  X-0046 修正（不约束修饰键格）
+    g_layer 的非 g 格：**非修饰键格**写 VIM_PASSTHRU；修饰键格（Shift/Ctrl/Alt/GUI）写 KC_NO
+
+  K16 裁决（$/0 是否按 count 展开）
+    $ 和 0 **不按 count 展开**（与 G/gg 一致，各取一次）
+    依据：§4.5b 的 VIM_OP_DDOL / VIM_OP_D0 均无 ×N；若要展开需先在规格里补
+```
+
+### 7.3 补三条缺口
+
+- X-0071 输入：VISUAL_LINE 下按住 Shift 按 6；期望：行选不变（不产生字符扩选帧）；断言：帧数为 0、行范围不变。
+- X-0072 输入：VISUAL_LINE 下按住 Shift 按 Esc；期望：回 VISUAL_LINE 再按行选 Esc 规则 → NORMAL、恰好 1 个 Esc；断言：Esc 帧计数为 1、层为 NORMAL。
+- X-0073 输入：先 yy（行级）再 s 再 p；期望：s 置字符级，p 按字符级（先 → 再 Ctrl+V）；断言：首帧为 Right、last_yank_kind 为字符级。
+
+PATCH16E: voids=10 fix=4 rules=3
