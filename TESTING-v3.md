@@ -4872,7 +4872,7 @@ PATCH16H: fix=4 voids=11 restore=4 rules=4
   补规则：
     X-0110 输入：C_OP 下按住 Shift 按 6；期望：吞掉（c^ 不提供）；断言：帧数为 0。
     X-0111 输入：Y_OP 下按住 Shift 按 6；期望：吞掉（y^ 不提供）；断言：帧数为 0。
-    X-0112 输入：行选下按 Shift+c；期望：Home,Shift+End,Shift+→,Ctrl+X 后进 Insert；断言：Ctrl+X 1 次、层为 BASE。
+    X-0112 输入：行选下按 Shift+c；期望：Home,Shift+End,Shift+→,Ctrl+X,Shift+Enter,← → 进 Insert（留空行）；断言：Ctrl+X 1 次、Shift+Enter 1 次、层为 BASE。
     X-0113 输入：字符选下按 Shift+c；期望：Shift+End,Ctrl+X 后进 Insert；断言：Ctrl+X 1 次、层为 BASE。
 ```
 
@@ -4889,15 +4889,20 @@ PATCH16H: fix=4 voids=11 restore=4 rules=4
     X-0115 输入：NORMAL_SHIFT 按 g；期望：VIM_G_UPPER → Ctrl+End；断言：帧为 Ctrl+End、不带 Shift。
 ```
 
-### 10.8 V c / V s 的留空行尾串
+### 10.8 V c / V s 的留空行尾串（**只行选**）
 
 ```
-  裁决：V c、V s（字符选与行选都一样）在 Ctrl+X 之后必须补 Shift+Enter,←，
-        让原位置留一个空行并进入 Insert——与 cc/S 完全等价。
-  作废：C 稿 R-0708（只断言 Ctrl+X 后进 BASE，漏了留空行）
+  裁决：**只有 VISUAL_LINE 的 c / s**（以及行选下的 Shift+c）在 Ctrl+X 之后补 Shift+Enter,←，
+        让整行位置留一个空行并进入 Insert——与 cc/S 等价。
+        **字符选的 c / s 不补**：它删的是选中的字符，原地进 Insert 即可；
+        补 Shift+Enter,← 会在行中间硬插一个换行，破坏内容。
+
+  作废：C 稿 R-0708（只断言 Ctrl+X 后进 BASE，漏了行选的留空行）
   补规则：
-    X-0116 输入：VISUAL 按 c；期望：Ctrl+X,Shift+Enter,← → 进 Insert；断言：Shift+Enter 1 次、Left 1 次。
-    X-0117 输入：VISUAL_LINE 按 c；期望：Shift+→,Ctrl+X,Shift+Enter,← → 进 Insert；断言：同上。
+    X-0116 输入：**字符选**下按 c；期望：Ctrl+X → 进 Insert；断言：Shift+Enter 帧数为 0、层为 BASE。
+    X-0117 输入：**行选**下按 c；期望：Shift+→,Ctrl+X,Shift+Enter,← → 进 Insert；断言：Shift+Enter 1 次、Left 1 次。
+    X-0118 输入：**字符选**下按 s；期望：Ctrl+X → 进 Insert；断言：Shift+Enter 帧数为 0。
+    X-0119 输入：**行选**下按 s；期望：Shift+→,Ctrl+X,Shift+Enter,← → 进 Insert；断言：Shift+Enter 1 次。
 ```
 
 ### 10.9 行选 g 与 cc/S 帧序收口
