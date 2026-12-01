@@ -117,59 +117,35 @@ qmk-vim-fn
 
 ### 1.1 ESC
 
-**6 个分支**：
+**判定表（四种基本 + 两个特殊场景）**：
 
 ```
-                    ┌──────────────────────────────┐
-              ┌─────┤ Insert（非宽限）              ├──→ Normal（不发 Esc）
-              │     └──────────────────────────────┘
-              │     ┌──────────────────────────────┐
-              ├─────┤ Insert（3s 宽限内）            ├──→ 真 Esc，留 Insert
-              │     └──────────────────────────────┘
-              │     ┌──────────────────────────────┐
-   Esc ───────┼─────┤ Normal（空闲）                 ├──→ 真 Esc，进 Insert（开 3s 窗）
-              │     └──────────────────────────────┘
-              │     ┌──────────────────────────────┐
-              ├─────┤ Visual / Visual-Line          ├──→ 退选区回 Normal（补发 1 Esc）
-              │     └──────────────────────────────┘
-              │     ┌──────────────────────────────┐
-              └─────┤ pending（如 d 后）            ├──→ 仅取消 pending
-                    └──────────────────────────────┘
-  第 6 分支：Insert 宽限窗口内按住 Esc ≥200ms ──→ 视为长按，转 Normal（不切回 Insert）
+  当前状态                      press→release 时长   结果
+  ────────────────────────────────────────────────────────────────────────────
+  Insert（宽限窗口外）          任意                 → Normal，宿主零帧
+  Insert（宽限窗口内）          < 200ms              → 发真 Esc，留 Insert，重置窗口
+  Insert（宽限窗口内）          ≥ 200ms              → Normal，宿主零帧，清窗口
+  Normal（空闲）                任意                 → 发真 Esc，进 Insert，开 3s 窗
+  Visual / Visual-Line          任意                 → 退选区回 Normal，补发恰好 1 个 Esc
+  操作符/前缀层内（D_OP 等）     任意                 → 回原模式，宿主零帧，不消费
+```
+
+**实现**：
+
+```
+  press   ──→ 吞掉，记下时间戳与「当时所处的模式/层」
+  release ──→ 按上表决定发不发键（判定只看 press→release 的时长与当时状态）
+  press/release 必须成对吞，不留孤儿 release
+  全程在 release 事件里完成，不依赖任何周期钩子
 ```
 
 **Esc 宽限（3s）**：
 
 ```
-  Normal 空闲按 Esc
-       │
-       ├── 开 3s 窗口
-       │
-       ▼
-  窗口内再按 Esc ──→ 真 Esc（重置计时）
-  窗口过期后      ──→ 进 Insert
-```
-
-**长按 Esc（≥200ms）**：
-
-```
-  阈值      ──→ 200 ms，固定值，不暴露 cfg
-  范围      ──→ Insert 模式下**任何**长按都进 Normal，不区分宽限窗口
-  触发结果  ──→ 宿主什么都收不到（只切模式），并清除宽限窗口
-  宽限内短按 ──→ 行为不变：真 Esc 给宿主 + 重置窗口
-  无窗口短按 ──→ 行为不变：立即吞掉并进 Normal，**不得为等长按而延迟**
-  不介入的情形 → 带 Ctrl/Alt/GUI、Visual / 行可视、Normal 待决前缀下的 Esc
-```
-
-**实现约束**：
-
-```
-  press  ──→ 吞掉，记下时间戳
-  release ──→ now - press >= 200ms ?
-               ├── 是 ──→ 进 Normal，什么都不发
-               └── 否 ──→ 补发一次真 Esc 点击（press 已在前面被吞）
-  press/release 必须成对吞，不得留孤儿 release
-  不得依赖周期钩子（出货键盘上 task 没有调用点），必须在 release 事件上判定
+  只由「Normal 空闲按 Esc 回 Insert」开启
+  窗口内再按 Esc ──→ 真 Esc，并重置计时
+  窗口过期后再按 ──→ 按 Insert 的规则处理（回 Normal）
+  其余进 Insert 的路径（开机、Caps 开、i/a/o）没有宽限
 ```
 
 **两个边界**：
@@ -177,21 +153,15 @@ qmk-vim-fn
 - 长按期间按下其它键 **不取消**判定（只认 Esc 自身 press→release 的事件时间）
 - press 与 release 之间 vim 被关闭 → **丢弃本次判定**，release 仍吞掉、不发任何键
 
-**规则**：
-- 宽限**只**由「Normal 空闲按 Esc 回 Insert」开启
-- 其余进 Insert 的路径（开机、`Caps` 开、`i/a/o`）**没有**宽限
-- 模式切换**丢弃** pending（`d` 后切模式，`w` 不会变成 `dw`）
-
-**Shift+Esc 与 SHIFT 层的关系**：Insert 下按 Shift 会进 SHIFT 层（`LM(normal_shift_layer, MOD_LSFT)`），所以 SHIFT 层的 **Esc 位必须
-保持 `KC_ESC`（透传）**，由 keymap 在「层判定之前」拦截 Shift+Esc 并改发 `~`/`` ` ``；否则会被 SHIFT 层拦走。
-
 **Shift+Esc（仅 Insert）**：
 
 ```
   左 Shift + Esc ──→ ~（宿主收到 ~）
-  右 Shift + Esc ──→ `（宿主收到 `）
-  右 Shift 剥离（不发 Shift）
+  右 Shift + Esc ──→ `（宿主收到 `，右 Shift 剥离，不发 Shift）
 ```
+
+> Insert 的 Shift 是 BASE 层的 `KC_LSFT`（不是 LM 层键），所以 SHIFT 层的 Esc 位与它无关；
+> 判定用 `get_mods()` 与物理修饰影子，在 process_record 里做。
 
 **按下被消费的键入栈**：松开到来时在栈里查找，命中则出栈并消费，未命中则正常放行。
 （用栈，不维护按键/键码的配对表。）
