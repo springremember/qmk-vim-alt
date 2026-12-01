@@ -24,8 +24,8 @@ qmk-vim-fn
 │    │    │    ├── 层键码 ──── i/a/o/p/u/J/s/w/b/e→VIM_*
 │    │    │    │             （S/C/D/Y/G 是 Shift 组合，在 SHIFT 层）
 │    │    │    │             （d/c/y→操作符、1-9→计数，都交引擎状态机）
-│    │    │    ├── 其他按键 ── 字母/符号吞掉（Alt/GUI 按住则透传）；F 区/媒体键透传
-│    │    │    └── 修饰符 ──── Shift→SHIFT、Ctrl→CTRL、Alt/GUI→按住期间后续按键全部透传（如 Alt+1）
+│    │    │    ├── 其他按键 ── 字母/符号吞掉；F 区/媒体键透传
+│    │    │    └── 修饰符 ──── Shift→SHIFT、Ctrl→CTRL、Alt/GUI→按住期间后续按键全部透传（层里显式给 BASE 值）
 │    │    │
 │    │    ├── 普通的 G（NORMAL_G，层 12）【目的：g 前缀用层实现】
 │    │    │    ├── g ────────→ VIM_GG（Ctrl+Home）
@@ -257,13 +257,13 @@ qmk-vim-fn
    │
    ├── 4. 其他按键
    │    ├── 其他字母 ──→ 吞掉（不发宿主）
-   │    ├── 其他符号 ──→ 无修饰符时吞掉；按住 Alt/GUI 时透传（Ctrl 切到 CTRL 层）
+   │    ├── 其他符号 ──→ 无修饰符时吞掉；按住 Alt/GUI 时由层显式给 BASE 值（不靠运行时守卫）
    │    └── 非 vim 键（F 区 / 媒体键 / 功能键）──→ 透传
    │
    └── 5. 修饰符情况
         ├── Shift ────→ 进入 NORMAL_SHIFT 层
         ├── Ctrl ─────→ 进入 NORMAL_CTRL 层
-        ├── Alt/GUI ──→ 按住期间后续按键全部透传（如 Alt+1 → 宿主 Alt+1）
+        ├── Alt/GUI ──→ 按住期间后续按键全部透传：层里**显式写 BASE 值**（如 Alt+1 → 宿主 Alt+1）
         └── 例外（仅无方向键键盘）── h/j/k/l 仍作方向键（Win+h = Win+←）
 ```
 
@@ -742,7 +742,7 @@ qmk-vim-fn
 
 **Esc（Insert ↔ Normal 切换）**：`Insert` 按 `Esc` → 吞键进 `Normal`（不发 Esc）；`Normal` 空闲按 `Esc` → 发真实 `Esc` 回 `Insert`，并开启 **3s 宽限窗口**（窗口内再按 `Esc` 仍是真实 `Esc`，不切回 Normal；窗口过期后恢复切换语义）。
 
-- **Normal 下按住 `Ctrl`/`Alt`/`GUI`**：普通键组合原样透传宿主（如 `Ctrl+C`）；**仅 `h/j/k/l` 例外**——仍作方向键并与该修饰键组合（如 `Win+h` 发 `Win+←`）。
+- **Normal 下按住 `Ctrl`/`Alt`/`GUI`**：普通键组合原样透传宿主（如 `Ctrl+C`），实现方式是**层里显式写 BASE 值**，不用运行时守卫；**仅 `h/j/k/l` 例外**——仍作方向键并与该修饰键组合（如 `Win+h` 发 `Win+←`）。
 - **消费 press 的组合键，其 release 也须一并消费**：如 `Shift+Esc` 改发 `~`/`` ` `` 后，其抬起必须吞掉，否则会多打出一个键（按模式判定，不维护独立配对表）。
 - **右 `Shift`**（仅 vim 开启）：单独不发送；与其它键同按才临时补左 Shift（`右Shift+a`=`A`、`右Shift+Ctrl+C`=`Ctrl+Shift+C`）。
 
