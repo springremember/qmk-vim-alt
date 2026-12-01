@@ -4264,8 +4264,9 @@ RULES: total=1277 groups=12
         依据：§2.2「X → VIM_X_UPPER，不能直接映射 KC_BSPC」
 
   C-13  VISUAL_SHIFT 的 d
-        裁决：Shift+End ↓↑ → Ctrl+X ↓↑（删到行尾，不含换行）
-        依据：§2.6「D（删选区到行尾）」
+        裁决：字符选 → Shift+End ↓↑ → Ctrl+X ↓↑（删到行尾，不含换行）；
+              行选 → Home ↓↑ → Shift+End ↓↑ → Shift+→ ↓↑ → Ctrl+X ↓↑（删整行）
+        依据：§2.6 / §2.7 的 d 行为按当前模式分支
 
   C-14  3D 的帧数
         裁决：一次 Ctrl+X，覆盖 3 行选区；不是三次 Ctrl+X
