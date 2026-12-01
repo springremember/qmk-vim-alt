@@ -1488,6 +1488,45 @@ glue 收到这四个值后**归一化回 VIM_H/J/K/L**，于是：
 - 操作符层里收到方向键或原键都能当目标（`dl` 与 `d→` 等价）
 - `x`/`X` **不做归一化**：它们在普通模式层已被映射成 Delete / Backspace，glue 收不到原始字符码
 
+## 4.5a 发键接口与配置头（实现骨架）
+
+**发键接口**（glue 对外的全部能力）：
+
+```c
+void vim_emit_key(uint16_t kc);                  /* 发一个键：按下 → 抬起 */
+void vim_emit_key_n(uint16_t kc, uint8_t n);     /* 同一个键重复 n 次 */
+void vim_emit_chord(uint16_t mods, uint16_t kc); /* 修饰 + 键合成一份报告 */
+void vim_emit_seq(const uint16_t *seq, uint8_t len); /* 一串键，按顺序发 */
+void vim_emit_clear_mods(void);                  /* 发键前清物理修饰 */
+void vim_emit_restore_mods(void);                /* 发完恢复 */
+```
+
+**规则**：
+
+```
+  每个函数内部先 clear_mods、发完 restore，调用方不用管
+  单报告和弦走 chord()，不要拆成两份报告
+  连续发同一键时用 key_n()，中间必须让宿主收到完整的一按一抬
+```
+
+**配置头**（层号在这里定，不在文档里写死）：
+
+```c
+typedef struct {
+    uint8_t base_layer, normal_layer, visual_layer, mouse_layer;
+    uint8_t normal_shift_layer, visual_shift_layer, normal_ctrl_layer;
+    uint8_t normal_alt_layer, normal_gui_layer, mouse_shift_layer, caps_hold_layer;
+    uint8_t g_layer, visual_g_layer, visual_line_g_layer;
+    uint8_t delete_op_layer, delete_op_g_layer, delete_op_shift_layer;
+    uint8_t change_op_layer, change_op_g_layer, change_op_shift_layer;
+    uint8_t yank_op_layer, yank_op_g_layer, yank_op_shift_layer;
+    uint8_t z_layer, z_shift_layer, indent_layer, indent_shift_layer;
+    uint8_t visual_line_layer, visual_line_shift_layer, fn_layer;
+} vim_cfg_t;
+```
+
+**约束**：所有字段值必须两两不同（编译期 `_Static_assert` 或运行期启动检查）。
+
 ## 4.5b 执行表（键码 → 要发的按键序列）
 
 **这是给实现者的核心表**：每个键码收到后，glue 要按这里的序列发键。
