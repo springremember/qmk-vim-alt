@@ -4699,3 +4699,76 @@ PATCH16F: fix=2 gaps=13 voids=2
     A 稿 R-0286 R-0287
 ```
 
+## 九、原文同步（10 缺口 + 10 冲突一次修完）
+
+### 9.1 修原文
+
+```
+  X-0054（改）空文档 dd 的固定序列
+    正确序列：Home ↓↑, Home ↓↑, Shift+End ↓↑, Shift+→ ↓↑, Ctrl+X ↓↑
+    （两个 Home：第一个归零列，第二个归行首）
+
+  X-0075（改）3Y 的固定序列
+    正确序列：Home ↓↑, Home ↓↑, Shift+Down ↓↑×(N−1), Ctrl+C ↓↑, Esc ↓↑, Up ↓↑
+
+  X-0064（改）INDENT / Z_OP 的非目标格
+    非目标格：非数字、非修饰键 → VIM_PASSTHRU
+    数字位（0-9）：吞掉（不写 VIM_PASSTHRU）
+    修饰键格：KC_NO
+
+  X-0041 / X-0042 重编号（同号两义）
+    原 G10 的两条（Normal+a / Visual+h）改编号为 X-0087 / X-0088
+    保持 X-0041 = Insert+a（补左 Shift）、X-0042 = Normal+a（不补）
+
+  X-0046（改）g_layer 的非 g 格
+    非 g、非修饰键格 → VIM_PASSTHRU；修饰键格（Shift/Ctrl/Alt/GUI）→ KC_NO
+```
+
+### 9.2 补充作废
+
+```
+  与「VIM_I 原地、VIM_A 右移、VIM_O End+Shift+Enter」相反——作废：
+    A 稿 R-0942 R-0943 R-0946
+    B 稿 R-1127
+
+  与 C-13 的固定行选序列相反——作废：
+    A 稿 R-0741（VISUAL_LINE 的 Shift+d 用 Ctrl+Shift+End 或 Shift+→）
+
+  与 D-12（改）「只有 Insert 补左 Shift」冲突——作废：
+    C 稿 R-0563（右 Shift+左 Ctrl+C）
+
+  误作废纠正——**恢复**（它们不是与裁决相反，只是不完整）：
+    A 稿 R-0096 R-0756（行级 p 的 End+Shift+Enter+Ctrl+V，缺中间的 Right）
+```
+
+### 9.3 D-12 与 D-15 收口
+
+```
+  D-12 最终版（覆盖旧 D-12）
+    Insert 下右 Shift+字母 → 补左 Shift、发大写字母
+    Normal / VISUAL / VISUAL_LINE 下 → 不补，字母走 vim 语义
+    vim 关闭时 → 右 Shift 是普通修饰键（宿主收到 RSFT），不补左 Shift
+
+  D-15 最终版（覆盖旧的「五节为最终层」）
+    本文件从「二、冲突裁决」到「九、原文同步」的全部内容共同构成最终裁决层；
+    任何编号出现过两次的（D-12、X-0041/42、X-0054、X-0075、X-0064、X-0046），
+    以**编号更大的一节**（即本节）为准。
+```
+
+### 9.4 补十条正向规则
+
+- X-0089 输入：glue 收到 VIM_I；期望：不发任何键、进 Insert；断言：帧数为 0、层为 BASE。
+- X-0090 输入：glue 收到 VIM_A；期望：→ ↓↑ 后进 Insert；断言：帧为 Right、层为 BASE。
+- X-0091 输入：glue 收到 VIM_O；期望：End ↓↑, Shift+Enter ↓↑ 后进 Insert；断言：帧序为 End,Shift+Enter。
+- X-0092 输入：Normal 下 p（字符级）；期望：Ctrl+V；断言：帧为 Ctrl+V。
+- X-0093 输入：C_OP 下按 1-9；期望：零帧、count 不变、层仍 C_OP；断言：帧数为 0。
+- X-0094 输入：Y_OP 下按 1-9；期望：零帧、count 不变、层仍 Y_OP；断言：帧数为 0。
+- X-0095 输入：Normal 按 3 再按 D；期望：Home,Home,Shift+Down×2,Shift+End,Shift+→,Ctrl+X；断言：Shift+Down 2 次、Ctrl+X 1 次。
+- X-0096 输入：D_OP 按 3 再按 $（Shift+4）；期望：3 被吞、$ 执行 d$（Shift+End+Ctrl+X）；断言：Ctrl+X 1 次、无 Shift+Down。
+- X-0097 输入：D_OP 按 3 再按 0；期望：3 被吞、0 执行 d0（Shift+Home+Ctrl+X）；断言：Ctrl+X 1 次。
+- X-0098 输入：D_OP 按 Shift+6；期望：吞掉（d^ 不提供）；断言：帧数为 0、层仍 D_OP。
+- X-0099 输入：Normal 按 V 进行选、y 复制、p 粘贴；期望：End,→,Shift+Enter,Ctrl+V（末尾无 Esc）；断言：帧序固定。
+- X-0100 输入：VISUAL_SHIFT 按 Shift+4；期望：VIM_VIS_DOL → Shift+End；断言：帧为 Shift+End、不含 Shift+→。
+- X-0101 输入：VISUAL_SHIFT 按 Shift+6；期望：VIM_VIS_CARET → Shift+Home；断言：帧为 Shift+Home。
+
+PATCH16G: fix=6 voids=6 rules=13
