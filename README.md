@@ -93,7 +93,7 @@ qmk-vim-fn
 │    ├── 亮度 ───────── Fn+↑ / ↓ = 亮度【强制覆盖】
 │    ├── 电量 ───────── Fn+Space = 电量
 │    ├── 蓝牙/无线 ───── Fn+Q/W/E/R = BLE1/2/3、2.4G
-│    └── VIM_TOGGLE ─── Caps 位置（CAPS_HOLD 层 = CAPS_HOLD）
+│    └── VIM_TOGGLE ─── Caps 位置（CAPS_HOLD 层）
 │
 └── ③ 鼠标模式（MOUSE 层）
      ├── 方向 ───────── h/j/k/l、原生 ↑↓←→ → KC_MS_*（都是鼠标）
@@ -174,8 +174,8 @@ qmk-vim-fn
 - 其余进 Insert 的路径（开机、`Caps` 开、`i/a/o`）**没有**宽限
 - 模式切换**丢弃** pending（`d` 后切模式，`w` 不会变成 `dw`）
 
-**Shift+Esc 与SHIFT 层 的关系**：Insert 下按 Shift 会进SHIFT 层（`LM(normal_shift_layer, MOD_LSFT)`），所以SHIFT 层 的 **Esc 位必须
-保持 `KC_ESC`（透传）**，由 keymap 在「层判定之前」拦截 Shift+Esc 并改发 `~`/`` ` ``；否则会被SHIFT 层 拦走。
+**Shift+Esc 与 SHIFT 层的关系**：Insert 下按 Shift 会进 SHIFT 层（`LM(normal_shift_layer, MOD_LSFT)`），所以 SHIFT 层的 **Esc 位必须
+保持 `KC_ESC`（透传）**，由 keymap 在「层判定之前」拦截 Shift+Esc 并改发 `~`/`` ` ``；否则会被 SHIFT 层拦走。
 
 **Shift+Esc（仅 Insert）**：
 
@@ -1020,7 +1020,7 @@ qmk-vim-fn
 
 - **归一化，不是反解**：不依赖层映射，零同步
 - `ST_OP` 下收到方向键或原键都能识别 motion（`dl` 与 `d→` 等价）
-- `x`/`X` **不做归一化**：它们在NORMAL 层 已被映射成 `KC_DEL`/`KC_BSPC`，引擎根本收不到 `KC_X`
+- `x`/`X` **不做归一化**：它们在 NORMAL 层已被映射成 `KC_DEL`/`KC_BSPC`，引擎根本收不到 `KC_X`
 
 ## 4.6 键码表（VIM_*）
 
@@ -1049,7 +1049,7 @@ qmk-vim-fn
   VIM_TOGGLE      开关 vim（Fn+Caps）
 ```
 
-> `x`/`X` 在NORMAL 层 直接映射为 `KC_DEL`/`KC_BSPC`，**没有** `VIM_X` 键码。
+> `x`/`X` 在 NORMAL 层直接映射为 `KC_DEL`/`KC_BSPC`，**没有** `VIM_X` 键码。
 
 ## 4.7 多行 Shift 选择法
 
