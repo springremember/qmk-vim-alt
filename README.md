@@ -142,10 +142,40 @@ qmk-vim-fn
   窗口过期后      ──→ 进 Insert
 ```
 
+**长按 Esc（≥200ms）**：
+
+```
+  阈值      ──→ 200 ms，固定值，不暴露 cfg
+  范围      ──→ Insert 模式下**任何**长按都进 Normal，不区分宽限窗口
+  触发结果  ──→ 宿主什么都收不到（只切引擎模式），并清除宽限窗口
+  宽限内短按 ──→ 行为不变：真 Esc 给宿主 + 重置窗口
+  无窗口短按 ──→ 行为不变：立即吞掉并进 Normal，**不得为等长按而延迟**
+  不介入的情形 → 带 Ctrl/Alt/GUI、Visual / 行可视、Normal 待决前缀下的 Esc
+```
+
+**实现约束**：
+
+```
+  press  ──→ 吞掉，记下时间戳
+  release ──→ now - press >= 200ms ?
+               ├── 是 ──→ 进 Normal，什么都不发
+               └── 否 ──→ 补发一次真 Esc 点击（press 已在前面被吞）
+  press/release 必须成对吞，不得留孤儿 release
+  不得依赖周期钩子（出货键盘上 task 没有调用点），必须在 release 事件上判定
+```
+
+**两个边界**：
+
+- 长按期间按下其它键 **不取消**判定（只认 Esc 自身 press→release 的事件时间）
+- press 与 release 之间 vim 被关闭 → **丢弃本次判定**，release 仍吞掉、不发任何键
+
 **规则**：
 - 宽限**只**由「Normal 空闲按 Esc 回 Insert」开启
 - 其余进 Insert 的路径（开机、`Caps` 开、`i/a/o`）**没有**宽限
 - 模式切换**丢弃** pending（`d` 后切模式，`w` 不会变成 `dw`）
+
+**Shift+Esc 与层 8 的关系**：Insert 下按 Shift 会进层 8（`LM(8, MOD_LSFT)`），所以层 8 的 **Esc 位必须
+保持 `KC_ESC`（透传）**，由 keymap 在「层判定之前」拦截 Shift+Esc 并改发 `~`/`` ` ``；否则会被层 8 拦走。
 
 **Shift+Esc（仅 Insert）**：
 
@@ -302,9 +332,10 @@ qmk-vim-fn
    │    │
    │    └── 3b. 交给引擎状态机的键
    │         ├── 操作符 ── d → VIM_D    c → VIM_C    y → VIM_Y
-   │         └── 计数 ───── 数字 1-9（单数字，后按覆盖，不累积、不乘积）
+   │         └── 计数 ───── 数字 1-9 由第 4 类保持原生码，引擎识别为 T_COUNT
    │
    ├── 4. 其他按键
+   │    ├── 数字 1-9 ──→ **保持 KC_1..KC_9**，由引擎 classify 识别为计数（T_COUNT）
    │    ├── 其他字母 ──→ 吞掉（不发宿主）
    │    ├── 其他符号 ──→ 无修饰符时吞掉；按住 Alt/GUI 时由层显式给 BASE 值（不靠运行时守卫）
    │    └── 非 vim 键（F 区 / 媒体键 / 功能键）──→ 透传
@@ -537,7 +568,19 @@ qmk-vim-fn
         └── 回退：非 g 键立即回 NORMAL（无超时）
 ```
 
-**进入**：NORMAL 层按 `g`
+**进入**：NORMAL 层按 `g` → `TO(12)`
+
+**退出与回退**（`TO(12)` 会清掉层 5 的位，必须显式切回）：
+
+```
+  g → g ────→ 发 Ctrl+Home，然后 TO(5) 回 NORMAL
+  非 g 键 ──→ 先 TO(5)，再把该键当新命令重新识别
+              （是 vim 键就按层 5 的语义执行；非 vim 键原样透传）
+  Esc ─────→ TO(5)，不消费
+```
+
+**谁执行**：`TO(5)` 由引擎在 keymap 层回调里调 `layer_move(5)`，不依赖 keymap 静态映射
+——因为「被吞的键要重新识别」必须在运行时做。
 
 > **实现状态**：`NORMAL_G` 层 12 尚未在 keymap 落地；`VIM_GG` 键码也未定义（头文件现为
 > `VIM_G_LOWER` / `VIM_G`）。属目标未落地。
@@ -978,7 +1021,6 @@ qmk-vim-fn
   VIM_I           i（进 Insert）
   VIM_A           a（右侧插入）
   VIM_O           o（下方插入）
-  VIM_V           v（进 Visual）
   VIM_ZERO        0（行首 Home）
   VIM_DOLLAR      $（行尾 End）
   VIM_G           G（Ctrl+End，文档末）
