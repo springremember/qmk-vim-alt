@@ -1167,6 +1167,8 @@ glue 收到后只记一个整数 count，**不进任何状态机**；下一条�
 ```
   h j k l ──→ 指针 左/下/上/右（KC_MS_*）
   ↑ / ↓   ──→ 滚轮上 / 滚轮下
+  Shift+J ──→ 滚轮向下（走 mouse_shift_layer，见 三.3）
+  Shift+K ──→ 滚轮向上（走 mouse_shift_layer，见 三.3）
   Space ────→ 左键：短按单击、长按（≥200ms）拖动
   Enter ────→ 右键
 ```
