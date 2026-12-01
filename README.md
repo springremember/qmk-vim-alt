@@ -301,7 +301,8 @@ qmk-vim-fn
 - 模式层（`normal` / `visual` / `mouse` / `visual_line`）用 `TO()`，**严格互斥**
 - 修饰层（`normal_shift` / `visual_shift` / `normal_ctrl` / `normal_alt` / `normal_gui` /
   `mouse_shift` / `caps_hold` / `visual_line_shift`）用 `LM()`，叠加在模式层上，松手自动回退
-- `caps_hold_layer` 层内**全部填 `KC_TRNS`**（不能留空，留空是 `KC_NO`，会把按住期间的键全挡住）
+- `caps_hold_layer` 层内**字母/数字位填 BASE 层的值**（不能留空——留空是 `KC_NO`，会把按住期间的键全挡住；
+  也不能全填 `KC_TRNS`，否则 Caps+C 会落进普通模式层的 c→进改操作符）
 - 前缀/操作符层由单键进入，非目标键**立即回原模式并重新识别**；`g` 类子层只认第二个 `g`
 
 **Shift 归属总规则**（本条覆盖其它章节的写法）：
@@ -348,7 +349,15 @@ qmk-vim-fn
   清零     −─→ 命令执行完 / Esc / 切层 / vim 关闭
 ```
 
-**切层丢弃**：任何模式切换（`TO()`）都会**丢弃未完成状态**：
+**切层时 count 保不保留**：
+
+```
+  保留（不清零）  进操作符层（D_OP/C_OP/Y_OP/D_OP_G…）、进缩进层、进 Z_OP
+                  —— 3dd / 3dw / 3>> 都要求 count 跨过这一步
+  清零           切到 Normal / Visual / Visual-Line / 鼠标、Esc、vim 关闭
+```
+
+**切层丢弃其它状态**：模式切换（`TO()`）会丢弃未完成状态：
 
 ```
   计数（按 3 后切模式）──────→ 清零
@@ -372,15 +381,16 @@ qmk-vim-fn
    │
    ├── 2. 字母成单个键（层映射，QMK 原生）
    │    ├── h j k l ──→ ← ↓ ↑ →
-   │    ├── 0 ────────→ Home（KC_HOME）
-   │    ├── x ────────→ Delete（KC_DEL）
-   │    └── X ────────→ Backspace（KC_BSPC）
+   │    └── 0 ────────→ Home（KC_HOME）
+   │
+   │    > x / X 不直接用原生码：要用 VIM_X / VIM_X_UPPER，否则 3x 无法按次数重复
    │
    ├── 3. 字母成单个层键码
    │    │
    │    ├── 3a. 单键命令
    │    │    ├── i → VIM_I    a → VIM_A    o → VIM_O
    │    │    ├── p → VIM_P    u → VIM_U    s → VIM_S
+   │    │    ├── x → VIM_X（删字符，glue 按 count 重复）
    │    │    └── w/b/e → VIM_W/B/E（单键发 Ctrl+箭头；有计数/操作符时交 glue 当目标）
    │    │
    │    └── 3b. 前缀与计数
@@ -395,8 +405,10 @@ qmk-vim-fn
    └── 5. 修饰符情况
         ├── Shift ────→ LM(normal_shift_layer, MOD_LSFT)
         ├── Ctrl ─────→ LM(normal_ctrl_layer, MOD_LCTL)
-        ├── Alt ──────→ LM(normal_alt_layer, MOD_LALT)（层内全写 BASE 值）
-        ├── GUI ──────→ LM(normal_gui_layer, MOD_LGUI)（层内全写 BASE 值）
+        ├── Alt ──────→ LM(normal_alt_layer, MOD_LALT)
+        │                  层内：字母数字符号写 BASE 值，h/j/k/l 写方向键
+        ├── GUI ──────→ LM(normal_gui_layer, MOD_LGUI)
+        │                  同上
         └── h/j/k/l 例外：按住 Alt/GUI 时仍作方向键（Win+h = Win+←）
 ```
 
@@ -466,9 +478,11 @@ qmk-vim-fn
    ├── 2. 字母成单个键
    │    └── （无）
    │
-   ├── 3. 字母成单个层键码（直接是 QMK 原生键码，不经 glue 执行表）
-   │    ├── f ──→ KC_PGDN（PageDown）
-   │    └── b ──→ KC_PGUP（PageUp）
+   ├── 3. 字母成单个层键码
+   │    ├── f ──→ VIM_CTRL_F ──→ glue 清掉按着的 Ctrl 后发 PageDown
+   │    └── b ──→ VIM_CTRL_B ──→ glue 清掉按着的 Ctrl 后发 PageUp
+   │
+   │    > 不能直接映射 KC_PGDN：Ctrl 还按着，会变成 Ctrl+PageDown（浏览器切标签）
    │
    ├── 4. 其他字母
    │    └── 透传（实现：显式写 BASE 值，不能用 KC_TRNS——NORMAL 的 KC_NO 会挡住穿透）
@@ -1334,7 +1348,8 @@ glue 收到后只记一个整数 count，**不进任何状态机**；下一条�
                  └── 没找到 ──→ 正常交给键盘
 ```
 
-- 清单里存**层解析后的键码**，不存物理按键
+- 清单里存**物理按键位置**（matrix 行列），不存层解析后的键码——
+  否则按下时在 A 层、松开时已切到 B 层，两者解析结果不同，匹配不到
 - 深度按「同时按住的键数」定（8 足够；实战很少超过 4）
 - 清单满时**不再压入**——宁可多放行一个松开，也不能把有效项挤掉
 - 用栈而不是查表：栈天然对应「后按先松」的常见顺序
