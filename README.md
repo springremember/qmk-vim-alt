@@ -329,6 +329,10 @@ qmk-vim-fn
         └── 回退：松开 Ctrl 回 NORMAL
 ```
 
+> **实现状态**：当前 `vim_glue.c` 的 CAG 守卫（带 Ctrl/Alt/GUI 的透传键）在移到翻译之前就
+> `return true`，所以 `VIM_CTRL_F/B` 永远到不了处理分支；而 `QK_KB` 键码没有 action ⇒ 左 `Ctrl+F/B`
+> 目前是**死键**（什么都不发）。这是一个待修缺陷，不是设计如此。
+
 **触发**：`LM(10, MOD_LCTL)`（按住 Ctrl，层 + 真实 Ctrl）
 
 ### 2.4 可视模式（VISUAL，层 6）
