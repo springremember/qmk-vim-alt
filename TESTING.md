@@ -4336,3 +4336,22 @@ PATCH2: gaps=16 rules=37
 - G48：Q-0060 – Q-0062，3 条
 
 PATCH2: gaps=16 rules=62
+
+# 补丁 v3（可视模式的 g 层：VISUAL_G / VISUAL_LINE_G）
+
+## 补丁 v3：可视模式的两个 g 层（VISUAL_G / VISUAL_LINE_G）
+
+- Q3-0001 [G49] 输入：VISUAL 下按 g；期望：宿主零帧，模式进入 VISUAL_G（状态快照 mode==VISUAL_G），不改变已选区；判定：帧数==0、mode==VISUAL_G、选区快照与按 g 前逐字段相等。
+- Q3-0002 [G49] 输入：VISUAL_G 下再按 g；期望：宿主收到一次 `Ctrl+Shift+Home↓, Ctrl+Shift+Home↑`（扩选到文档首），随后模式回 VISUAL；判定：帧序列恰为该和弦两帧、mode 序列 VISUAL_G→VISUAL。
+- Q3-0003 [G49] 输入：VISUAL_G 下按非 g 的 vim 键（如 d）；期望：先回 VISUAL，再把 d 当新命令执行（`Ctrl+X↓, Ctrl+X↑` 删选区并回 NORMAL）；判定：无多余帧、无悬挂前缀、mode 序列 VISUAL_G→VISUAL→NORMAL。
+- Q3-0004 [G49] 输入：VISUAL_G 下按非 vim 键（如 F5）；期望：先回 VISUAL，该键原样透传宿主；判定：一帧 F5 按下 + 一帧抬起，mode==VISUAL。
+- Q3-0005 [G49] 输入：VISUAL_G 下按 Esc；期望：回 VISUAL 后按 VISUAL 的 Esc 规则处理（退选区回 NORMAL 并补恰好 1 个 Esc）；判定：Esc 帧数==1、mode==NORMAL。
+- Q3-0006 [G50] 输入：VISUAL_LINE 下按 g；期望：宿主零帧，模式进入 VISUAL_LINE_G，整行选区不变；判定：帧数==0、mode==VISUAL_LINE_G、选区覆盖的整行数不变。
+- Q3-0007 [G50] 输入：VISUAL_LINE_G 下再按 g；期望：一次 `Ctrl+Shift+Home↓, Ctrl+Shift+Home↑`（整行扩选到文档首），随后回 VISUAL_LINE；判定：帧序列恰为该和弦两帧、mode 序列 VISUAL_LINE_G→VISUAL_LINE。
+- Q3-0008 [G50] 输入：VISUAL_LINE_G 下按非 g 的 vim 键（如 d）；期望：先回 VISUAL_LINE，再执行整行删除（`Ctrl+X↓, Ctrl+X↑`）回 NORMAL；判定：无多余帧、mode 序列 VISUAL_LINE_G→VISUAL_LINE→NORMAL。
+- Q3-0009 [G50] 输入：VISUAL_LINE_G 下按非 vim 键；期望：先回 VISUAL_LINE，该键原样透传；判定：两帧（按下+抬起）、mode==VISUAL_LINE。
+- Q3-0010 [G50] 输入：VISUAL_LINE_G 下按 Esc；期望：回 VISUAL_LINE 后按该模式 Esc 规则处理（退选区回 NORMAL 补 1 Esc）；判定：Esc 帧数==1、mode==NORMAL。
+- Q3-0011 [G51] 输入：检查层表配置；期望：存在 visual_g_layer 与 visual_line_g_layer 两个字段，且二者与 normal_layer/visual_layer/visual_line_layer 互不相同；判定：字段齐全、四值两两不等。
+- Q3-0012 [G51] 输入：VISUAL / VISUAL_LINE 下按 g 后立即切模式（如按 v 或 V）；期望：g 前缀随切层丢弃，进入目标模式后不残留任何 pending；判定：切模式后的第一次按键按目标模式的语义执行，无 gg 的 Ctrl+Shift+Home 帧。
+
+PATCH3: gaps=3(49-51) rules=12
