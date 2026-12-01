@@ -37,7 +37,7 @@ qmk-vim-fn
 │    │    │    └── 回退 ───── 松开 Shift 回 NORMAL
 │    │    │
 │    │    ├── 普通的 CTRL（NORMAL_CTRL，层 10）【目的：把 VIM 的 Ctrl 单字母指令用层实现】
-│    │    │    ├── 特殊 ───── 仅 f = Ctrl+F、b = Ctrl+B
+│    │    │    ├── 特殊 ───── f → KC_PGDN、b → KC_PGUP（层映射原生键码）
 │    │    │    ├── 其他 ───── 透传
 │    │    │    └── 回退 ───── 松开 Ctrl 回 NORMAL
 │    │    │
@@ -318,9 +318,9 @@ qmk-vim-fn
    ├── 2. 字母成单个键
    │    └── （无）
    │
-   ├── 3. 字母成单个层键码
-   │    ├── f → VIM_CTRL_F ──→ Ctrl+F（PageDown）
-   │    └── b → VIM_CTRL_B ──→ Ctrl+B（PageUp）
+   ├── 3. 字母成单个层键码（直接是 QMK 原生键码，不经引擎）
+   │    ├── f ──→ KC_PGDN（PageDown）
+   │    └── b ──→ KC_PGUP（PageUp）
    │
    ├── 4. 其他字母
    │    └── 透传（实现：显式写 BASE 值，不能用 KC_TRNS——NORMAL 的 KC_NO 会挡住穿透）
@@ -328,10 +328,6 @@ qmk-vim-fn
    └── 5. 修饰符情况
         └── 回退：松开 Ctrl 回 NORMAL
 ```
-
-> **实现状态**：当前 `vim_glue.c` 的 CAG 守卫（带 Ctrl/Alt/GUI 的透传键）在移到翻译之前就
-> `return true`，所以 `VIM_CTRL_F/B` 永远到不了处理分支；而 `QK_KB` 键码没有 action ⇒ 左 `Ctrl+F/B`
-> 目前是**死键**（什么都不发）。这是一个待修缺陷，不是设计如此。
 
 **触发**：`LM(10, MOD_LCTL)`（按住 Ctrl，层 + 真实 Ctrl）
 
