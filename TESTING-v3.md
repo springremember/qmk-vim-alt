@@ -4464,7 +4464,7 @@ PATCH16: conflicts=16 gaps=20 rules=59
 - X-0061 输入：三份实现中选优后自测；期望：选优实现必须自测通过；断言：自测报告存在且全绿。
 - X-0062 输入：Fn 层的 RGB 键（RGB_MOD 等）；期望：由键盘 keymap 定义、本规范不覆盖；断言：Fn 层 RGB 位不产生 vim 帧、不进入 vim 层。
 - X-0063 输入：Fn 层按鼠标相关键；期望：Fn 层没有鼠标键，零帧；断言：帧数为 0。
-- X-0064 输入：检查 INDENT 层与 Z_OP 层的非目标格；期望：全部为 VIM_PASSTHRU；断言：无非 VIM_PASSTHRU 的非目标格。
+- X-0064 输入：检查 INDENT 层与 Z_OP 层的非目标格；期望：非数字、非修饰键格为 VIM_PASSTHRU，数字位吞掉，修饰键格 KC_NO；断言：三类各按约定。
 
 PATCH16B: voids=11 groups rules=5
 
@@ -4618,7 +4618,7 @@ PATCH16D: gaps=6 rules=6 fix=2
     D_OP 层的 g 位：
       无 Shift → VIM_OP_DG_OR_GG（第一次 g；再按 g = dgg）
       有 Shift → VIM_OP_DG（dG）
-    其余数字位（0/1/2/3/5/6/7/8/9）：吞掉
+    其余数字位（1/2/3/5/6/7/8/9）：吞掉；0 是 Home 命令，正常执行
 
   X-0054 修正（空文档 dd 与 V d 统一）
     空文档按 dd → 与 V d 一样发固定序列：Home ↓↑、Shift+End ↓↑、Shift+→ ↓↑、Ctrl+X ↓↑
@@ -4661,7 +4661,7 @@ PATCH16E: voids=10 fix=4 rules=3
 ### 8.2 补七条缺口
 
 - X-0074 输入：Normal 按 3 再按 C；期望：先 Home、Shift+Down×2、Shift+End、Ctrl+X 一次，再进 Insert；断言：Shift+Down 出现 2 次、Ctrl+X 1 次。
-- X-0075 输入：Normal 按 3 再按 Y；期望：Home、Shift+Down×2、Ctrl+C 一次、Esc、Up；断言：Ctrl+C 1 次、Shift+Down 2 次。
+- X-0075 输入：Normal 按 3 再按 Y；期望：Home,Home,Shift+Down×3,Ctrl+C,Esc,Up；断言：Ctrl+C 1 次、Shift+Down 3 次。
 - X-0076 输入：Normal 按 3 再按 $；期望：只发一次 End（不展开）；断言：End 帧计数为 1。
 - X-0077 输入：Normal 按 3 再按 0；期望：只发一次 Home（不展开）；断言：Home 帧计数为 1。
 - X-0078 输入：VISUAL 按 0 后；期望：count 清零；断言：随后按 j 只移动 1 行。
@@ -4729,7 +4729,7 @@ PATCH16F: fix=2 gaps=13 voids=2
 ```
   与「VIM_I 原地、VIM_A 右移、VIM_O End+Shift+Enter」相反——作废：
     A 稿 R-0942 R-0943 R-0946
-    B 稿 R-1127
+    B 稿 R-1127 R-1128
 
   与 C-13 的固定行选序列相反——作废：
     A 稿 R-0741（VISUAL_LINE 的 Shift+d 用 Ctrl+Shift+End 或 Shift+→）
@@ -4738,7 +4738,7 @@ PATCH16F: fix=2 gaps=13 voids=2
     C 稿 R-0563（右 Shift+左 Ctrl+C）
 
   误作废纠正——**恢复**（它们不是与裁决相反，只是不完整）：
-    A 稿 R-0096 R-0756（行级 p 的 End+Shift+Enter+Ctrl+V，缺中间的 Right）
+    A 稿 R-0096 R-0756（行级 p，但断言缺中间的 Right——以 X-0099 为准）
 ```
 
 ### 9.3 D-12 与 D-15 收口
@@ -4750,7 +4750,7 @@ PATCH16F: fix=2 gaps=13 voids=2
     vim 关闭时 → 右 Shift 是普通修饰键（宿主收到 RSFT），不补左 Shift
 
   D-15 最终版（覆盖旧的「五节为最终层」）
-    本文件从「二、冲突裁决」到「九、原文同步」的全部内容共同构成最终裁决层；
+    本文件从「一、冲突裁决」到「十、最小修复」的全部内容共同构成最终裁决层；
     任何编号出现过两次的（D-12、X-0041/42、X-0054、X-0075、X-0064、X-0046），
     以**编号更大的一节**（即本节）为准。
 ```
@@ -4760,10 +4760,10 @@ PATCH16F: fix=2 gaps=13 voids=2
 - X-0089 输入：glue 收到 VIM_I；期望：不发任何键、进 Insert；断言：帧数为 0、层为 BASE。
 - X-0090 输入：glue 收到 VIM_A；期望：→ ↓↑ 后进 Insert；断言：帧为 Right、层为 BASE。
 - X-0091 输入：glue 收到 VIM_O；期望：End ↓↑, Shift+Enter ↓↑ 后进 Insert；断言：帧序为 End,Shift+Enter。
-- X-0092 输入：Normal 下 p（字符级）；期望：Ctrl+V；断言：帧为 Ctrl+V。
+- X-0092 输入：Normal 下 p（字符级）；期望：→ 先发，再 Ctrl+V；断言：首帧为 Right、随后 Ctrl+V。
 - X-0093 输入：C_OP 下按 1-9；期望：零帧、count 不变、层仍 C_OP；断言：帧数为 0。
 - X-0094 输入：Y_OP 下按 1-9；期望：零帧、count 不变、层仍 Y_OP；断言：帧数为 0。
-- X-0095 输入：Normal 按 3 再按 D；期望：Home,Home,Shift+Down×2,Shift+End,Shift+→,Ctrl+X；断言：Shift+Down 2 次、Ctrl+X 1 次。
+- X-0095 输入：Normal 按 3 再按 D；期望：Home,Shift+Down×2,Shift+End,Shift+→,Ctrl+X；断言：Shift+Down 2 次、Ctrl+X 1 次。
 - X-0096 输入：D_OP 按 3 再按 $（Shift+4）；期望：3 被吞、$ 执行 d$（Shift+End+Ctrl+X）；断言：Ctrl+X 1 次、无 Shift+Down。
 - X-0097 输入：D_OP 按 3 再按 0；期望：3 被吞、0 执行 d0（Shift+Home+Ctrl+X）；断言：Ctrl+X 1 次。
 - X-0098 输入：D_OP 按 Shift+6；期望：吞掉（d^ 不提供）；断言：帧数为 0、层仍 D_OP。
