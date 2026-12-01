@@ -12,7 +12,7 @@
   一、VIM
     ├── 1. 模式切换 ─────── ESC / CAPS / 灯光
     ├── 2. 层定义 ───────── NORMAL / SHIFT / CTRL / VISUAL / VISUAL_LINE / …
-    ├── 3. VIM 引擎 ─────── operator / count / 动作参考 / 鼠标·Caps·RGB
+    ├── 3. 执行层 ───────── operator / count / 动作参考 / 鼠标·Caps·RGB
     └── 3.4 参考 ────────── 键盘层实现、状态指示、不提供的功能
 
   二、fn 层规范 ──────────── 基础规则 / 键位 / 处理顺序
@@ -40,7 +40,7 @@ qmk-vim-fn
 │    │    │    ├── 字母成键 ── h/j/k/l→箭头、0/^→Home、$→End、x→Del、X→Bspc
 │    │    │    ├── 层键码 ──── i/a/o/p/u/J/s/w/b/e→VIM_*
 │    │    │    │             （S/C/D/Y/G 是 Shift 组合，在 SHIFT 层）
-│    │    │    │             （d/c/y/Z/>/< → 各进对应操作符层；1-9→引擎计数）
+│    │    │    │             （d/c/y/Z/>/< → 各进对应操作符层；1-9→glue 记录计数）
 │    │    │    ├── 其他按键 ── 字母/符号吞掉；F 区/媒体键透传
 │    │    │    └── 修饰符 ──── Shift→SHIFT、Ctrl→CTRL、Alt/GUI→按住期间后续按键全部透传（层里显式给 BASE 值）
 │    │    │
@@ -82,7 +82,7 @@ qmk-vim-fn
 │    │         ├── 白名单 ─── 仅 D/C/Y 有效，其他键吞掉
 │    │         └── 回退 ───── 松开 Shift 回 VISUAL_LINE
 │    │
-│    ├── 3. VIM 引擎
+│    ├── 3. 执行层（层 + glue）
 │    │    ├── operator ── d/c/y + 目标
 │    │    ├── count ──── 计数
 │    │
@@ -155,7 +155,7 @@ qmk-vim-fn
 ```
   阈值      ──→ 200 ms，固定值，不暴露 cfg
   范围      ──→ Insert 模式下**任何**长按都进 Normal，不区分宽限窗口
-  触发结果  ──→ 宿主什么都收不到（只切引擎模式），并清除宽限窗口
+  触发结果  ──→ 宿主什么都收不到（只切模式），并清除宽限窗口
   宽限内短按 ──→ 行为不变：真 Esc 给宿主 + 重置窗口
   无窗口短按 ──→ 行为不变：立即吞掉并进 Normal，**不得为等长按而延迟**
   不介入的情形 → 带 Ctrl/Alt/GUI、Visual / 行可视、Normal 待决前缀下的 Esc
@@ -304,7 +304,7 @@ qmk-vim-fn
 **pending 无超时**：未完成的 pending 一直保留，直到被下一个键消费、被 `Esc` 取消、或被切模式丢弃。
 （不设超时是刻意的：计时器会在「暂停思考」时把 `d` 悄悄吃掉，用户看到的是「按键丢失」。）
 
-**切层丢弃状态机**：任何模式切换（`TO()`）都会**丢弃引擎的未完成状态**：
+**切层丢弃状态机**：任何模式切换（`TO()`）都会**丢弃未完成状态**：
 
 ```
   计数（3 后切模式）──────→ 清零
@@ -338,7 +338,7 @@ qmk-vim-fn
    │    │    ├── i → VIM_I    a → VIM_A    o → VIM_O
    │    │    ├── p → VIM_P    u → VIM_U    J → VIM_J
    │    │    ├── s → VIM_S（替换字符：选中 1 字符后 Ctrl+X，进 Insert）
-   │    │    └── w/b/e → VIM_W/B/E（单键发 Ctrl+箭头；有 pending 时交引擎当目标）
+   │    │    └── w/b/e → VIM_W/B/E（单键发 Ctrl+箭头；有计数/操作符时交 glue 当目标）
    │    │
    │    │    > S/C/D/Y/G 是 Shift 组合，NORMAL 层收不到（Shift 进 SHIFT 层）
    │    │
@@ -346,10 +346,10 @@ qmk-vim-fn
    │         ├── 操作符 ── d → TO(delete_op_layer)   c → TO(change_op_layer)   y → TO(yank_op_layer)
    │         ├── 保存 ──── Z → TO(z_layer)
    │         ├── 缩进 ──── > / < → TO(indent_layer)
-   │         └── 计数 ───── 数字 1-9 由第 4 类保持原生码，引擎识别为 T_COUNT
+   │         └── 计数 ───── 数字 1-9 → VIM_1..VIM_9（专用键码，glue 直接记录）
    │
    ├── 4. 其他按键
-   │    ├── 数字 1-9 ──→ **保持 KC_1..KC_9**，由引擎 classify 识别为计数（T_COUNT）
+   │    ├── 数字 1-9 ──→ **映射成 VIM_1..VIM_9**，glue 只记一个 count，不进状态机
    │    ├── 其他字母 ──→ 吞掉（不发宿主）
    │    ├── 其他符号 ──→ 无修饰符时吞掉；按住 Alt/GUI 时由层显式给 BASE 值（不靠运行时守卫）
    │    └── 非 vim 键（F 区 / 媒体键 / 功能键）──→ 透传
@@ -457,7 +457,7 @@ qmk-vim-fn
 ```
 
 **进入**：`v`（NORMAL 层）。进入时先发一个 `Shift+→` **预选光标下 1 个字符**（Vim 的 `v` 立即可见选区），
-引擎据此记 `lo=0, hi=1, 方向=R`。
+glue 据此记 `lo=0, hi=1, 方向=R`。
 
 ### 2.5 可视行模式（VISUAL_LINE）
 
@@ -592,7 +592,7 @@ qmk-vim-fn
   Esc ─────→ TO(normal_layer)，不消费
 ```
 
-**谁执行**：`TO(normal_layer)` 由引擎在 keymap 层回调里调 `layer_move(normal_layer)`，不依赖 keymap 静态映射
+**谁执行**：`TO(normal_layer)` 由 glue 在 keymap 层回调里调 `layer_move(normal_layer)`，不依赖 keymap 静态映射
 ——因为「被吞的键要重新识别」必须在运行时做。
 
 > **实现状态**：`NORMAL_G` 层尚未在 keymap 落地；`VIM_GG` 键码也未定义（头文件现为
@@ -697,7 +697,7 @@ qmk-vim-fn
 ```
 
 **进入**：NORMAL 层按 `d` → `TO(delete_op_layer)`
-**计数**：数字在 NORMAL 层已进引擎（count），层里按目标后由引擎按 count 执行
+**计数**：数字在 NORMAL 层已记进 glue 的 count，层里按目标后由 glue 按 count 执行
 
 ### 2.11b 修改操作符（C_OP）
 
@@ -762,15 +762,43 @@ qmk-vim-fn
                       也不留悬空修饰
 ```
 
-## 3. VIM 引擎
+## 3. 执行层（层 + glue）
+
+**不再有状态机引擎**。每条命令都由「层映射出专用键码 → glue 查表执行」完成。
+
+```
+  按键
+   │
+   ├── 层映射 ──→ 专用键码（VIM_* / VIM_OP_* / VIM_1..VIM_9）
+   │
+   └── glue 执行表
+         ├── 单键命令 ──→ 直接发宿主键序列（h→←、x→Del、i→进 Insert…）
+         ├── 操作符目标 ─→ 按记录的计数发键序列（VIM_OP_DD → 删 N 行）
+         └── 数字 ─────→ 只记录计数，等下一个命令（不进状态机）
+```
+
+**计数怎么传**：
+
+```
+  按 3 ──→ NORMAL 层映射成 VIM_3 → glue 记 count=3
+  按 d ──→ 层 5 的 d → TO(D_OP)
+  按 d ──→ D_OP 层映射成 VIM_OP_DD → 执行：读 count=3 → 删 3 行
+  其它 ──→ Esc / 非命令键 / 切模式：清 count
+```
+
+**规则**：
+- 计数单数字（1-9），后按覆盖，不累积、不乘积
+- `G`/`gg` 丢计数
+- 计数只在 glue 的一个变量里，没有状态机
 
 ### 3.1 operator（操作符）
 
-**d / c / y 各有一个层**（D_OP / C_OP / Y_OP），按 d/c/y 进入对应层，层里按目标键：
+**d / c / y 各有一个层**（D_OP / C_OP / Y_OP），层里按目标键得到专用键码，glue 按目标发序列：
 
 ```
   进入 ──→ NORMAL 层按 d / c / y（TO 到对应层）
-  层里 ──→ 目标键映射成专用键码（VIM_OP_DW 等），由引擎发出键序列
+  层里 ──→ 目标键映射成专用键码（VIM_OP_DW 等）
+  执行 ──→ glue 查表：发键序列（含计数展开）
   自叠 ──→ 层里再按 d / c / y（dd / cc / yy）
   回退 ──→ Esc 或非目标键：回 NORMAL 并重新识别
 ```
@@ -780,21 +808,19 @@ qmk-vim-fn
 - `cw`（改词）、`cc`（改行）、`C`（改到行尾）
 - `yy`（复制行）、`Y`（复制行）
 
-### 3.2 count（计数）
+### 3.2 数字直传
 
 ```
   单数字 + 命令
    │
-   ├── 3j ──────→ 下移 3 行
+   ├── 3j ──────→ 下移 3 行（层里 j 的映射值按 count 重复发）
    ├── 3dd ─────→ 删 3 行
    ├── 3w ──────→ 移到第 3 个词首
    └── 9j ─────→ 下移 9 行
 ```
 
-**规则**：
-- 单数字（1-9）
-- 后按覆盖（不累积、不乘积）
-- `G`/`gg` 丢计数
+**数字怎么到执行**：NORMAL 层的 1-9 映射成 `VIM_1..VIM_9`（不是原生码），
+glue 收到后只记一个整数 count，**不进任何状态机**；下一条命令执行时读它。
 
 
 ### 3.3 动作参考（移动 / 编辑 / 插入 / 计数 / 前缀 / Visual）
@@ -886,7 +912,7 @@ qmk-vim-fn
 
 **退出插入时的光标补偿（D26）**：**非空**插入退出时补恰好 **1 个 `Left`**（Vim 的光标停在最后一个
 插入字符上，宿主停在文本之后）。**空插入**（`i<Esc>`、`a<Esc>`、`A<Esc>`、`o<Esc>` 等）**不补**——
-宿主的 `Left` 在列 0 会回绕到上一行行尾，而引擎读不到当前列号。不补会连锁出错：后面每条命令都从
+宿主的 `Left` 在列 0 会回绕到上一行行尾，而 glue 读不到当前列号。不补会连锁出错：后面每条命令都从
 右一列开始，`.` 会把插入文本放到错位置（缓冲区可见，不只是光标）。
 
 **录制上限（REC_MAX = 64）**：一次修改的录制超过 64 个键（含入口与计数位）即溢出。
@@ -1033,7 +1059,7 @@ qmk-vim-fn
 其余**非 vim 键码**一律原样透传——但 **NORMAL 层吞掉的字母与符号是例外**（见 §2.1 第 4 类），
 它们不会到达这一条规则。
 
-> 注：引擎**禁用阻塞式 `wait_ms`**（emit 走非阻塞队列）；仅键盘层的保命流程（如原厂 bootloader 组合键）可例外使用 `wait_ms`。
+> 注：执行层**禁用阻塞式 `wait_ms`**（emit 走非阻塞队列）；仅键盘层的保命流程（如原厂 bootloader 组合键）可例外使用 `wait_ms`。
 
 
 # 二、fn 层规范
@@ -1077,13 +1103,13 @@ qmk-vim-fn
 ## 2.4 与其他模块的关系
 
 ```
-  vim 引擎 ──→ Fn 层按键不经过 vim 引擎
+  vim 执行层 ─→ Fn 层按键不经过 vim 执行层
   Caps ──────→ Fn+Caps = VIM_TOGGLE
   RGB ───────→ Fn 层的 RGB 键（RGB_MOD 等）由键盘定义
   鼠标 ──────→ Fn 层无鼠标键
 ```
 
-> **bootloader 的 `wait_ms(50)` 是保命特例**，不受「引擎禁用 `wait_ms`」约束。
+> **bootloader 的 `wait_ms(50)` 是保命特例**，不受「执行层禁用 `wait_ms`」约束。
 > `Fn+RShift+Esc` 必须用**物理修饰键影子**判定：吞掉 RShift 后 `get_mods()` 已不含 RShift，组合会失效。
 
 # 三、鼠标模式
@@ -1173,7 +1199,7 @@ qmk-vim-fn
 
 - **归一化，不是反解**：不依赖层映射，零同步
 - `ST_OP` 下收到方向键或原键都能识别 motion（`dl` 与 `d→` 等价）
-- `x`/`X` **不做归一化**：它们在 NORMAL 层已被映射成 `KC_DEL`/`KC_BSPC`，引擎根本收不到 `KC_X`
+- `x`/`X` **不做归一化**：它们在 NORMAL 层已被映射成 `KC_DEL`/`KC_BSPC`，glue 根本收不到 `KC_X`
 
 ## 4.6 键码表（VIM_*）
 
@@ -1189,6 +1215,7 @@ qmk-vim-fn
   VIM_OP_YY       yy（复制 N 行）    VIM_OP_YW  yw   VIM_OP_YB  yb   VIM_OP_YE  ye
   VIM_OP_YJ       yj                 VIM_OP_YK  yk   VIM_OP_YL  yl
   VIM_OP_Y0       y0                 VIM_OP_YDOL y$  VIM_OP_YG  yG
+  VIM_1..VIM_9    数字计数（1-9，glue 只记 count）
   VIM_OP_ZZ       ZZ（保存）
   VIM_OP_GT       >>（缩进）         VIM_OP_LT  <<
   VIM_D_UPPER     D（删到行尾）
