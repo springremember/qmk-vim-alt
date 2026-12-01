@@ -337,7 +337,7 @@ qmk-vim-fn
    │    ├── b → VIM_B_UPPER ──→ B（Ctrl+← 上一词首）
    │    ├── e → VIM_E_UPPER ──→ E（Ctrl+→ 词尾近似）
    │    ├── g → VIM_G_UPPER ──→ G（Ctrl+End 文档末）
-   │    ├── x → VIM_X_UPPER ──→ X（删前一字符）
+   │    ├── x → KC_BSPC  ──────→ X（删前一字符，与层 5 的 X 一致）
    │    ├── p → VIM_P_UPPER ──→ P（粘贴到光标前）
    │    ├── i → VIM_I_UPPER ──→ I（行首插入）
    │    ├── a → VIM_A_UPPER ──→ A（行尾插入）
@@ -738,7 +738,7 @@ qmk-vim-fn
   切换  ──→ V 后按 v 切字符选时宿主选区仍是整行
 ```
 
-**计数**在两种可视模式都生效：数字先累积，随后**一个移动键**按计数重复；数字累积期间**不产生多键 pending**（Visual 下 pending 恒为 false），按 `Esc` 退出可视会丢弃未消费的计数。
+**计数**在两种可视模式都生效：单数字（1-9，后按覆盖），随后**一个移动键**按计数重复；数字期间**不产生多键 pending**（Visual 下 pending 恒为 false），按 `Esc` 退出可视会丢弃未消费的计数。
 
 **动作后退出可视**：
 
@@ -807,7 +807,7 @@ qmk-vim-fn
 - 两种紫色是**不同的**，用于区分字符选与行选，不要合并
 - 状态色由 `vim_rgb_state_color()` 给出；橙是**覆盖色**，由 `vim_insert_flash_color()` 叠加（色值 `0` = 不覆盖）
 - 窗口计时用 **32 位** timer：QMK `timer_read()` 是 16 位，65536ms 回绕会让已过期窗口「复活」（持续打字 65.5s 后 3s 假亮橙），故一律 `timer_read32()/timer_elapsed32()`
-- pending 黄**不覆盖** Visual / Visual-Line；Visual 内没有多键 pending，计数累积也不算 pending
+- pending 黄**不覆盖** Visual / Visual-Line；Visual 内没有多键 pending，单数字计数也不算 pending
 
 #### 3.4.4 不提供的功能
 
@@ -955,12 +955,14 @@ qmk-vim-fn
 
 ```
   KC_LEFT / KC_H  ──→ VIM_H
-  KC_DEL  / KC_X  ──→ VIM_X
+  KC_DOWN / KC_J  ──→ VIM_J
+  KC_UP   / KC_K  ──→ VIM_K
+  KC_RGHT / KC_L  ──→ VIM_L
 ```
 
 - **归一化，不是反解**：不依赖层映射，零同步
 - `ST_OP` 下收到方向键或原键都能识别 motion（`dl` 与 `d→` 等价）
-- `KC_DEL` 归一化为 `T_X`，属于**剪切类命令**（选中后 Ctrl+X），不是移动类；`KC_BSPC` 未归一化
+- `x`/`X` **不做归一化**：它们在层 5 已被映射成 `KC_DEL`/`KC_BSPC`，引擎根本收不到 `KC_X`
 
 ## 4.6 键码表（VIM_*）
 
@@ -981,8 +983,6 @@ qmk-vim-fn
   VIM_DOLLAR      $（行尾 End）
   VIM_G           G（Ctrl+End，文档末）
   VIM_G_LOWER     g（前缀，进 NORMAL_G 层）
-  VIM_X           x（删字符，写无名寄存器）
-  VIM_X_UPPER     X（删前一字符）
   VIM_W/B/E       w/b/e（Ctrl+箭头，motion）
   VIM_P           p（粘贴）
   VIM_U           u（撤销）
@@ -992,7 +992,7 @@ qmk-vim-fn
   VIM_TOGGLE      开关 vim（Fn+Caps）
 ```
 
-> `VIM_X` 已被层映射 `Delete` 取代（`x → KC_DEL`），不再需要。
+> `x`/`X` 在层 5 直接映射为 `KC_DEL`/`KC_BSPC`，**没有** `VIM_X` 键码。
 
 ## 4.7 多行 Shift 选择法
 
