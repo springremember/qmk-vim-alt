@@ -190,7 +190,8 @@ qmk-vim-fn
   只由「Normal 空闲按 Esc 回 Insert」开启
   窗口内再按 Esc ──→ 真 Esc，并重置计时
   窗口过期后再按 ──→ 按 Insert 的规则处理（回 Normal）
-  其余进 Insert 的路径（开机、Caps 开、i/a/o）没有宽限
+  其余进 Insert 的路径（vim 开启后的首次 Insert、Caps 开、i/a/o）没有宽限
+  （开机时 vim 是关闭的，不进 Insert——见 §1.2）
 ```
 
 **两个边界**：
@@ -518,7 +519,10 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
 > **H/K/L 不提供**（H 需读视口、K/L 无对应命令）；`J`、`S` 提供，映射见上。
 
 **触发**：`LM(normal_shift_layer, MOD_LSFT)` —— **只由左 Shift 触发**；
-右 Shift 走 §2.9 的懒发送，不进入本层
+右 Shift 走 §2.9 的懒发送，不进入本层。
+
+**Esc 位例外**：本层的 Esc 位置写 `KC_TRNS`（不吞），按 Esc 后走 §1.1 的 Normal 空闲判定
+（真 Esc + 进 Insert + 开 3s 宽限期）——「白名单外吞掉」不适用于 Esc。
 
 **重要**：本层所有键码都必须在 glue 发键前清掉物理 Shift，否则 `D` 会变成 `Ctrl+Shift+X`。
 
@@ -1007,7 +1011,7 @@ glue 收到后只记一个整数 count，**不进任何状态机**；下一条�
 ```
   x ──→ 删光标处字符（VIM_X 交 glue，支持 3x 按次数删）
   s ──→ 改字符（Shift+→ + Ctrl+X 后进 Insert；Vim 的 s ≡ cl）
-  X ──→ 删光标前一字符（层映射 KC_BSPC，单键、宿主原生）
+  X ──→ 删光标前一字符（VIM_X_UPPER，glue 清 Shift 后发 Backspace）
   S ──→ 改整行（≡ cc：留一个空行、寄存器行级，进 Insert）
   C ──→ 改到行尾（c$，进 Insert）
   D ──→ 删到行尾（d$）
