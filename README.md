@@ -372,7 +372,7 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
 **切层时 count 保不保留**：
 
 ```
-  保留（不清零）  进操作符层（D_OP/C_OP/Y_OP/D_OP_G…）、进缩进层、进 Z_OP
+  保留（不清零）  进操作符层（D_OP / C_OP / Y_OP / INDENT / Z_OP）
                   —— 3dd / 3dw / 3>> 都要求 count 跨过这一步
   清零           切到 Normal / Visual / Visual-Line / 鼠标、Esc、vim 关闭
 ```
@@ -458,10 +458,9 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
    └── 5. 修饰符情况
         ├── Shift ────→ LM(normal_shift_layer, MOD_LSFT)
         ├── Ctrl ─────→ LM(normal_ctrl_layer, MOD_LCTL)
-        ├── Alt ──────→ LM(normal_alt_layer, MOD_LALT)
-        │                  层内：字母数字符号写 BASE 值，h/j/k/l 写方向键
-        ├── GUI ──────→ LM(normal_gui_layer, MOD_LGUI)
-        │                  同上
+        ├── Alt ──────→ 运行时查影子：按住 Alt 时该键直接发 BASE 值
+        ├── GUI ──────→ 运行时查影子：按住 GUI 时该键直接发 BASE 值
+        │                  但 h/j/k/l 仍作方向键（Win+h = Win+←）
         └── h/j/k/l 例外：按住 Alt/GUI 时仍作方向键（Win+h = Win+←）
 ```
 
@@ -850,7 +849,7 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
    │    ├── 0 → VIM_OP_D0 ──→ 删到行首
    │    ├── $ → VIM_OP_DDOL ─→ 删到行尾
    │    ├── G → VIM_OP_DG ──→ 删到文档末
-   │    └── g → TO(delete_op_g_layer)（D_OP_G：再按 g → dgg 删到文档首）
+   │    └── g → VIM_OP_DG_OR_GG（glue 记「第一次 g」；第二次 g = dgg，带 Shift = dG）
    │
    ├── 4. 其他字母
    │    └── 非目标键：先回 NORMAL，再把该键当新命令重新识别
@@ -872,7 +871,7 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
   cj → VIM_OP_CJ（改到下一行）    ck → VIM_OP_CK（改到上一行）
   cl → VIM_OP_CL（改当前字符）    c0 → VIM_OP_C0（改到行首）
   c$ → VIM_OP_CDOL（改到行尾）    cG → VIM_OP_CG（改到文档末）
-  g  → 进 C_OP_G 子层，再按 g = cgg（改到文档首）
+  g  → VIM_OP_CG_OR_GG（第二次 g = cgg，带 Shift = cG）
 ```
 
 ### 2.10c 复制操作符（Y_OP）
@@ -883,7 +882,7 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
   yy → VIM_OP_YY（复制 N 行）    yw → VIM_OP_YW    yb → VIM_OP_YB
   ye → VIM_OP_YE                yj → VIM_OP_YJ    yk → VIM_OP_YK
   yl → VIM_OP_YL                y0 → VIM_OP_Y0    y$ → VIM_OP_YDOL
-  yG → VIM_OP_YG                g  → 进 Y_OP_G 子层，再按 g = ygg
+  yG → VIM_OP_YG                g  → VIM_OP_YG_OR_GG（第二次 g = ygg）
 ```
 
 ### 2.10d 保存（Z_OP）【目的：ZZ 用层实现】
@@ -1376,15 +1375,13 @@ glue 收到后只记一个整数 count，**不进任何状态机**；下一条�
 ```
   h j k l ──→ 指针 左/下/上/右（KC_MS_*）
   ↑ / ↓   ──→ 滚轮上 / 滚轮下
-  Shift+J ──→ 滚轮向下（走 mouse_shift_layer，见 三.3）
-  Shift+K ──→ 滚轮向上（走 mouse_shift_layer，见 三.3）
+  Shift+J ──→ 滚轮向下（运行时查影子：按住 Shift 时 J 发滚轮下）
+  Shift+K ──→ 滚轮向上（同理）
   Space ────→ 左键：短按单击、长按（≥200ms）拖动
   Enter ────→ 右键
 ```
 
-## 三.3 滚轮（`mouse_shift_layer`）
-
-> 该层除 J/K 外**其余键全部 `KC_TRNS`**，穿透到 `mouse_layer`（滚轮以外的指针/按键行为不变）。
+## 三.3 滚轮（运行时判断，不占层）
 
 ```
   Shift（进入 LM(mouse_shift_layer, MOD_LSFT)）
@@ -1392,11 +1389,9 @@ glue 收到后只记一个整数 count，**不进任何状态机**；下一条�
    └── K ──→ 滚轮向上
 ```
 
-> **注意**：鼠标层里 Shift 的 press 被吞掉，所以 QMK 的 `LM` 不会自动触发。
-> 实现上要在 Shift press 时**手动 `layer_on(mouse_shift_layer)`**，release 时 `layer_off`。
->
-> Shift 用**层**而不是运行时判断：按住 Shift 就进 `mouse_shift_layer`，
-> 该层里 J/K 映射滚轮；不按 Shift 时 J/K 是普通指针键。
+> **为什么不用层**：16 层已经占满，鼠标的 Shift 态改为**运行时查影子**：
+> 在 `mouse_layer` 里收到 J/K 时，看影子有没有 Shift——有就发滚轮，没有就发指针。
+> Shift 的 press 仍然吞掉（不发给宿主），但影子会记下它。
 
 ## 三.4 退出规则
 
@@ -1538,17 +1533,18 @@ void vim_emit_restore_mods(void);                /* 发完恢复 */
 typedef struct {
     uint8_t base_layer, normal_layer, visual_layer, mouse_layer;
     uint8_t normal_shift_layer, visual_shift_layer, normal_ctrl_layer;
-    uint8_t normal_alt_layer, normal_gui_layer, mouse_shift_layer, caps_hold_layer;
-    uint8_t g_layer, visual_g_layer, visual_line_g_layer;
-    uint8_t delete_op_layer, delete_op_g_layer, delete_op_shift_layer;
-    uint8_t change_op_layer, change_op_g_layer, change_op_shift_layer;
-    uint8_t yank_op_layer, yank_op_g_layer, yank_op_shift_layer;
-    uint8_t z_layer, z_shift_layer, indent_layer, indent_shift_layer;
-    uint8_t visual_line_layer, visual_line_shift_layer, fn_layer;
+    uint8_t caps_hold_layer;
+    uint8_t g_layer;
+    uint8_t delete_op_layer, change_op_layer, yank_op_layer;
+    uint8_t z_layer, indent_layer;
+    uint8_t visual_line_layer, fn_layer;
 } vim_cfg_t;
 ```
 
-**约束**：所有字段值必须两两不同（编译期 `_Static_assert` 或运行期启动检查）。
+**约束**：
+- 所有字段值必须两两不同（编译期 `_Static_assert` 或运行期启动检查）
+- 所有 `LM()` 用的层（SHIFT / CTRL / CAPS_HOLD）**必须编号 ≤ 15**（QMK 的 LM 层号只有 4 位）
+- 层号总数不超过 16（QMK 默认 `layer_state_t` 是 16 位）
 
 ## 4.5b 执行表（键码 → 要发的按键序列）
 
