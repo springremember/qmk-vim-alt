@@ -257,6 +257,11 @@ qmk-vim-fn
   g_layer                  NORMAL_G            g（NORMAL 层）              g 前缀 → VIM_GG（见 2.8）
   visual_g_layer           VISUAL_G            g（VISUAL 层）              g 前缀 → Ctrl+Shift+Home（见 2.8b）
   visual_line_g_layer      VISUAL_LINE_G       g（VISUAL_LINE 层）          g 前缀 → Ctrl+Shift+Home（见 2.8c）
+  delete_op_layer          D_OP                d（NORMAL 层）              删除操作符，等目标（见 2.11a）
+  change_op_layer          C_OP                c（NORMAL 层）              修改操作符，等目标（见 2.11b）
+  yank_op_layer            Y_OP                y（NORMAL 层）              复制操作符，等目标（见 2.11c）
+  z_layer                  Z_OP                Z（NORMAL 层）              Z→ZZ 保存（见 2.11d）
+  indent_layer             INDENT              > / <（NORMAL 层）           缩进操作符，等目标（见 2.11e）
   visual_line_layer        VISUAL_LINE         V（NORMAL_SHIFT 层）         行选（见 2.5）
   visual_line_shift_layer  VISUAL_LINE_SHIFT   LM(…, MOD_LSFT)             行选大写（见 2.7）
 ```
@@ -337,8 +342,10 @@ qmk-vim-fn
    │    │
    │    │    > S/C/D/Y/G 是 Shift 组合，NORMAL 层收不到（Shift 进 SHIFT 层）
    │    │
-   │    └── 3b. 交给引擎状态机的键
-   │         ├── 操作符 ── d → VIM_D    c → VIM_C    y → VIM_Y
+   │    └── 3b. 前缀与计数
+   │         ├── 操作符 ── d → TO(delete_op_layer)   c → TO(change_op_layer)   y → TO(yank_op_layer)
+   │         ├── 保存 ──── Z → TO(z_layer)
+   │         ├── 缩进 ──── > / < → TO(indent_layer)
    │         └── 计数 ───── 数字 1-9 由第 4 类保持原生码，引擎识别为 T_COUNT
    │
    ├── 4. 其他按键
@@ -658,6 +665,77 @@ qmk-vim-fn
   Esc ─────→ 回 VISUAL_LINE 后再按 VISUAL_LINE 的 Esc 规则处理
 ```
 
+### 2.11a 删除操作符（D_OP）【目的：d 之后的单键目标用层实现】
+
+```
+  D_OP 层（d 已按下，等目标）
+   │
+   ├── 1. 切层
+   │    └── （无）
+   │
+   ├── 2. 字母成单个键
+   │    └── （无）
+   │
+   ├── 3. 字母成单个层键码（目标）
+   │    ├── d → VIM_OP_DD ──→ 删 N 行
+   │    ├── w → VIM_OP_DW ──→ 删到下一词首
+   │    ├── b → VIM_OP_DB ──→ 删到上一词首
+   │    ├── e → VIM_OP_DE ──→ 删到词尾
+   │    ├── j → VIM_OP_DJ ──→ 删到下一行（含本行）
+   │    ├── k → VIM_OP_DK ──→ 删到上一行
+   │    ├── l → VIM_OP_DL ──→ 删当前字符
+   │    ├── 0 → VIM_OP_D0 ──→ 删到行首
+   │    ├── $ → VIM_OP_DDOL ─→ 删到行尾
+   │    ├── G → VIM_OP_DG ──→ 删到文档末
+   │    └── g → 留在本层等第二个 g（gg → 删到文档首）
+   │
+   ├── 4. 其他字母
+   │    └── 非目标键：先回 NORMAL，再把该键当新命令重新识别
+   │
+   └── 5. 修饰符情况
+        └── 回退：Esc / 非目标键 立即回 NORMAL（无超时）
+```
+
+**进入**：NORMAL 层按 `d` → `TO(delete_op_layer)`
+**计数**：数字在 NORMAL 层已进引擎（count），层里按目标后由引擎按 count 执行
+
+### 2.11b 修改操作符（C_OP）
+
+与 D_OP 完全同构，目标键 `c/w/b/e/j/k/l/0/$/G/g` 分别映射为 `VIM_OP_CC/CW/CB/CE/CJ/CK/CL/C0/CDOL/CG`，动作是「改」并进 Insert。
+
+### 2.11c 复制操作符（Y_OP）
+
+与 D_OP 完全同构，目标键映射为 `VIM_OP_YY/YW/YB/YE/YJ/YK/YL/Y0/YDOL/YG`，动作是「复制」写寄存器，不改缓冲区。
+
+### 2.11d 保存（Z_OP）【目的：ZZ 用层实现】
+
+```
+  Z_OP 层
+   │
+   ├── 3. 字母成单个层键码
+   │    └── Z → VIM_OP_ZZ ──→ 保存（Ctrl+S）
+   │
+   └── 4/5. 其他键 / Esc ──→ 回 NORMAL，非 vim 键原样透传
+```
+
+**进入**：NORMAL 层按 `Z` → `TO(z_layer)`
+
+### 2.11e 缩进操作符（INDENT）
+
+```
+  INDENT 层
+   │
+   ├── 3. 字母成单个层键码
+   │    ├── > ──→ 回 NORMAL，按 >> 缩进（当前行或 N 行）
+   │    ├── < ──→ 回 NORMAL，按 << 反缩进
+   │    ├── w/b/e/j/k ──→ VIM_OP_GT_W 等：缩进到目标范围
+   │    └── （其余目标键同理）
+   │
+   └── 回退：Esc / 非目标键 → 回 NORMAL
+```
+
+**进入**：NORMAL 层按 `>` 或 `<` → `TO(indent_layer)`（记住方向）
+
 ### 2.9 右 Shift 懒发送（仅 vim 开启）
 
 ```
@@ -688,12 +766,13 @@ qmk-vim-fn
 
 ### 3.1 operator（操作符）
 
+**d / c / y 各有一个层**（D_OP / C_OP / Y_OP），按 d/c/y 进入对应层，层里按目标键：
+
 ```
-  d / c / y
-   │
-   ├── 后接目标 ──→ w b e 0 $ G gg j k l
-   │
-   └── 自叠 ──────→ dd / cc / yy
+  进入 ──→ NORMAL 层按 d / c / y（TO 到对应层）
+  层里 ──→ 目标键映射成专用键码（VIM_OP_DW 等），由引擎发出键序列
+  自叠 ──→ 层里再按 d / c / y（dd / cc / yy）
+  回退 ──→ Esc 或非目标键：回 NORMAL 并重新识别
 ```
 
 **命令表**：
