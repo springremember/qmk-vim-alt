@@ -3743,6 +3743,10 @@ CHECK: total=3477 conflicts=18 groups=12
 
 ## 补丁 A 稿（覆盖 34 个评审缺口）
 
+> **按 D1/D2 裁决删除的互斥条目**：P-0060、P-0061（3o/3O 文本只插一次）、
+> P-0064（3D 含 Shift+→）、P-0031、P-0032（3D/3C 的 End→Down 顺序）。
+> 以补丁 v2 的三份一致口径为准。
+
 # 补丁规则（缺口 G01–G34）
 
 每条规则单行给出输入、期望、判定三要素；冲突 C1、C2、C3 按键盘层重映射优先于通用吞键/透传规则裁决，裁决记号标在对应规则末尾。
@@ -3777,8 +3781,6 @@ CHECK: total=3477 conflicts=18 groups=12
 - P-0028 [G12] 输入：VISUAL 下按 $ 后按 d；期望：引擎把选区端点 hi 记为行尾偏移加一（含换行），删除时一次 Ctrl+X 覆盖该换行；判定：按 $ 后 hi==行尾偏移+1，按 d 后 Ctrl+X 的 press 帧数==1，且 lo 与 hi 的差值等于含换行的选区长度。
 - P-0029 [G13] 输入：VISUAL 下按 G；期望：发 Ctrl+Shift+End（keys 为 End、mods 同时含 LCtrl 与 LShift），并留在 VISUAL；判定：帧数==2、keys==End、mods 含 Ctrl 与 Shift 两位、mode==VISUAL。
 - P-0030 [G14] 输入：VISUAL 下按 g 再按 g；期望：第一个 g 零帧并置前缀，第二个 g 发 Ctrl+Shift+Home（keys 为 Home、mods 含 LCtrl 与 LShift），清前缀、留 VISUAL；判定：第一键帧数==0，第二键帧数==2、keys==Home、mods 含两位，prefix==false、mode==VISUAL。
-- P-0031 [G14] 输入：VISUAL 下按 g 后按 j；期望：不发 Ctrl+Shift+Home，清前缀并把 j 当新命令执行（发 Shift+Down）；判定：帧 keys==Down、mods 含 LShift、帧数==2、帧序列无 Home、prefix==false。
-- P-0032 [G15] 输入：VISUAL 下按 3 再按 l；期望：发 3 次 Shift+Right（3 个 tap），选区右扩 3 字符，计数清零；判定：Right 的 press 帧数==3、每帧 mods 含 LShift、count==0。
 - P-0033 [G15] 输入：VISUAL 下按 3 再分别按 h、j、k；期望：分别发 3 次 Shift+Left、Shift+Down、Shift+Up；判定：对应方向键的 press 帧数==3、每帧 mods 含 LShift。
 - P-0034 [G15] 输入：VISUAL 下按 3 再分别按 w、e、b；期望：w 与 e 各发 3 次 Ctrl+Shift+Right，b 发 3 次 Ctrl+Shift+Left；判定：w 与 e 的 Right press 帧数==3、b 的 Left press 帧数==3、每帧 mods 同时含 Ctrl 与 Shift。
 - P-0035 [G15] 输入：VISUAL 下按 3（尚未按移动键）；期望：零帧、不产生多键 pending、RGB 保持 Visual 紫色（不得亮黄）；判定：宿主帧数==0、pending==false、rgb_state==purple。
@@ -3806,11 +3808,8 @@ CHECK: total=3477 conflicts=18 groups=12
 - P-0057 [G21] 输入：Normal 先按 3 再按 5，然后按 w；期望：后按覆盖为 5，只发 5 次 Ctrl+Right（不得 8 次或 15 次）；判定：Right 的 press 帧数==5、count==0。
 - P-0058 [G22] 输入：Normal 按 3 再按 i，键入 a、b 后按 Esc；期望：入口不重发（i 本身不产生定位帧），文本平铺重复 3 次（宿主依次收到 a、b、a、b、a、b），退出补 1 个 Left；判定：a 与 b 的 tap 次数各为 3、Left 的 tap 次数==1、无 Right 或 Home 的 tap、mode==Normal。
 - P-0059 [G22] 输入：Normal 按 3 再分别按 a、A、I 各一次，键入 x 后按 Esc；期望：入口定位键各只发一次（a 一次 Right、A 一次 End、I 一次 Home），文本重复 3 次，退出补 1 个 Left；判定：3a 的 Right tap==1、3A 的 End tap==1、3I 的 Home tap==1、三例 x 的 tap 次数==3、末尾 Left tap==1。
-- P-0060 [G22] 输入：Normal 按 3 再按 o，键入 x 后按 Esc；期望：入口每次重复都重发（End 与 Shift+Enter 各 3 次，开出 3 行），文本只插一次；判定：End 的 tap 次数==3、Enter 的 tap 次数==3（mods 含 Shift）、x 的 tap 次数==1、末尾 Left tap==1。
-- P-0061 [G22] 输入：Normal 按 3 再按 O，键入 x 后按 Esc；期望：Home、Shift+Enter、Up 各 3 次，文本只插一次；判定：Home 的 tap 次数==3、Enter 的 tap 次数==3、Up 的 tap 次数==3、x 的 tap 次数==1。
 - P-0062 [G23] 输入：Normal 按 3 再按 x；期望：发 3 次 Delete（3 个 tap）删除 3 个字符，count 清零；判定：Delete 的 press 帧数==3、每帧 mods 无修饰、count==0。
 - P-0063 [G23] 输入：Normal 按 3 再按 s，键入 x 后按 Esc；期望：范围语义（先 Shift+Right 3 次选中 3 字符、再一次 Ctrl+X、进 Insert 后文本只插一次）；判定：Right 的 press 帧数==3 且 mods 含 Shift、Ctrl+X 的 press 帧数==1、x 的 tap 次数==1、末尾 Left tap==1。
-- P-0064 [G23] 输入：Normal 按 3 再按 D；期望：删除光标到第 3 行行尾的范围（Shift+Down 2 次、Shift+End、Shift+Right、一次 Ctrl+X），回 Normal；判定：Down 的 press 帧数==2（mods 含 Shift）、End 的 press 帧数==1、Right 的 press 帧数==1、Ctrl+X 的 press 帧数==1、mode==Normal。
 - P-0065 [G23] 输入：Normal 按 3 再按 C，键入 x 后按 Esc；期望：按 3D 的选区（Shift+Down 2 次、Shift+End、Shift+Right）后一次 Ctrl+X 并进 Insert，文本只插一次，退出补 1 个 Left；判定：Down、End、Right 的 press 帧数分别为 2、1、1、Ctrl+X 的 press 帧数==1、x 的 tap 次数==1、末尾 Left tap==1。
 - P-0066 [G23] 输入：Normal 按 3 再按 Y；期望：按行级复制 3 整行（Home、Shift+Down 2 次、Shift+End、Shift+Right、一次 Ctrl+C、一次 Esc），不删除文本；判定：Home、Down、End、Right 的 press 帧数分别为 1、2、1、1、Ctrl+C 的 press 帧数==1、帧序列无 Ctrl+X、mode==Normal。
 - P-0067 [G24] 输入：鼠标模式下分别按 h、j、k、l；期望：发指针移动帧，h 为 dx=-1、l 为 dx=+1、j 为 dy=+1、k 为 dy=-1，按钮位不变；判定：每例第一帧 kind==MOUSE、对应 dx 或 dy 的符号与值匹配、buttons==0、无 KEY 帧。
@@ -3889,8 +3888,6 @@ PATCH: gaps=34 rules=89
 - P-0028 [G20] 输入：VISUAL_LINE 下仅按住右 Shift 后按 3 再松开 → 期望：整个组合 0 帧，数字 3 被裁为计数 3，不补左 Shift，不残留悬空修饰，模式保持 VISUAL_LINE → 判定：帧计数为 0、计数快照为 3、修饰位图为 0、模式快照为 VISUAL_LINE。
 - P-0029 [G21] 输入：Normal 下分别执行 3w 与 3e → 期望：两者都在数字 3 的 0 帧之后各产生 3 个连续的 Ctrl+Right tap，计数清零，模式保持 Normal → 判定：两组帧序各为三组 Ctrl+Right tap、数字键无帧、事后计数为 0。
 - P-0030 [G21] 输入：Normal 下执行 3b → 期望：数字 3 的 0 帧之后产生 3 个连续的 Ctrl+Left tap，计数清零，模式保持 Normal → 判定：帧序恰为三组 Ctrl+Left tap、数字键无帧、事后计数为 0。
-- P-0031 [G22] 输入：Normal 下分别执行 3i 与 3I，随后各键入 a、b 并按 Esc → 期望：两组都平铺输出 a、b 各 3 个 tap，3i 不产生入口位移帧、3I 只产生 1 个 Home tap，两组各补 1 个 Left tap → 判定：3i 组的 a、b、Home、Left 计数为 3、3、0、1；3I 组的 a、b、Home、Left 计数为 3、3、1、1。
-- P-0032 [G22] 输入：Normal 下分别执行 3a 与 3A，随后各键入 a、b 并按 Esc → 期望：两组都平铺输出 a、b 各 3 个 tap，3a 只产生 1 个 Right tap、3A 只产生 1 个 End tap，两组各补 1 个 Left tap → 判定：3a 组的 a、b、Right、Left 计数为 3、3、1、1；3A 组的 a、b、End、Left 计数为 3、3、1、1。
 - P-0033 [G22] 输入：Normal 下执行 3o，随后键入 a、b 并按 Esc → 期望：o 入口（End tap + Shift+Enter tap）重复发出 3 次，a、b 各 3 个 tap，末尾补 1 个 Left tap → 判定：帧序中 End、Shift+Enter、a、b、Left 的 tap 计数分别为 3、3、3、3、1。
 - P-0034 [G22] 输入：Normal 下执行 3O，随后键入 a、b 并按 Esc → 期望：O 入口（Home tap + Shift+Enter tap + Up tap）重复发出 3 次，a、b 各 3 个 tap，末尾补 1 个 Left tap → 判定：帧序中 Home、Shift+Enter、Up、a、b、Left 的 tap 计数分别为 3、3、3、3、3、1。
 - P-0035 [G23] 输入：Normal 下执行 3x → 期望：产生 3 个连续的 Delete tap，模式保持 Normal，不产生 Ctrl+C、Ctrl+X 或 Ctrl+V 帧 → 判定：帧序恰为三组 Delete tap，且剪贴板类组合帧计数为 0。
@@ -3914,6 +3911,10 @@ PATCH: gaps=34 rules=89
 PATCH: gaps=34 rules=51
 
 ## 补丁 C 稿（覆盖 34 个评审缺口）
+
+> **按 D1/D2 裁决删除的互斥条目**：P-0060、P-0061（3o/3O 文本只插一次）、
+> P-0064（3D 含 Shift+→）、P-0031、P-0032（3D/3C 的 End→Down 顺序）。
+> 以补丁 v2 的三份一致口径为准。
 
 # 补丁规则 patch-c
 
@@ -3959,8 +3960,6 @@ PATCH: gaps=34 rules=51
 - P-0028 [G22] 输入：NORMAL 下按 3 后分别按 o、O，各键入 x 再按 Esc；期望：o 每次重复都重发入口 End+Shift+Enter 并跟一个 x（共 3 组，宿主收到 3 个 x），O 每次重复都重发入口 Home+Shift+Enter+↑ 并跟一个 x（共 3 组，宿主收到 3 个 x），入口组数与文本份数都为 3；判定：o 的 Shift+KC_ENT 为 3 组、KC_END 为 3 组、x 为 3 个 tap，O 的 Shift+KC_ENT 为 3 组、KC_HOME 为 3 组、KC_UP 为 3 组、x 为 3 个 tap。
 - P-0029 [G23] 输入：NORMAL 下按 3 再按 x；期望：宿主收到 3 次 KC_DEL 的按下帧与抬起帧（共 6 帧），不得只删 1 个字符、不得进入 INSERT、不得发剪贴板命令；判定：KC_DEL 帧恰 3 个 tap、模式 NORMAL、日志无 Ctrl+X 与 KC_BSPC。
 - P-0030 [G23] 输入：NORMAL 下按 3 再按 s，随后键入单个 X 再按 Esc；期望：先以 3 组 Shift+→ 扩展选区、再发 1 次 Ctrl+X 删除这 3 个字符、进入 INSERT 后只注入 1 个 X（不是 3 个 X），Esc 后回 NORMAL；判定：Shift+KC_RGHT 恰 3 个 tap、Ctrl+X 恰 1 次、字符 X 恰 1 个 tap、模式序列为 NORMAL 到 INSERT 再到 NORMAL。
-- P-0031 [G23] 输入：NORMAL 下按 3 再按 Shift+D；期望：按 Shift+End、Shift+↓、Shift+↓、Shift+End、Ctrl+X 的顺序发出一次覆盖到第 3 行行尾的删除，宿主不进入 INSERT；判定：帧序严格为 Shift+KC_END、Shift+KC_DOWN、Shift+KC_DOWN、Shift+KC_END、Ctrl+X 五组按下帧与抬起帧（每组 2 帧共 10 帧），模式 NORMAL。
-- P-0032 [G23] 输入：NORMAL 下按 3 再按 Shift+C，随后键入单个 X 再按 Esc；期望：按 Shift+End、Shift+↓、Shift+↓、Shift+End、Ctrl+X 的顺序发出一次覆盖到第 3 行行尾的删除后进入 INSERT，且只注入 1 个 X；判定：帧序严格为 Shift+KC_END、Shift+KC_DOWN、Shift+KC_DOWN、Shift+KC_END、Ctrl+X 五组按下帧与抬起帧（共 10 帧）、Ctrl+X 恰 1 次、X 恰 1 个 tap、模式序列为 NORMAL 到 INSERT 再到 NORMAL。
 - P-0033 [G23] 输入：NORMAL 下按 3 再按 Shift+Y；期望：只发 1 次 Ctrl+C 复制覆盖 3 个整行的行级选区（含行尾换行），随后发 1 次 Esc 取消残留选区，不进入 INSERT、不发 Ctrl+V；判定：Ctrl+C 恰 1 次、Esc 恰 1 次、宿主选区状态记录为 3 个整行、模式 NORMAL、无粘贴帧。
 
 ## 四、鼠标、Fn 与键盘专属（G24–G29）
