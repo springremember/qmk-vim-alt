@@ -660,8 +660,8 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
    │    └── g → VIM_G_UPPER ──→ G（扩选到文档末 Ctrl+Shift+End）
    │
    ├── 4. 数字与符号位
-   │    ├── 4 → VIM_DOLLAR ──→ $（扩选到行尾，不含换行）
-   │    ├── 6 → VIM_CARET  ──→ ^（扩选到行首）
+   │    ├── 4 → VIM_VIS_DOL   ──→ $（扩选到行尾，不含换行）
+   │    ├── 6 → VIM_VIS_CARET ──→ ^（扩选到行首）
    │    └── 其余 → KC_NO
    │
    ├── 5. 其他字母
@@ -1577,10 +1577,10 @@ typedef struct {
 ```
   单键命令
   ──────────────────────────────────────────────────────────────
-  VIM_I       Home ↓↑ → 进 Insert
-  VIM_A       End ↓↑ → 进 Insert
-  VIM_O       Home ↓↑, Shift+Enter ↓↑, Up ↓↑ → 进 Insert
-  VIM_P       Ctrl+V ↓↑
+  VIM_I       原地进 Insert（不发键）
+  VIM_A       → ↓↑ 后进 Insert（右移一列）
+  VIM_O       End ↓↑, Shift+Enter ↓↑ → 进 Insert（下方新行）
+  VIM_P       按 last_yank_kind 决定：字符级 → Ctrl+V；行级 → End,→,Shift+Enter,Ctrl+V
   VIM_U       Ctrl+Z ↓↑ × N
   VIM_S       Shift+→ ↓↑, Ctrl+X ↓↑ → 进 Insert
   VIM_X       Delete ↓↑ × N
