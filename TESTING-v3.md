@@ -4683,7 +4683,7 @@ PATCH16E: voids=10 fix=4 rules=3
     → X-0064 的「非目标格 VIM_PASSTHRU」**不适用于数字位**（数字有其专用处理）
   作废：A 稿 R-0898（「3 再 w = 缩进三行」）
   VISUAL_SHIFT 的 y：统一为 Ctrl+C + Esc（与 §4.5b 的 VIM_Y_UPPER 不同，属可视专用）
-    → B 稿 R-0741（VIM_Y_UPPER）在可视场景作废
+    → C 稿 R-0741（VIM_Y_UPPER）在可视场景作废（B 稿 R-0741 是 Caps 规则，不动）
   3D/3C/3Y 的 count 展开：见 8.2 的 X-0074/X-0075，已与 §4.5b 的补充一致
 ```
 
@@ -4757,7 +4757,7 @@ PATCH16F: fix=2 gaps=13 voids=2
     以**节号更大的一节**为准（十 > 九 > 八 > … > 一）。
 ```
 
-### 9.4 补十条正向规则
+### 9.4 补十九正向规则
 
 - X-0089 输入：glue 收到 VIM_I；期望：不发任何键、进 Insert；断言：帧数为 0、层为 BASE。
 - X-0090 输入：glue 收到 VIM_A；期望：→ ↓↑ 后进 Insert；断言：帧为 Right、层为 BASE。
@@ -4831,7 +4831,7 @@ PATCH16G: fix=6 voids=6 rules=13
 ```
   X-0056（改）空文档 V d
     Home ↓↑, Shift+End ↓↑, Shift+→ ↓↑, Ctrl+X ↓↑（补上 Shift+→）
-    说明：行选进入本身已发 Home，所以 d 只补 Shift+End、Shift+→
+    说明：行选进入本身已发 Home,Shift+End，所以 d 只补 Shift+→
 
   X-0075（改）3Y 的 count 展开
     Home,Home,Shift+Down×N,Ctrl+C,Esc,Up（N 就是 count，不写 N−1）
@@ -4870,8 +4870,8 @@ PATCH16H: fix=4 voids=11 restore=4 rules=4
     （可视 4/6 的旧断言已由 8.4 作废 A:R-0286/0287、由 10.2 作废 C:R-0745/0746）
 
   补规则：
-    X-0110 输入：C_OP 下按住 Shift 按 6；期望：吞掉（c^ 不提供）；断言：帧数为 0。
-    X-0111 输入：Y_OP 下按住 Shift 按 6；期望：吞掉（y^ 不提供）；断言：帧数为 0。
+    X-0110 输入：C_OP 下按住 Shift 按 6；期望：吞掉（c^ 不提供）；断言：帧数为 0、层仍 C_OP、count 不变。
+    X-0111 输入：Y_OP 下按住 Shift 按 6；期望：吞掉（y^ 不提供）；断言：帧数为 0、层仍 Y_OP、count 不变。
     X-0112 输入：行选下按 Shift+c；期望：Home,Shift+End,Shift+→,Ctrl+X,Shift+Enter,← → 进 Insert（留空行）；断言：Ctrl+X 1 次、Shift+Enter 1 次、层为 BASE。
     X-0113 输入：字符选下按 Shift+c；期望：Shift+End,Ctrl+X 后进 Insert；断言：Ctrl+X 1 次、层为 BASE。
 ```

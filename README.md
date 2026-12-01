@@ -326,7 +326,6 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
 ```
 
 ### 2.0.1 层互斥与切层丢弃
-### 2.0.1 层互斥与切层丢弃
 
 **层互斥（QMK 原生 `TO()`）**：
 
@@ -1755,9 +1754,11 @@ typedef struct {
   VIM_OP_CG_OR_GG        c 后同上
   VIM_OP_YG_OR_GG        y 后同上
 
-  模式开关
+  开关
   ─────────────────────────────────────────────────────
   VIM_TOGGLE              Fn+Caps 开关 vim
+  VIM_CTRL_F / VIM_CTRL_B   Ctrl 层的 f/b：清修饰后发 PageDown / PageUp
+  VIM_PASSTHRU              操作符/前缀层非目标格的标记码：回原模式重识别
 ```
 
 > `x`/`X` 用 `VIM_X` / `VIM_X_UPPER` 交 glue（这样 `3x` 才能按次数删）；
