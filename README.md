@@ -116,7 +116,7 @@ qmk-vim-fn
 │    │    │    ├── 白名单 ─── d/c/y/g/v + 4/6（$ ^），其他键吞掉
 │    │    │    └── 回退 ───── 松开 Shift 回 VISUAL
 │    │    │
-│    │    └── 可视行 SHIFT（VISUAL_LINE_SHIFT）【目的：可视行模式下的大写单字母指令用层实现】
+│    │    └── 行选 SHIFT（复用 VISUAL_SHIFT）【目的：行选的大写命令，与字符选共用一层】
 │    │         ├── 白名单 ─── d/c/y/g/v，其他键吞掉
 │    │         └── 回退 ───── 松开 Shift 回 VISUAL_LINE
 │    │
@@ -348,7 +348,7 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
   MO(layer)         = 临时开层，松开自动恢复
   LM(layer, mod)    = 层 + 真实修饰键
 
-  修饰层：NORMAL_SHIFT / NORMAL_CTRL / VISUAL_SHIFT / VISUAL_LINE_SHIFT
+  修饰层：NORMAL_SHIFT / NORMAL_CTRL / VISUAL_SHIFT（字符选与行选共用）
     └── → QMK 自动叠加/恢复（不互斥）
 ```
 
@@ -611,7 +611,7 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
    │    └── 吞掉（非法键，留在 VISUAL_LINE）
    │
    └── 5. 修饰符情况
-        ├── Shift ────→ 进入 VISUAL_LINE_SHIFT 层
+        ├── Shift ────→ 进入 VISUAL_SHIFT 层（与字符选共用，按当前模式分支）
         └── 动作后回退：d/x/y/p → NORMAL；c/s → INSERT
 ```
 
