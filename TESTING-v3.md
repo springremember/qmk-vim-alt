@@ -4461,3 +4461,70 @@ PATCH16: conflicts=16 gaps=20 rules=59
 - X-0064 输入：检查 INDENT 层与 Z_OP 层的非目标格；期望：全部为 VIM_PASSTHRU；断言：无非 VIM_PASSTHRU 的非目标格。
 
 PATCH16B: voids=11 groups rules=5
+
+## 五、剩余冲突裁决（14 条）与作废补充
+
+```
+  D-01  NORMAL_SHIFT 的 Enter / Tab / Backspace / Space / 方向键
+        裁决：全部吞掉、零帧（§2.2 白名单外一律吞）
+        作废：C 稿 R-0544~R-0551（透传）
+
+  D-02  3p（数字后粘贴）
+        裁决：只粘一次（VIM_P 无 ×N，§4.5b）
+        作废：B 稿 R-0473、R-1087
+
+  D-03  计数后按 0
+        裁决：0 是命令，执行后 count 清零（§2.0.1「命令执行完清零」）
+        作废：A 稿 R-0363、R-0916
+
+  D-04  INDENT 内按 <
+        裁决：反缩进（§2.10e「< → VIM_OP_LT」）
+        作废：B 稿 R-1005
+
+  D-05  D_OP 的 g 后按 d
+        裁决：回 NORMAL 重识别，再进 D_OP（§2.0.1）
+        作废：B 稿 R-0916
+
+  D-06  VISUAL_LINE 按 V
+        裁决：切回 VISUAL（§2.7 v 是双向切换）
+        作废：C 稿 R-0315
+
+  D-07  NORMAL 的 G 层按 Esc
+        裁决：先回 NORMAL，再按 §1.1 的 Normal 空闲判定（真 Esc + 进 Insert + 开窗）
+        作废：C 稿 R-0447
+
+  D-08  Z_OP 非 Z 键
+        裁决：回 NORMAL 重识别；q 在 NORMAL 是吞掉
+        作废：C 稿 R-0898
+
+  D-09  3d$ / 3d0 / 3dG / 3dgg
+        裁决：$ 0 G gg 不按 count 展开，各取一次（G/gg 丢计数，§3.3.7）
+        作废：B 稿 R-1107、R-1108、R-1109、R-1110
+
+  D-10  行级 p 的序列
+        裁决：End ↓↑ → → ↓↑ → Shift+Enter ↓↑ → Ctrl+V ↓↑（末尾无 Esc）
+        作废：C-04 裁决里的 Esc（§3.3.2 行级 p 不含 Esc）
+
+  D-11  g_layer 的 Shift 格
+        裁决：修饰键格（Shift/Ctrl/Alt/GUI）写 KC_NO，只吞不重识别；
+              其余非 g 格写 VIM_PASSTHRU
+        说明：X-0046 限定为「非修饰键格」
+
+  D-12  右 Shift + 字母的模式限定
+        裁决：只在 Insert 与 vim 关闭时补左 Shift；
+              Normal / Visual / VISUAL_LINE 下右 Shift 只作临时修饰，字母走 vim 语义
+        作废：B 稿 R-0652、C 稿 R-0562 中未限定模式的部分
+
+  D-13  Fn 层 RGB 键与鼠标键
+        裁决：RGB 键由键盘 keymap 定义（本规范不覆盖）；Fn 层不产生鼠标动作
+        说明：X-0062 / X-0063 已补，不要求逐键枚举
+
+  D-14  流程第 2 / 4 步
+        裁决：测试代码三路产出→合并→可编译可运行；自测通过→进入第 5 步
+        说明：X-0060 / X-0061 已补
+```
+
+**D-15 收尾约定**：本补丁（五节）与前面二、三、四节共同构成 TESTING-v3 的最终裁决层。
+实现时**只按裁决层**，A/B/C 三稿中与裁决相反的条目一律作废（清单见第三节与本节的「作废」行）。
+
+PATCH16C: conflicts=14 voids=12
