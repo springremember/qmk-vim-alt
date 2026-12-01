@@ -162,7 +162,8 @@ qmk-vim-fn
   Insert（宽限窗口内）          ≥ 200ms              → Normal，宿主零帧，清窗口
   Normal（空闲）                任意                 → 发真 Esc，进 Insert，开 3s 窗
   Visual / Visual-Line          任意                 → 退选区回 Normal，补发恰好 1 个 Esc
-  操作符/前缀层内（D_OP 等）     任意                 → 回原模式，宿主零帧，不消费
+  操作符/前缀层内（D_OP 等）     任意                 → 退出未完成的命令回原模式；
+  　　　　　　　　　　　　　　　　　　　　　　　　　　　这个 Esc 不吞，原样发给电脑（电脑收到一次 Esc）
 ```
 
 **实现**：
@@ -174,7 +175,10 @@ qmk-vim-fn
   全程在 release 事件里完成，不依赖任何周期钩子
 ```
 
-**Esc 宽限（3s）**：
+**Esc 宽限期（3 秒，grace period）**：
+
+> 为什么要有它：Vim 用户频繁按 Esc，但很多软件 Esc 另有用途（关弹窗）。
+> 插入模式按 Esc 只切模式不发键；普通模式按 Esc 发真 Esc。为「刚切回又想发真 Esc」留 3 秒宽限期。
 
 ```
   只由「Normal 空闲按 Esc 回 Insert」开启
@@ -229,7 +233,7 @@ qmk-vim-fn
    ├── 绿   ── Insert
    ├── 橙   ── Insert（Normal --Esc--> Insert 后 3s 内）【强制覆盖】
    ├── 蓝   ── Normal（空闲）
-   ├── 黄   ── Normal + pending
+   ├── 黄   ── Normal 且已按数字（按了 3 还没按命令）
    ├── 紫   ── Visual（v）
    ├── 洋红 ── Visual-Line（V）
    ├── 青   ── 鼠标模式
@@ -265,14 +269,14 @@ qmk-vim-fn
   g_layer                  NORMAL_G            g（NORMAL 层）              g 前缀（见 2.8）
   visual_g_layer           VISUAL_G            g（VISUAL 层）              可视 g 前缀（见 2.8b）
   visual_line_g_layer      VISUAL_LINE_G       g（VISUAL_LINE 层）         行选 g 前缀（见 2.8c）
-  delete_op_layer          D_OP                d（NORMAL 层）              删除操作符（见 2.11a）
-  delete_op_g_layer        D_OP_G              g（D_OP 层）                dgg（见 2.11a）
-  change_op_layer          C_OP                c（NORMAL 层）              修改操作符（见 2.11b）
+  delete_op_layer          D_OP                d（NORMAL 层）              删除操作符（见 §2.10a）
+  delete_op_g_layer        D_OP_G              g（D_OP 层）                dgg（见 §2.10a）
+  change_op_layer          C_OP                c（NORMAL 层）              修改操作符（见 §2.10b）
   change_op_g_layer        C_OP_G              g（C_OP 层）                cgg
-  yank_op_layer            Y_OP                y（NORMAL 层）              复制操作符（见 2.11c）
+  yank_op_layer            Y_OP                y（NORMAL 层）              复制操作符（见 §2.10c）
   yank_op_g_layer          Y_OP_G              g（Y_OP 层）                ygg
-  z_layer                  Z_OP                Z（NORMAL_SHIFT 层）        ZZ 保存（见 2.11d）
-  indent_layer             INDENT              > / <（NORMAL_SHIFT 层）     缩进操作符（见 2.11e）
+  z_layer                  Z_OP                Z（NORMAL_SHIFT 层）        ZZ 保存（见 §2.10d）
+  indent_layer             INDENT              > / <（NORMAL_SHIFT 层）     缩进操作符（见 §2.10e）
   visual_line_layer        VISUAL_LINE         V（NORMAL_SHIFT 层）         行选（见 2.5）
   visual_line_shift_layer  VISUAL_LINE_SHIFT   LM(…, MOD_LSFT)             行选大写与符号（见 2.7）
 ```
