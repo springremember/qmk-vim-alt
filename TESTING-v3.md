@@ -4864,9 +4864,9 @@ PATCH16H: fix=4 voids=11 restore=4 rules=4
 ### 10.6 第 5 轮补丁（B 稿作废与 C/Y 的 Shift+6）
 
 ```
-  作废（断言 VIM_Y_UPPER / VIM_DOLLAR / VIM_CARET 用于可视场景，与 VIM_VIS_Y / VIM_VIS_DOL / VIM_VIS_CARET 相反）：
+  作废（只针对可视场景的旧编号；B 稿的 R-0741/R-0745/R-0746 是 Caps 规则，**不得作废**）：
     C 稿 R-0741（可视 y 用 VIM_Y_UPPER）
-    B 稿 R-0745 R-0746（VISUAL_SHIFT 的 4/6 用 VIM_DOLLAR/VIM_CARET）
+    （可视 4/6 的旧断言已由 8.4 作废 A:R-0286/0287、由 10.2 作废 C:R-0745/0746）
 
   补规则：
     X-0110 输入：C_OP 下按住 Shift 按 6；期望：吞掉（c^ 不提供）；断言：帧数为 0。
@@ -4878,9 +4878,10 @@ PATCH16H: fix=4 voids=11 restore=4 rules=4
 ### 10.7 第 5 轮最后三条作废
 
 ```
-  作废（可视场景用 VIM_Y_UPPER / VIM_DOLLAR / VIM_CARET，与专用码相反）：
-    B 稿 R-0741（组 7 的可视 y）
-    B 稿 R-0745 R-0746（组 7 的 VISUAL_SHIFT 4/6）
+  作废：本段原有的「B 稿 R-0741/R-0745/R-0746」三条**撤回**——
+        它们是 Caps 相关规则（Caps 在 Z_OP 保持 Ctrl、松开不残留、vim 关闭时清理），
+        与可视 y / 可视 4-6 无关，属于误伤。
+        可视 y 的旧断言已在 10.6 处理（C:R-0741）。
 
   补两条规则：
     X-0114 输入：VISUAL_SHIFT 按 g；期望：VIM_VIS_G → Ctrl+Shift+End；断言：帧为 Ctrl+Shift+End、不是 Ctrl+End。
@@ -4906,4 +4907,12 @@ PATCH16H: fix=4 voids=11 restore=4 rules=4
   作废：
     C 稿 R-0742（断言 VISUAL_SHIFT 按 g 产出 VIM_G_UPPER）
     C 稿 R-0708（断言 V c 只有 Ctrl+X 后进 BASE，漏 Shift+Enter,←）
+```
+
+### 10.10 误伤纠正说明
+
+```
+  误作废已撤回：B 稿 R-0741 / R-0745 / R-0746（Caps 规则，不是可视场景）
+  已确认作废：C 稿 R-0741（可视 y）、R-0742（行选 g）、R-0708（V c 帧序）
+  保留不动：B 稿 R-0797 / R-0852（可视 y 只断言 Ctrl+C,Esc，不含旧键码）
 ```
