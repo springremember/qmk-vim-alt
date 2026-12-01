@@ -4394,7 +4394,7 @@ RULES: total=1277 groups=12
 
 - X-0054 输入：空文档（0 行）按 dd；期望：发固定序列 Home ↓↑、Home ↓↑、Shift+End ↓↑、Shift+→ ↓↑、Ctrl+X ↓↑（键盘读不到屏幕，无法知道文档为空）；断言：帧序固定、不报错。
 - X-0055 输入：空文档按 gg / G；期望：Ctrl+Home / Ctrl+End 各一次、不报错；断言：帧正常。
-- X-0056 输入：空文档按 V d；期望：进入行选会发 Home、Shift+End，d 发一次 Ctrl+X；断言：帧序为 Home,Shift+End,Ctrl+X，层回 NORMAL。
+- X-0056 输入：空文档按 V d；期望：进入行选发 Home、Shift+End，d 再补 Shift+→ 后发 Ctrl+X；断言：帧序为 Home,Shift+End,Shift+→,Ctrl+X，层回 NORMAL。
 
 ### G19 gJ 与 } （2 条）
 

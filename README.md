@@ -1226,6 +1226,8 @@ glue 收到后只记一个整数 count，**不进任何状态机**；下一条�
 
 - **Normal 下按住 `Ctrl`/`Alt`/`GUI`**：普通键组合原样透传宿主（如 `Ctrl+C`），实现方式是**层里显式写 BASE 值**，不用运行时守卫；**仅 `h/j/k/l` 例外**——仍作方向键并与该修饰键组合（如 `Win+h` 发 `Win+←`）。
 - **Shift+Esc** 改发的 `~`/`` ` `` 用 tap 成对发出（自带按下+松开）；物理 Esc 的松开走消费栈判定。
+> §2.9 的右 Shift 规则：**只在 Insert 下**与字母同按才临时补左 Shift；其余模式不补。
+
 - **右 `Shift`**（仅 vim 开启）：单独不发送；**只在 Insert 下**与字母同按才临时补左 Shift（`右Shift+a`=`A`、`右Shift+Ctrl+C`=`Ctrl+Shift+C`）；Normal / Visual / 行选下不补，字母走 vim 语义；vim 关闭时它就是普通修饰键（宿主收到 RSFT）。
 
 #### 3.4.3 状态指示（RGB）
@@ -1580,7 +1582,7 @@ typedef struct {
   VIM_I       原地进 Insert（不发键）
   VIM_A       → ↓↑ 后进 Insert（右移一列）
   VIM_O       End ↓↑, Shift+Enter ↓↑ → 进 Insert（下方新行）
-  VIM_P       按 last_yank_kind 决定：字符级 → Ctrl+V；行级 → End,→,Shift+Enter,Ctrl+V
+  VIM_P       按 last_yank_kind 决定：字符级 → → ↓↑, Ctrl+V ↓↑；行级 → End ↓↑, → ↓↑, Shift+Enter ↓↑, Ctrl+V ↓↑
   VIM_U       Ctrl+Z ↓↑ × N
   VIM_S       Shift+→ ↓↑, Ctrl+X ↓↑ → 进 Insert
   VIM_X       Delete ↓↑ × N
