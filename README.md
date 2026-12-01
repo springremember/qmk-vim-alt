@@ -352,43 +352,57 @@ qmk-vim-fn
 
 **触发**：`TO(normal_layer)`
 
-### 2.2 普通的 SHIFT（NORMAL_SHIFT）【目的：把 VIM 普通层的大写单字母指令用层实现】
+### 2.2 普通的 SHIFT（NORMAL_SHIFT）【目的：大写与需 Shift 的符号全在这层】
+
+**本层按「物理位置」列，不按字符列**（`Shift+4` 就是位置 4）。
 
 ```
-  NORMAL_SHIFT 层（Shift 已按住，按的是字母键）
+  NORMAL_SHIFT 层（Shift 已按住）
    │
    ├── 1. 切层
-   │    └── v ────────→ 进入 VISUAL_LINE（Shift+v = V）
+   │    ├── v ────────→ TO(visual_line_layer)      （V = 行选）
+   │    ├── z ────────→ TO(z_layer)                （Z = 保存前缀）
+   │    ├── . ────────→ TO(indent_layer)（缩进 +）  （> = Shift+.）
+   │    └── , ────────→ TO(indent_layer)（缩进 -）  （< = Shift+,）
    │
    ├── 2. 字母成单个键
-   │    └── （无）
+   │    └── x → VIM_X_UPPER ──→ X（删前一字符；不能直接映射 KC_BSPC，
+   │                              否则带 Shift 变前进删除）
    │
-   ├── 3. 字母成单个层键码（可模拟的大写命令）
+   ├── 3. 字母成单个层键码
    │    ├── d → VIM_D_UPPER ──→ D（删到行尾）
    │    ├── c → VIM_C_UPPER ──→ C（改到行尾）
    │    ├── y → VIM_Y_UPPER ──→ Y（复制行，行级）
+   │    ├── s → VIM_S_UPPER ──→ S（改整行 ≡ cc）
    │    ├── w → VIM_W_UPPER ──→ W（Ctrl+→ 下一词首）
    │    ├── b → VIM_B_UPPER ──→ B（Ctrl+← 上一词首）
    │    ├── e → VIM_E_UPPER ──→ E（Ctrl+→ 词尾近似）
+   │    ├── j → VIM_J_UPPER ──→ J（合并下一行）
    │    ├── g → VIM_G_UPPER ──→ G（Ctrl+End 文档末）
-   │    ├── x → KC_BSPC  ──────→ X（删前一字符，与 NORMAL 层的 X 一致）
    │    ├── p → VIM_P_UPPER ──→ P（粘贴到光标前）
    │    ├── i → VIM_I_UPPER ──→ I（行首插入）
    │    ├── a → VIM_A_UPPER ──→ A（行尾插入）
    │    └── o → VIM_O_UPPER ──→ O（上方开行）
    │
-   │    > H/J/K/L 不能模拟（需读视口/行内容）→ KC_NO
+   ├── 4. 数字与符号位（吃掉 Shift，交给 glue 清修饰后发）
+   │    ├── 4 → VIM_DOLLAR ──→ $（行尾）
+   │    ├── 6 → VIM_CARET  ──→ ^（行首第一个非空白）
+   │    └── 其余数字/符号 → KC_NO（吞掉，防漏出 !@# 等字符）
    │
-   ├── 4. 其他字母
+   ├── 5. 其他字母
    │    └── 白名单外一律吞掉（不发宿主）
    │
-   └── 5. 修饰符情况
+   └── 6. 修饰符情况
         └── 回退：松开 Shift 回 NORMAL
 ```
 
-**触发**：`LM(normal_shift_layer, MOD_LSFT)`（按住 Shift，层 + 真实 Shift）
+> **H/K/L 不提供**（H 需读视口、K/L 无对应命令）；`J`、`S` 提供，映射见上。
 
-### 2.3 普通的 CTRL（NORMAL_CTRL）【目的：把 VIM 的 Ctrl 单字母指令用层实现】
+**触发**：`LM(normal_shift_layer, MOD_LSFT)`
+
+**重要**：本层所有键码都必须在 glue 发键前清掉物理 Shift，否则 `D` 会变成 `Ctrl+Shift+X`。
+
+### 2.3 普通的 CTRL（NORMAL_CTRL）### 2.3 普通的 CTRL（NORMAL_CTRL）【目的：把 VIM 的 Ctrl 单字母指令用层实现】
 
 ```
   NORMAL_CTRL 层
