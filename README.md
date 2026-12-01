@@ -269,62 +269,62 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
 
 ### 2.0.0 唯一权威层表
 
-**层号不写死**：每一层由 `vim_cfg` 的字段指定，换键盘只改配置。
+**QMK 默认只有 16 层**（`layer_state_t` 是 16 位），所以本设计**必须压进 16 层**，
+不依赖 `LAYER_STATE_32BIT`。
 
-> **这张表怎么读**：只看第 2 列「名称」和第 4 列「内容」就够了；
-> 第 3 列是 QMK 的触发写法（`TO` 切层、`LM` 按住叠层），不写代码可以略过。
+**层号不写死**：每一层由 `vim_cfg` 的字段指定，换键盘只改配置。
 
 ```
   配置字段                 名称                触发                        内容
   ──────────────────────────────────────────────────────────────────────────────────
   base_layer               BASE                默认                        Insert 打字；Shift = KC_LSFT
   normal_layer             NORMAL              TO(normal_layer)            Vim 单键指令（见 2.1）
-  visual_layer             VISUAL              v（NORMAL 层）              字符选（见 2.4）
-  mouse_layer              MOUSE               TO(mouse_layer) / 右Alt短按  鼠标（见第三章）
-  normal_shift_layer       NORMAL_SHIFT        LM(…, MOD_LSFT)             大写与符号指令（见 2.2）
-  visual_shift_layer       VISUAL_SHIFT        LM(…, MOD_LSFT)             可视大写与符号（见 2.6）
-  normal_ctrl_layer        NORMAL_CTRL         LM(…, MOD_LCTL)             f/b → 专用键码（见 2.3）
-  normal_alt_layer         NORMAL_ALT          LM(…, MOD_LALT)             层内全写 BASE 值（Alt 组合透传）
-  normal_gui_layer         NORMAL_GUI          LM(…, MOD_LGUI)             层内全写 BASE 值（GUI 组合透传）
-  caps_hold_layer          CAPS_HOLD           LM(…, MOD_LCTL)             Caps 按住期间；层内全 KC_TRNS
-  mouse_shift_layer        MOUSE_SHIFT         LM(…, MOD_LSFT)             鼠标滚轮（见第三章）
-  g_layer                  NORMAL_G            g（NORMAL 层）              g 前缀（见 2.8）
-  visual_g_layer           VISUAL_G            g（VISUAL 层）              可视 g 前缀（见 2.8b）
-  visual_line_g_layer      VISUAL_LINE_G       g（VISUAL_LINE 层）         行选 g 前缀（见 2.8c）
-  delete_op_layer          D_OP                d（NORMAL 层）              删除操作符（见 §2.10a）
-  delete_op_g_layer        D_OP_G              g（D_OP 层）                dgg（见 §2.10a）
-  delete_op_shift_layer    D_OP_SHIFT          Shift（D_OP 层）            d$ / dG 等大写目标
-  change_op_shift_layer    C_OP_SHIFT          Shift（C_OP 层）            c$ / cG
-  yank_op_shift_layer      Y_OP_SHIFT          Shift（Y_OP 层）            y$ / yG
-  indent_shift_layer       INDENT_SHIFT        Shift（INDENT 层）          反缩进 <
-  z_shift_layer            Z_OP_SHIFT          Shift（Z_OP 层）            （预留）
-  change_op_layer          C_OP                c（NORMAL 层）              修改操作符（见 §2.10b）
-  change_op_g_layer        C_OP_G              g（C_OP 层）                cgg
-  yank_op_layer            Y_OP                y（NORMAL 层）              复制操作符（见 §2.10c）
-  yank_op_g_layer          Y_OP_G              g（Y_OP 层）                ygg
-  z_layer                  Z_OP                Z（NORMAL_SHIFT 层）        ZZ 保存（见 §2.10d）
-  indent_layer             INDENT              > / <（NORMAL_SHIFT 层）     缩进操作符（见 §2.10e）
-  visual_line_layer        VISUAL_LINE         V（NORMAL_SHIFT 层）         行选（见 2.5）
-  visual_line_shift_layer  VISUAL_LINE_SHIFT   LM(…, MOD_LSFT)             行选大写与符号（见 2.7）
+  visual_layer             VISUAL              VIM_V（先预选再切层）        字符选（见 2.4）
+  visual_line_layer        VISUAL_LINE         VIM_VLINE                  行选（见 2.5）
+  mouse_layer              MOUSE               右 Alt 短按 / 专用键          鼠标（见第三章）
   fn_layer                 FN                  按住 Fn 键                  fn 键位（见二.3）
+  normal_shift_layer       NORMAL_SHIFT        LM(…, MOD_LSFT)             大写与符号（见 2.2）
+  visual_shift_layer       VISUAL_SHIFT        LM(…, MOD_LSFT)             字符选/行选共用（见 2.6）
+  normal_ctrl_layer        NORMAL_CTRL         LM(…, MOD_LCTL)             f/b → 专用键码（见 2.3）
+  caps_hold_layer          CAPS_HOLD           LM(…, MOD_LCTL)             Caps 按住期间（见 1.2）
+  g_layer                  G                   g（各模式）                  g 前缀，按当前模式分支（见 2.8）
+  delete_op_layer          D_OP                d（NORMAL 层）              删除操作符（见 2.10a）
+  change_op_layer          C_OP                c（NORMAL 层）              修改操作符（见 2.10b）
+  yank_op_layer            Y_OP                y（NORMAL 层）              复制操作符（见 2.10c）
+  indent_layer             INDENT              > / <（NORMAL_SHIFT 层）     缩进操作符（见 2.10e）
+  z_layer                  Z_OP                Z（NORMAL_SHIFT 层）        ZZ 保存（见 2.10d）
 ```
+
+**共 16 层**，正好是 QMK 默认上限。
 
 **规则**：
-- 模式层（`normal` / `visual` / `mouse` / `visual_line`）用 `TO()`，**严格互斥**
-- 修饰层（`normal_shift` / `visual_shift` / `normal_ctrl` / `normal_alt` / `normal_gui` /
-  `mouse_shift` / `caps_hold` / `visual_line_shift`）用 `LM()`，叠加在模式层上，松手自动回退
-- `caps_hold_layer` 层内**字母/数字位填 BASE 层的值**（不能留空——留空是 `KC_NO`，会把按住期间的键全挡住；
-  也不能全填 `KC_TRNS`，否则 Caps+C 会落进普通模式层的 c→进改操作符）
-- 前缀/操作符层由单键进入，非目标键**立即回原模式并重新识别**；`g` 类子层只认第二个 `g`
+- 模式层（`normal` / `visual` / `visual_line` / `mouse` / `fn`）用 `TO()`，**严格互斥**
+- 修饰层（`normal_shift` / `visual_shift` / `normal_ctrl` / `caps_hold`）用 `LM()`，
+  叠加在模式层上，松手自动回退
+- `LM` 的层号只有 **4 位**（`((layer) & 0xF) << 5`），所以**所有 LM 层必须编号 0-15**
+- `caps_hold_layer` 层内**字母/数字位填 BASE 层的值**（留空会挡住按住期间的键）
+- 前缀/操作符层由单键进入，非目标键**立即回原模式并重新识别**（见 §2.0.1）
 
-**Shift 归属总规则**（本条覆盖其它章节的写法）：
+**为了压进 16 层，这些能力改为「运行时读影子」，不再单独占层**：
 
 ```
-  需要 Shift 才能敲出的字符（^ $ Z > < J S V G 等），**只在本层对应的 *_SHIFT 层里映射**
+  需要的能力                     做法
+  ────────────────────────────────────────────────────────────
+  Alt / GUI 组合透传              查影子：按住 Alt/GUI → 该键直接发 BASE 值
+  鼠标 Shift+J/K 滚轮             查影子：在 MOUSE 层里有 Shift → J/K 发滚轮
+  dgg / cgg / ygg                 glue 记「已按过一次 g」，第二次 g 执行
+  d$ / dG / c$ / cG / y$ / yG     D_OP 层同一位置，按影子判断有无 Shift 发不同序列
+```
+
+**Shift 归属总规则**（覆盖其它章节的写法）：
+
+```
+  需要 Shift 才能敲出的字符（^ $ Z > < J S V G 等），**只在对应的 *_SHIFT 层里映射**
   非 SHIFT 层在同一个物理位置写 KC_NO，防止漏出原字符
   计数 1-9 与这些符号**不得共用物理位置**：非 SHIFT 层 4/6 位给计数，SHIFT 层 4/6 位给 $ ^
 ```
 
+### 2.0.1 层互斥与切层丢弃
 ### 2.0.1 层互斥与切层丢弃
 
 **层互斥（QMK 原生 `TO()`）**：
