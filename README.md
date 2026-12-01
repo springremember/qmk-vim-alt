@@ -1110,16 +1110,25 @@ glue 收到后只记一个整数 count，**不进任何状态机**；下一条�
   VIM_TOGGLE ─→ Fn+Caps = 开关 vim
   初始化 ────→ Fn+Esc 长按 3s = EEPROM reset
   bootloader ─→ Fn+右 Shift+Esc（保命键，须用物理修饰影子判定）
-  休眠/唤醒 ──→ Fn+L = 休眠；Fn+右上角 = 唤醒（需无物理开关且非 USB 有线）
+  休眠/唤醒 ──→ Fn+L = 休眠；Fn+右上角 = 唤醒（键位由各键盘布局自定）
+  有线模式 ──→ Fn+T = 切换到 USB 有线模式
+  Ctrl+Alt+Del → Fn+某键（保命组合，键位由各键盘布局自定）
 ```
+
+> **键位由布局自定的项**：右上角唤醒键、Ctrl+Alt+Del 触发键、RGB 键（RGB_MOD 等），
+> 这三类由各键盘的 keymap 决定，本规范只约定行为。
 
 ## 2.3 处理顺序
 
 ```
   process_record_user
     │
-    ├── 1. 键盘专属（Fn+Esc 3s reset / Ctrl+Alt+Del / Shift+Esc）
-    ├── 2. myfn（Fn+L / Fn+右上角 / Fn+T / Fn+Space）
+    ├── 1. 键盘专属（按此顺序）
+    │        ├── Fn+右Shift+Esc → bootloader（最高优先级，物理影子判定）
+    │        ├── Fn+Esc 长按 3s → EEPROM reset
+    │        ├── Ctrl+Alt+Del（Fn+某键，布局自定）
+    │        └── Insert 下的 Shift+Esc → ~ / `
+    ├── 2. myfn（Fn+L 休眠 / Fn+右上角 唤醒 / Fn+T 有线 / Fn+Space 电量）
     │        └── Fn+Q/W/E/R 由厂商处理
     └── 3. 其他
 ```
