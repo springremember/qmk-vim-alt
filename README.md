@@ -1452,6 +1452,101 @@ glue 收到这四个值后**归一化回 VIM_H/J/K/L**，于是：
 - 操作符层里收到方向键或原键都能当目标（`dl` 与 `d→` 等价）
 - `x`/`X` **不做归一化**：它们在普通模式层已被映射成 Delete / Backspace，glue 收不到原始字符码
 
+## 4.5b 执行表（键码 → 要发的按键序列）
+
+**这是给实现者的核心表**：每个键码收到后，glue 要按这里的序列发键。
+`N` = 计数（默认 1）；`↓/↑` 表示按下/松开；发键前一律先清物理修饰（见 §4.1）。
+
+```
+  单键命令
+  ──────────────────────────────────────────────────────────────
+  VIM_I       Home ↓↑ → 进 Insert
+  VIM_A       End ↓↑ → 进 Insert
+  VIM_O       Home ↓↑, Shift+Enter ↓↑, Up ↓↑ → 进 Insert
+  VIM_P       Ctrl+V ↓↑
+  VIM_U       Ctrl+Z ↓↑ × N
+  VIM_S       Shift+→ ↓↑, Ctrl+X ↓↑ → 进 Insert
+  VIM_X       Delete ↓↑ × N
+  VIM_X_UPPER Backspace ↓↑ × N
+  VIM_W       Ctrl+→ ↓↑ × N
+  VIM_B       Ctrl+← ↓↑ × N
+  VIM_E       Ctrl+→ ↓↑ × N（词尾近似）
+  VIM_0       Home ↓↑
+  VIM_DOLLAR  End ↓↑
+  VIM_CARET   Home ↓↑（到行首第一个非空白）
+
+  大写命令
+  ──────────────────────────────────────────────────────────────
+  VIM_D_UPPER Shift+End ↓↑, Ctrl+X ↓↑               （D = 删到行尾）
+  VIM_C_UPPER Shift+End ↓↑, Ctrl+X ↓↑ → 进 Insert    （C）
+  VIM_Y_UPPER Home,Home,Shift+Down×1,Ctrl+C ↓↑, Esc ↓↑, Up ↓↑（Y ≡ yy）
+  VIM_S_UPPER Home,Home,Shift+End,Shift+→,Ctrl+X ↓↑,Shift+Enter,← → 进 Insert（S ≡ cc）
+  VIM_J_UPPER End ↓↑, Space ↓↑, Delete ↓↑, ← ↓↑      （J 合并行）
+  VIM_P_UPPER Ctrl+V ↓↑
+  VIM_I_UPPER Home ↓↑ → 进 Insert
+  VIM_A_UPPER End ↓↑ → 进 Insert
+  VIM_O_UPPER Home ↓↑, Shift+Enter ↓↑, Up ↓↑ → 进 Insert
+  VIM_W_UPPER / B_UPPER / E_UPPER  同小写（Ctrl+→ / Ctrl+← / Ctrl+→）
+  VIM_G_UPPER Ctrl+End ↓↑
+
+  前缀子层
+  ──────────────────────────────────────────────────────────────
+  VIM_GG       Ctrl+Home ↓↑            （g→g，NORMAL_G）
+  VIM_GG_VIS   Ctrl+Shift+Home ↓↑      （可视 g→g）
+  VIM_GG_VLINE Ctrl+Shift+Home ↓↑      （行选 g→g）
+
+  操作符（D 系列；C/Y 系列同结构，见下）
+  ──────────────────────────────────────────────────────────────
+  VIM_OP_DD   Home,Home,Shift+Down×(N−1),Shift+End,Shift+→,Ctrl+X ↓↑
+  VIM_OP_DW   Ctrl+Shift+→ ↓↑ × N, Ctrl+X ↓↑
+  VIM_OP_DB   Ctrl+Shift+← ↓↑ × N, Ctrl+X ↓↑
+  VIM_OP_DE   Ctrl+Shift+→ ↓↑ × N, Ctrl+X ↓↑
+  VIM_OP_DJ   Home,Shift+Down ↓↑ × N, Ctrl+X ↓↑
+  VIM_OP_DK   Home,Shift+Up ↓↑ × N, Ctrl+X ↓↑
+  VIM_OP_DL   Shift+→ ↓↑ × N, Ctrl+X ↓↑
+  VIM_OP_D0   Shift+Home ↓↑, Ctrl+X ↓↑
+  VIM_OP_DDOL Shift+End ↓↑, Ctrl+X ↓↑
+  VIM_OP_DG   Ctrl+Shift+End ↓↑, Ctrl+X ↓↑
+  VIM_OP_DGG  Ctrl+Shift+Home ↓↑, Ctrl+X ↓↑
+
+  操作符通用规则
+  ──────────────────────────────────────────────────────────────
+  C 系列     把上面每条末尾的 Ctrl+X 之后接「→ 进 Insert」
+  Y 系列     把 Ctrl+X 换成 Ctrl+C ↓↑，并在末尾补 Esc ↓↑（取消宿主残留选区）
+  方向       每个操作符先用「Shift+方向」把目标范围选出来，再执行 Ctrl+X/C
+
+  可视模式
+  ──────────────────────────────────────────────────────────────
+  VIM_V       Shift+→ ↓↑ → 切到 VISUAL 层（先选中 1 个字符）
+  VIM_VLINE   Home ↓↑, Shift+End ↓↑ → 切到 VISUAL_LINE 层（选中整行）
+  VIM_VIS_D   Ctrl+X ↓↑ → 回 NORMAL
+  VIM_VIS_X   Ctrl+X ↓↑ → 回 NORMAL
+  VIM_VIS_Y   Ctrl+C ↓↑, Esc ↓↑ → 回 NORMAL
+  VIM_VIS_C   Ctrl+X ↓↑ → 进 Insert
+  VIM_VIS_S   Ctrl+X ↓↑ → 进 Insert
+  VIM_VIS_P   Ctrl+V ↓↑, Esc ↓↑ → 回 NORMAL
+
+  缩进
+  ──────────────────────────────────────────────────────────────
+  VIM_OP_GT   按方向选到目标行，每行 Tab ↓↑
+  VIM_OP_LT   按方向选到目标行，每行 Shift+Tab ↓↑
+  VIM_OP_GT_W 等  先选到 motion 范围，再逐行 Tab
+
+  保存与开关
+  ──────────────────────────────────────────────────────────────
+  VIM_OP_ZZ   Ctrl+S ↓↑
+  VIM_TOGGLE  切 vim 开关（见 §1.2）
+
+  计数
+  ──────────────────────────────────────────────────────────────
+  VIM_1..9    只记 count，不发任何键（后按覆盖）
+
+  修饰相关
+  ──────────────────────────────────────────────────────────────
+  VIM_CTRL_F  del_mods(全部) → PageDown ↓↑ → restore
+  VIM_CTRL_B  del_mods(全部) → PageUp ↓↑ → restore
+```
+
 ## 4.6 键码表（VIM_*）
 
 **原则：层映射只能产出这表里的键码；表里没有的，就是层不该用的。**
