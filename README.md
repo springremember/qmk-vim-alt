@@ -1733,10 +1733,18 @@ typedef struct {
   可视移动（glue 要按 count 重复，所以必须有专用键码）
   ─────────────────────────────────────────────────────
   VIM_1..9               可视内也记计数（零帧、不切层），供 VIM_VIS_* 按 count 展开
-  VIM_VIS_H / J / K / L  扩选 左/下/上/右（Shift+方向），按 count 重复
-  VIM_VIS_W / B / E      扩选 词首/词首/词尾（Ctrl+Shift+方向）
-  VIM_VIS_0 / CARET / DOL 扩选到行首/首非空白/行尾（字符级不含换行）
-  VIM_VIS_G / GG         扩选到文档末/首（Ctrl+Shift+End/Home）
+  VIM_VIS_H              Shift+←，按 count 重复
+  VIM_VIS_J              Shift+↓，按 count 重复
+  VIM_VIS_K              Shift+↑，按 count 重复
+  VIM_VIS_L              Shift+→，按 count 重复
+  VIM_VIS_W              Ctrl+Shift+→
+  VIM_VIS_B              Ctrl+Shift+←
+  VIM_VIS_E              Ctrl+Shift+→（词尾近似）
+  VIM_VIS_0              Shift+Home
+  VIM_VIS_CARET          Shift+Home（行首非空白做不到，用行首近似）
+  VIM_VIS_DOL            Shift+End（字符级，不含换行）
+  VIM_VIS_G              Ctrl+Shift+End
+  VIM_VIS_GG             Ctrl+Shift+Home
   VIM_H / J / K / L      归一化码（层映射的箭头 → 这四个，再按 count 展开）
   VIM_DOWN_HOME          下一行行首（= ↓, Home）
   VIM_OP_DG_OR_GG        d 后按 g：第一次 g 记标志，第二次 g = dgg；带 Shift = dG
