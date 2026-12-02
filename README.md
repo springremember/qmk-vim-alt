@@ -1618,8 +1618,8 @@ typedef struct {
   VIM_OP_DW   Ctrl+Shift+→ ↓↑ × N, Ctrl+X ↓↑
   VIM_OP_DB   Ctrl+Shift+← ↓↑ × N, Ctrl+X ↓↑
   VIM_OP_DE   Ctrl+Shift+→ ↓↑ × N, Ctrl+X ↓↑
-  VIM_OP_DJ   Home,Shift+Down ↓↑ × N, Ctrl+X ↓↑
-  VIM_OP_DK   Home,Shift+Up ↓↑ × N, Ctrl+X ↓↑
+  VIM_OP_DJ   Home,Shift+Down ↓↑ × (N+1), Ctrl+X ↓↑    （含本行，N=1 删 2 行）
+  VIM_OP_DK   Home,Shift+Up ↓↑ × (N+1), Ctrl+X ↓↑      （含本行，N=1 删 2 行）
   VIM_OP_DL   Shift+→ ↓↑ × N, Ctrl+X ↓↑
   VIM_OP_D0   Shift+Home ↓↑, Ctrl+X ↓↑
   VIM_OP_DDOL Shift+End ↓↑, Ctrl+X ↓↑
@@ -1629,6 +1629,8 @@ typedef struct {
   操作符通用规则
   ──────────────────────────────────────────────────────────────
   C 系列     把上面每条末尾的 Ctrl+X 之后接「→ 进 Insert」
+  C 行级     改整行后要留空行：Ctrl+X ↓↑, Shift+Enter ↓↑, ← ↓↑, → 进 Insert
+             （cc / S / 行选 c/s 都走这条；字符级的 c/s 不补留空行）
   Y 系列     把 Ctrl+X 换成 Ctrl+C ↓↑，并在末尾补 Esc ↓↑（取消宿主残留选区）
   方向       每个操作符先用「Shift+方向」把目标范围选出来，再执行 Ctrl+X/C
 
