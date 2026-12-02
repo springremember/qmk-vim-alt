@@ -275,35 +275,40 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
 **层号不写死**：每一层由 `vim_cfg` 的字段指定，换键盘只改配置。
 
 ```
-  层号   字段                  名称       触发          内容
-  ─────────────────────────────────────────────────────────────────────────
-  0      （原厂）BASE          BASE       —             打字（媒体键等）
-  1      （原厂）FN            FN         —             Fn 组合（音量/亮度）
-  2-15   （原厂）              —          —             NuPhy 其余层
-  ─────────────────────────────────────────────────────────────────────────
-  16     normal_layer          NORMAL     TO(16)        普通模式：Vim 单键（2.1）
-  17     g_normal              G          g 前缀        普通模式：g（2.8）
-  18     delete_op_layer       D_OP       d             普通模式：d（2.10a）
-  19     change_op_layer       C_OP       c             普通模式：c（2.10b）
-  20     yank_op_layer         Y_OP       y             普通模式：y（2.10c）
-  21     indent_layer          INDENT     > / <         普通模式：缩进（2.10e）
-  22     visual_layer          VISUAL     VIM_V         字符选（2.4）
-  23     g_visual              VISUAL_G   g 前缀        字符选：g（2.8a）
-  24     visual_line_layer     VLINE      VIM_VLINE     行选（2.5）
-  25     g_vline               VLINE_G    g 前缀        行选：g（2.8b）
-  26     mouse_layer           MOUSE      右 Alt 短按    鼠标（三章）
-  ─────────────────────────────────────────────────────────────────────────
-  27-31  （预留）              —          —             LAYER_STATE_32BIT 空余
+  层号   字段                      名称          触发          内容
+  ─────────────────────────────────────────────────────────────────────────────────
+  0      （原厂）BASE              BASE          —             打字（媒体键等）
+  1      （原厂）FN                FN            —             Fn 组合（音量/亮度）
+  2-15   （原厂）                  —             —             NuPhy 其余层
+  ─────────────────────────────────────────────────────────────────────────────────
+  16     normal_layer              NORMAL        TO(16)        普通模式：Vim 单键（2.1）
+  17     g_normal                  G             g 前缀        普通模式：g（2.8）
+  18     delete_op_layer           D_OP          d             普通模式：d（2.10a）
+  19     change_op_layer           C_OP          c             普通模式：c（2.10b）
+  20     yank_op_layer             Y_OP          y             普通模式：y（2.10c）
+  21     indent_layer              INDENT        > / <         普通模式：缩进（2.10e）
+  22     visual_layer              VISUAL        VIM_V         字符选（2.4）
+  23     g_visual                  VISUAL_G      g 前缀        字符选：g（2.8a）
+  24     visual_line_layer         VLINE         VIM_VLINE     行选（2.5）
+  25     g_vline                   VLINE_G       g 前缀        行选：g（2.8b）
+  26     mouse_layer               MOUSE         右 Alt 短按    鼠标（三章）
+  27     normal_shift_layer        NORMAL_SHIFT  左 Shift 按住  大写命令（2.2）
+  28     normal_ctrl_layer         NORMAL_CTRL   左 Ctrl 按住   Ctrl+F/B（2.3）
+  29     visual_shift_layer        VISUAL_SHIFT  左 Shift 按住  可视大写（2.6）
+  30     visual_line_shift_layer   VLINE_SHIFT   左 Shift 按住  行选大写（2.7）
+  31     mouse_shift_layer         MOUSE_SHIFT   左 Shift 按住  鼠标滚轮（三章）
+  ─────────────────────────────────────────────────────────────────────────────────
+  （无预留：16-31 全部占满）
 ```
 
-**共 27 层**（原厂 0-15 + vim 16-26），在 32 层空间内，不改 QMK 核心。
+**共 32 层**（原厂 0-15 + vim 16-31，全部占满），QMK 开 `LAYER_STATE_32BIT`，不改核心。
 
 **规则**：
 - 模式层（`normal` / `visual` / `visual_line` / `mouse` / `g` / `d_op` / `c_op` / `y_op` / `indent`）
   用 `TO()`，**严格互斥**；`g`/操作符/缩进层由单键进入，非目标键回原模式重识别
-- **修饰符不用层**：Shift / Ctrl / Alt / GUI 一律 `get_mods()` 运行时判断，
-  不占层、不用 `LM()`（层号 4 位限制消失）
-- **CAPS_HOLD 层取消**：Caps 按住用状态变量（`caps_down`），Ctrl 语义由变量控制
+- **修饰层用 `layer_on/off` 手动管理**：`LM()` 的层号只有 4 位（0-15），
+  27-31 的修饰层用不了 `LM()`，改在 `process_record_user` 里检测修饰键按下/松开
+- **CAPS_HOLD 不占层**：Caps 按住用状态变量（`caps_down`），Ctrl 语义由变量控制
 - 原厂层的层键（`TO(7)` / `LT(11)` / `MO(4)`）全部指向原厂自己的层（0-15），
   与 vim 层（16-24）**零冲突**
 - 前缀/操作符层由单键进入，非目标键**立即回原模式并重新识别**（见 §2.0.1）
