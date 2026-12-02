@@ -890,6 +890,10 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
   g  → VIM_OP_CG_OR_GG（第二次 g = cgg，带 Shift = cG）
 ```
 
+**进入**：NORMAL 层按 `c` → `TO(change_op_layer)`
+**回退**：Esc / 非目标键 → 回 NORMAL（Esc 发 1 次给宿主，不进 Insert）
+**执行后**：c 类执行完回 **BASE（Insert）**，不是回 NORMAL
+
 ### 2.10c 复制操作符（Y_OP）
 
 与 D_OP 同一套目标键，动作换成「复制」（只写剪贴板，不改内容）：
@@ -900,6 +904,10 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
   yl → VIM_OP_YL                y0 → VIM_OP_Y0    y$ → VIM_OP_YDOL
   yG → VIM_OP_YG                g  → VIM_OP_YG_OR_GG（第二次 g = ygg）
 ```
+
+**进入**：NORMAL 层按 `y` → `TO(yank_op_layer)`
+**回退**：Esc / 非目标键 → 回 NORMAL（Esc 发 1 次给宿主，不进 Insert）
+**执行后**：回 NORMAL（复制不进入 Insert）
 
 ### 2.10e 缩进操作符（INDENT）
 
