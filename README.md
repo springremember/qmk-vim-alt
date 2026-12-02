@@ -627,16 +627,15 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
   VISUAL 层
    │
    ├── 1. 切层
-   │    ├── V ────────→ 切到 VISUAL_LINE
    │    └── Esc ──────→ 回 NORMAL
+   │       （V 是 Shift+v，物理不可达，在 visual_shift 层处理，见 2.6）
    │
    ├── 2. 字母成单个键
    │    ├── h j k l ──→ VIM_VIS_H/J/K/L（glue 发 Shift+方向，按 count 重复）
    │    ├── w e ──────→ VIM_VIS_W/E（glue 发 Ctrl+Shift+→）
    │    ├── b ────────→ VIM_VIS_B（glue 发 Ctrl+Shift+←）
-   │    ├── 0 ────────→ VIM_VIS_0（glue 发 Shift+Home）；^ → VIM_VIS_CARET
-   │    ├── $ ────────→ VIM_VIS_DOL（glue 发 Shift+End）
-   │    └── G ────────→ VIM_VIS_G（glue 发 Ctrl+Shift+End）
+   │    └── 0 ────────→ VIM_VIS_0（glue 发 Shift+Home）
+   │       （^ $ G 需要 Shift，在 visual_shift 层处理，见 2.6）
    │
    ├── 3. 字母成单个层键码
    │    ├── d x ──────→ Ctrl+X（删除选区）
