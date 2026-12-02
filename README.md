@@ -1244,7 +1244,7 @@ glue 收到后只记一个整数 count，**不进任何状态机**；下一条�
 
 **Esc（Insert ↔ Normal 切换）**：`Insert` 按 `Esc` → 吞键进 `Normal`（不发 Esc）；`Normal` 空闲按 `Esc` → 发真实 `Esc` 回 `Insert`，并开启 **3s 宽限窗口**（窗口内再按 `Esc` 仍是真实 `Esc`，不切回 Normal；窗口过期后恢复切换语义）。
 
-- **Normal 下按住 `Ctrl`/`Alt`/`GUI`**：普通键组合原样透传宿主（如 `Ctrl+C`），实现方式是**层里显式写 BASE 值**，不用运行时守卫；**仅 `h/j/k/l` 例外**——仍作方向键并与该修饰键组合（如 `Win+h` 发 `Win+←`）。
+- **Normal 下按住 `Ctrl`/`Alt`/`GUI`**：普通键组合原样透传宿主（如 `Ctrl+C`），实现方式是**运行时读 `get_mods()` 判断**（修饰键不吞，见 §2.0.0 时机①），该键直接发 BASE 值；**仅 `h/j/k/l` 例外**——仍作方向键并与该修饰键组合（如 `Win+h` 发 `Win+←`）。
 - **Shift+Esc** 改发的 `~`/`` ` `` 用 tap 成对发出（自带按下+松开）；物理 Esc 的松开走消费栈判定。
 > §2.9 的右 Shift 规则：与左 Shift 完全一致（都进 SHIFT 层），不再有懒发送。
 
@@ -1714,7 +1714,8 @@ typedef struct {
 
   计数
   ──────────────────────────────────────────────────────────────
-  VIM_X / VIM_X_UPPER     删上一字符（x / X）
+  VIM_X                   删当前字符（x）
+  VIM_X_UPPER             删前一字符（X）
   VIM_1..9    只记 count，不发任何键（后按覆盖）
 
   修饰相关
@@ -1788,7 +1789,8 @@ typedef struct {
 
   可视移动（glue 要按 count 重复，所以必须有专用键码）
   ─────────────────────────────────────────────────────
-  VIM_X / VIM_X_UPPER     删上一字符（x / X）
+  VIM_X                   删当前字符（x）
+  VIM_X_UPPER             删前一字符（X）
   VIM_1..9               可视内也记计数（零帧、不切层），供 VIM_VIS_* 按 count 展开
   VIM_VIS_H              Shift+←，按 count 重复
   VIM_VIS_J              Shift+↓，按 count 重复
