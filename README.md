@@ -855,8 +855,12 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
    ├── 4. 其他字母
    │    └── 非目标键：先回 NORMAL，再把该键当新命令重新识别
    │
-   └── 5. 修饰符情况
-        └── 回退：Esc / 非目标键 立即回 NORMAL（无超时）
+   └── 5. 修饰符情况（**操作符层里 Shift 用 get_mods() 运行时判断**）
+        ├── 物理 4 位：无 Shift → 数字（吞掉，count 已在 NORMAL 层记过）
+        │               有 Shift → $ → VIM_OP_DDOL（d$）
+        ├── 物理 g 位：无 Shift → VIM_OP_DG_OR_GG（等第二个 g = dgg）
+        │               有 Shift → VIM_OP_DG（dG）
+        └── Esc / 非目标键 → 回 NORMAL（Esc 发 1 次给宿主，不进 Insert）
 ```
 
 **进入**：NORMAL 层按 `d` → `TO(delete_op_layer)`
