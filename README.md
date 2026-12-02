@@ -139,7 +139,7 @@ qmk-vim-fn
 │    ├── 亮度 ───────── Fn+↑ / ↓ = 亮度【强制覆盖】
 │    ├── 电量 ───────── Fn+Space = 电量
 │    ├── 蓝牙/无线 ───── Fn+Q/W/E/R = BLE1/2/3、2.4G
-│    └── VIM_TOGGLE ─── 右 Cmd 位（vim 开关，见 §6.3）
+│    └── VIM_TOGGLE ─── Fn+Caps（vim 开关）
 │
 └── ③ 鼠标模式（MOUSE 层）
      ├── 方向 ───────── h/j/k/l、原生 ↑↓←→ → KC_MS_*（都是鼠标）
@@ -299,12 +299,11 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
   29     g_vline                   VLINE_G       g 前缀        行选：g（2.8b）
   ─────────────────────────────────────────────────────────────────────────────────
   30     mouse_layer               MOUSE         右 Alt 短按    鼠标（三章）
-  31     mouse_shift_layer         MOUSE_SHIFT   左 Shift 按住  鼠标：滚轮（三章）
   ─────────────────────────────────────────────────────────────────────────────────
-  （无预留：16-31 全部占满）
+  （31 空着：鼠标 Shift 滚轮按三.3 走运行时判断，不占层）
 ```
 
-**共 32 层**（原厂 0-15 + vim 16-31，全部占满），QMK 开 `LAYER_STATE_32BIT`，不改核心。
+**共 31 层**（原厂 0-15 + vim 16-30），31 空着，QMK 开 `LAYER_STATE_32BIT`，不改核心。
 
 **规则**：
 - 模式层（`normal` / `visual` / `visual_line` / `mouse` / `g` / `d_op` / `c_op` / `y_op` / `indent`）
@@ -324,7 +323,6 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
   Shift 按住（当前 NORMAL）   layer_on(normal_shift_layer)      大写命令（2.2）
   Shift 按住（当前 VISUAL）   layer_on(visual_shift_layer)      可视大写（2.6）
   Shift 按住（当前 VLINE）    layer_on(visual_line_shift_layer) 行选大写（2.7）
-  Shift 按住（当前 MOUSE）    layer_on(mouse_shift_layer)       滚轮（三章）
   Ctrl 按住（当前 NORMAL）    layer_on(normal_ctrl_layer)       Ctrl+F/B（2.3）
   上面任一松开                layer_off(对应层)                 回原模式
   Caps 按住                  caps_down 变量                     Ctrl 语义
@@ -1374,7 +1372,7 @@ glue 收到后只记一个整数 count，**不进任何状态机**；下一条�
   Enter ────→ 右键
 ```
 
-## 三.3 滚轮（MOUSE_SHIFT 层）
+## 三.3 滚轮（运行时判断）
 
 ```
   按住 Shift（查影子）时：
@@ -1382,8 +1380,9 @@ glue 收到后只记一个整数 count，**不进任何状态机**；下一条�
    └── K ──→ 滚轮向上
 ```
 
-> **鼠标 Shift 态用 `mouse_shift_layer`**：
-> 在 `mouse_layer` 里收到 J/K 时，看影子有没有 Shift——有就发滚轮，没有就发指针。
+> **鼠标 Shift 态用运行时判断**：
+> 在 `mouse_layer` 里收到 J/K 时，读 `get_mods() & MOD_MASK_SFT`——有 Shift 就发滚轮，没有就发指针。
+> 不占层（31 层空着）。
 > Shift 的 press 仍然吞掉（不发给宿主），但影子会记下它。
 
 ## 三.4 退出规则
