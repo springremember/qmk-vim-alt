@@ -1663,7 +1663,7 @@ typedef struct {
   前缀子层
   ──────────────────────────────────────────────────────────────
   VIM_GG       Ctrl+Home ↓↑            （g→g，normal_g）
-  VIM_GG_VIS   Ctrl+Shift+Home ↓↑      （可视 g→g）
+  VIM_VIS_GG   Ctrl+Shift+Home ↓↑      （可视 g→g）
   VIM_VLINE_GG Ctrl+Shift+Home ↓↑      （行选 g→g，g_vline）
 
   操作符（D 系列；C/Y 系列同结构，见下）
@@ -1753,7 +1753,7 @@ typedef struct {
   前缀子层用
   ─────────────────────────────────────────────────────
   VIM_GG                 g→g（Ctrl+Home，normal_g）
-  VIM_GG_VIS             g→g（Ctrl+Shift+Home，VISUAL_G）
+  VIM_VIS_GG             g→g（Ctrl+Shift+Home，g_visual）
   VIM_VLINE_GG           g→g（Ctrl+Shift+Home，g_vline）
 
   操作符层用（D / C / Y 三套同构）
