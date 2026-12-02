@@ -284,8 +284,8 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
   2-15   （原厂）                  —             —             NuPhy 其余层
   ─────────────────────────────────────────────────────────────────────────────────
   16     normal_layer              NORMAL        TO(16)        普通：Vim 单键（2.1）
-  17     normal_shift_layer        NORMAL_SHIFT  左 Shift 按住  普通：大写命令（2.2）
-  18     normal_ctrl_layer         NORMAL_CTRL   左 Ctrl 按住   普通：Ctrl+F/B（2.3）
+  17     normal_shift_layer        NORMAL_SHIFT  Shift 按住    普通：大写命令（2.2）
+  18     normal_ctrl_layer         NORMAL_CTRL   Ctrl 按住     普通：Ctrl+F/B（2.3）
   19     g_normal                  G             g 前缀        普通：g（2.8）
   20     delete_op_layer           D_OP          d             普通：d（2.10a）
   21     change_op_layer           C_OP          c             普通：c（2.10b）
@@ -293,11 +293,11 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
   23     indent_layer              INDENT        > / <         普通：缩进（2.10e）
   ─────────────────────────────────────────────────────────────────────────────────
   24     visual_layer              VISUAL        VIM_V         字符选（2.4）
-  25     visual_shift_layer        VISUAL_SHIFT  左 Shift 按住  字符选：大写（2.6）
+  25     visual_shift_layer        VISUAL_SHIFT  Shift 按住    字符选：大写（2.6）
   26     g_visual                  VISUAL_G      g 前缀        字符选：g（2.8a）
   ─────────────────────────────────────────────────────────────────────────────────
   27     visual_line_layer         VLINE         VIM_VLINE     行选（2.5）
-  28     visual_line_shift_layer   VLINE_SHIFT   左 Shift 按住  行选：大写（2.7）
+  28     visual_line_shift_layer   VLINE_SHIFT   Shift 按住    行选：大写（2.7）
   29     g_vline                   VLINE_G       g 前缀        行选：g（2.8b）
   ─────────────────────────────────────────────────────────────────────────────────
   30     mouse_layer               MOUSE         右 Alt 短按    鼠标（三章）
