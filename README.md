@@ -94,12 +94,12 @@ qmk-vim-fn
 │    │    │    ├── g ────────→ VIM_GG（Ctrl+Home）
 │    │    │    └── 回退 ───── 非 g 键立即回 NORMAL（无超时）
 │    │    │
-│    │    ├── 普通的 SHIFT（NORMAL_SHIFT）【目的：把 VIM 普通层的大写单字母指令用层实现】
+│    │    ├── 普通的 SHIFT（运行时）【目的：VIM 普通层的大写单字母指令】
 │    │    │    ├── 白名单 ─── d/c/y/w/b/e/s/j/g/x/p/i/a/o + v/z/./, + 4/6（按物理位置）
 │    │    │    ├── V ────────→ 进入可视行模式（VISUAL_LINE）
 │    │    │    └── 回退 ───── 松开 Shift 回 NORMAL
 │    │    │
-│    │    ├── 普通的 CTRL（NORMAL_CTRL）【目的：把 VIM 的 Ctrl 单字母指令用层实现】
+│    │    ├── 普通的 CTRL（运行时）【目的：VIM 的 Ctrl 单字母指令】
 │    │    │    ├── 特殊 ───── f → KC_PGDN、b → KC_PGUP（层映射原生键码）
 │    │    │    ├── 其他 ───── 透传
 │    │    │    └── 回退 ───── 松开 Ctrl 回 NORMAL
@@ -112,11 +112,11 @@ qmk-vim-fn
 │    │    │    ├── 进入 ───── V（SHIFT 层进入）
 │    │    │    └── 回退 ───── Esc / d/c/y 执行后回 NORMAL
 │    │    │
-│    │    ├── 可视 SHIFT（VISUAL_SHIFT）【目的：可视模式下的大写单字母指令用层实现】
+│    │    ├── 可视 SHIFT（运行时）【目的：可视模式下的大写单字母指令】
 │    │    │    ├── 白名单 ─── d/c/y/g/v + 4/6（$ ^），其他键吞掉
 │    │    │    └── 回退 ───── 松开 Shift 回 VISUAL
 │    │    │
-│    │    └── 行选 SHIFT（复用 VISUAL_SHIFT）【目的：行选的大写命令，与字符选共用一层】
+│    │    └── 行选 SHIFT（运行时）【目的：行选的大写命令】
 │    │         ├── 白名单 ─── d/c/y/g/v，其他键吞掉
 │    │         └── 回退 ───── 松开 Shift 回 VISUAL_LINE
 │    │
@@ -139,7 +139,7 @@ qmk-vim-fn
 │    ├── 亮度 ───────── Fn+↑ / ↓ = 亮度【强制覆盖】
 │    ├── 电量 ───────── Fn+Space = 电量
 │    ├── 蓝牙/无线 ───── Fn+Q/W/E/R = BLE1/2/3、2.4G
-│    └── VIM_TOGGLE ─── Caps 位置（CAPS_HOLD 层）
+│    └── VIM_TOGGLE ─── 右 Cmd 位（vim 开关，见 §6.3）
 │
 └── ③ 鼠标模式（MOUSE 层）
      ├── 方向 ───────── h/j/k/l、原生 ↑↓←→ → KC_MS_*（都是鼠标）
@@ -265,7 +265,7 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
   例：按 h
     Insert（BASE 层）   ──→ 打出字母 h
     Normal（普通模式层）──→ 发左箭头（Vim 的「左移」）
-    按住 Shift          ──→ 进 NORMAL_SHIFT 层（大写命令）
+    按住 Shift          ──→ 运行时判断（大写命令，见 2.2）
 ```
 
 ### 2.0.0 唯一权威层表
@@ -275,27 +275,28 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
 **层号不写死**：每一层由 `vim_cfg` 的字段指定，换键盘只改配置。
 
 ```
-  层号   配置字段              名称    触发                内容
-  ─────────────────────────────────────────────────────────────────────
-  0-15  （原厂）              原厂层  键盘默认              NuPhy 原布局，一个字不改
-        0 = BASE            打字     ——                   Insert 打字（媒体键等）
-        1 = FN              fn       ——                   Fn 组合，音量/亮度强制覆盖
-        2-15                原厂其余层                   模式切换、via 等
-  16    normal_layer        NORMAL   TO(16)               Vim 单键指令（见 2.1）
-  17    visual_layer        VISUAL   VIM_V                字符选（见 2.4）
-  18    visual_line_layer   VLINE    VIM_VLINE            行选（见 2.5）
-  19    mouse_layer         MOUSE    右 Alt 短按           鼠标（见第三章）
-  20    g_layer             G        g 前缀               g（见 2.8）
-  21    delete_op_layer     D_OP     d                    删除操作符（见 2.10a）
-  22    change_op_layer     C_OP     c                    修改操作符（见 2.10b）
-  23    yank_op_layer       Y_OP     y                    复制操作符（见 2.10c）
-  24    indent_layer        INDENT   > / <                缩进操作符（见 2.10e）
-  25    visual_g_layer      VISUAL_G g（VISUAL 下）         可视 g 前缀（见 2.8a）
-  26    visual_line_g_layer VLINE_G  g（VLINE 下）          行选 g 前缀（见 2.8b）
-  27-31 （预留）              —        —                    LAYER_STATE_32BIT 的空余
+  层号   字段                  名称       触发          内容
+  ───────────────────────────────────────────────────────────────────────
+  0      （原厂）BASE          BASE       —             打字（媒体键等）
+  1      （原厂）FN            FN         —             Fn 组合（音量/亮度）
+  2-15   （原厂）              —          —             NuPhy 其余层
+  ───────────────────────────────────────────────────────────────────────
+  16     normal_layer          NORMAL     TO(16)        Vim 单键（见 2.1）
+  17     visual_layer          VISUAL     VIM_V         字符选（见 2.4）
+  18     visual_line_layer     VLINE      VIM_VLINE     行选（见 2.5）
+  19     mouse_layer           MOUSE      右 Alt 短按    鼠标（见三章）
+  20     g_layer               G          g 前缀         g（NORMAL，见 2.8）
+  21     delete_op_layer       D_OP       d             删除操作符（见 2.10a）
+  22     change_op_layer       C_OP       c             修改操作符（见 2.10b）
+  23     yank_op_layer         Y_OP       y             复制操作符（见 2.10c）
+  24     indent_layer          INDENT     > / <         缩进操作符（见 2.10e）
+  25     visual_g_layer        VISUAL_G   g 前缀         g（VISUAL，见 2.8a）
+  26     visual_line_g_layer   VLINE_G    g 前缀         g（VLINE，见 2.8b）
+  ───────────────────────────────────────────────────────────────────────
+  27-31  （预留）              —          —             LAYER_STATE_32BIT 空余
 ```
 
-**共 25 层**（原厂 0-15 + vim 16-24），32 层空间内，不改 QMK 核心。
+**共 27 层**（原厂 0-15 + vim 16-26），在 32 层空间内，不改 QMK 核心。
 
 **规则**：
 - 模式层（`normal` / `visual` / `visual_line` / `mouse` / `g` / `d_op` / `c_op` / `y_op` / `indent`）
@@ -350,7 +351,7 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
   MO(layer)         = 临时开层，松开自动恢复
   LM(layer, mod)    = 层 + 真实修饰键
 
-  修饰层：NORMAL_SHIFT / NORMAL_CTRL / VISUAL_SHIFT（字符选与行选共用）
+  修饰：运行时 get_mods()（Shift / Ctrl / Alt / GUI），不占层
     └── → QMK 自动叠加/恢复（不互斥）
 ```
 
@@ -467,7 +468,7 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
         └── h/j/k/l 例外：按住 Alt/GUI 时仍作方向键（Win+h = Win+←）
 ```
 
-> **需要 Shift 的键不在这里**：`Z > < J S V G $ ^` 全部在 2.2 的 NORMAL_SHIFT 层，
+> **需要 Shift 的键不在这里**：`Z > < J S V G $ ^` 全部在 2.2 的 Shift 运行时分支，
 > 本层对应物理位置（z / . / , / j / s / v / g / 4 / 6）按 2.2 的写法处理，不重复列。
 
 **触发**：`TO(normal_layer)`
@@ -582,7 +583,7 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
    │    └── 吞掉（非法键，留在 VISUAL，不产生 pending）
    │
    └── 5. 修饰符情况
-        ├── Shift ────→ 进入 VISUAL_SHIFT 层
+        ├── Shift ────→ 运行时判断（大写命令，见 2.6）
         └── 动作后回退：d/x/y/p → NORMAL；c/s → INSERT
 ```
 
@@ -617,11 +618,11 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
    │    └── 吞掉（非法键，留在 VISUAL_LINE）
    │
    └── 5. 修饰符情况
-        ├── Shift ────→ 进入 VISUAL_SHIFT 层（与字符选共用，按当前模式分支）
+        ├── Shift ────→ 运行时判断（大写命令，见 2.7）
         └── 动作后回退：d/x/y/p → NORMAL；c/s → INSERT
 ```
 
-**进入**：`V`（NORMAL_SHIFT 层）
+**进入**：`V`（Shift 运行时分支）
 
 **关键差异**（VISUAL vs VISUAL_LINE）：
 
@@ -641,12 +642,12 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
 - `V d` = 真正删整行
 - `V c` ≡ `V s`（删整行、留空行、进 INSERT）
 
-### 2.6 可视 SHIFT（VISUAL_SHIFT）【目的：可视模式的大写命令与 Shift 符号】
+### 2.6 可视 SHIFT（运行时判断）【目的：可视模式的大写命令与 Shift 符号】
 
 **按物理位置列**（同 2.2）。
 
 ```
-  VISUAL_SHIFT 层
+  VISUAL 模式 + Shift 按住（运行时判断）
    │
    ├── 1. 切层
    │    └── v ────────→ TO(visual_line_layer)（V = 切行选）
@@ -672,13 +673,13 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
         └── 回退：松开 Shift 回 VISUAL
 ```
 
-### 2.7 行选模式的 SHIFT（复用 VISUAL_SHIFT）
+### 2.7 行选模式的 SHIFT（运行时判断）
 
 **16 层方案里没有独立的 VISUAL_LINE_SHIFT 层**：行选和字符选**共用 `visual_shift_layer`**，
 按当前模式（VISUAL 还是 VISUAL_LINE）决定动作语义。
 
 ```
-  VISUAL_SHIFT 层（按住 Shift 时，两种可视模式共用）
+  VISUAL_LINE 模式 + Shift 按住（运行时判断）
    │
    ├── 1. 切层
    │    └── v ────────→ 在 VISUAL ↔ VISUAL_LINE 之间切换
@@ -814,9 +815,9 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
   vim 关闭时 ──→ 右 Shift 与普通修饰键无异
 ```
 
-**右 Shift + 数字**（右 Shift 不进 NORMAL_SHIFT，它走懒发送）：
+**右 Shift + 数字**（右 Shift 走懒发送，不进 Shift 大写分支）：
 
-> 规则：只有**左 Shift** 进 NORMAL_SHIFT 层；右 Shift 永远走 §2.9 的独立逻辑。
+> 规则：**左 Shift** 进 2.2 的大写分支；右 Shift 永远走 §2.9 的独立逻辑。
 
 
 ```
@@ -1552,7 +1553,7 @@ typedef struct {
 
 **约束**：
 - 所有字段值必须两两不同（编译期 `_Static_assert` 或运行期启动检查）
-- 所有 `LM()` 用的层（SHIFT / CTRL / CAPS_HOLD）**必须编号 ≤ 15**（QMK 的 LM 层号只有 4 位）
+- 修饰符**不用 LM()**：Shift/Ctrl/Alt/GUI 由 `get_mods()` 运行时判断，无层号限制
 - 层号总数不超过 16（QMK 默认 `layer_state_t` 是 16 位）
 
 ## 4.5b 执行表（键码 → 要发的按键序列）
@@ -1598,7 +1599,7 @@ typedef struct {
   VIM_C_UPPER 字符选：Shift+End ↓↑, Ctrl+X ↓↑ → 进 Insert
               行选（DOWN 态）：Home ↓↑, Shift+End ↓↑, Shift+→ ↓↑, Ctrl+X ↓↑, Shift+Enter ↓↑, ← ↓↑ → 进 Insert（留空行）
               带 count N 时：先 Home，Shift+Down×(N−1)，Shift+End、Ctrl+X（一次），再进 Insert
-  VIM_Y_UPPER 只用于 NORMAL_SHIFT 的 Y：Home,Home,Shift+Down×1,Ctrl+C ↓↑, Esc ↓↑, Up ↓↑（Y ≡ yy）
+  VIM_Y_UPPER 只用于 Shift+Y：Home,Home,Shift+Down×1,Ctrl+C ↓↑, Esc ↓↑, Up ↓↑（Y ≡ yy）
               带 count N 时：Shift+Down 展开为 N（一次 Ctrl+C）
               （可视模式的 y 用 VIM_VIS_Y，不共用本码）
   VIM_S_UPPER Home,Home,Shift+End,Shift+→,Ctrl+X ↓↑,Shift+Enter,← → 进 Insert（S ≡ cc）
@@ -1608,7 +1609,7 @@ typedef struct {
   VIM_A_UPPER End ↓↑ → 进 Insert
   VIM_O_UPPER Home ↓↑, Shift+Enter ↓↑, Up ↓↑ → 进 Insert
   VIM_W_UPPER / B_UPPER / E_UPPER  同小写（Ctrl+→ / Ctrl+← / Ctrl+→）
-  VIM_G_UPPER 只用于 NORMAL_SHIFT 的 G：Ctrl+End ↓↑
+  VIM_G_UPPER 只用于 Shift+G：Ctrl+End ↓↑
 
   前缀子层
   ──────────────────────────────────────────────────────────────
@@ -1688,7 +1689,7 @@ typedef struct {
   VIM_1 .. VIM_9              数字计数，glue 只记 count
   VIM_0                       0（行首 Home，不是计数）
 
-  大写与符号（NORMAL_SHIFT 层用）
+  大写与符号（Shift 运行时分支）
   ─────────────────────────────────────────────────────
   VIM_D_UPPER / C_UPPER / Y_UPPER    D / C / Y
   VIM_W_UPPER / B_UPPER / E_UPPER    W / B / E
