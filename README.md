@@ -938,9 +938,11 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
 ```
   进入 ──→ NORMAL 层按 d / c / y（TO 到对应层）
   层里 ──→ 目标键映射成专用键码（VIM_OP_DW 等）
-  执行 ──→ glue 查表：发键序列（含计数展开）
+  执行 ──→ glue 查表：发键序列（含计数展开），**然后 layer_move(NORMAL)**
   自叠 ──→ 层里再按 d / c / y（dd / cc / yy）
   回退 ──→ Esc 或非目标键：回 NORMAL 并重新识别
+  注意 ──→ 任何路径都必须有明确的层归还：执行完回 NORMAL；
+           c 类（cw/cc/C/s/S）执行完回 BASE（Insert），不是回 NORMAL
 ```
 
 **命令表**：
