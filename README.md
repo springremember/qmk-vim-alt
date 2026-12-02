@@ -1576,29 +1576,32 @@ void vim_emit_restore_mods(void);                /* 发完恢复 */
 
 ```c
 typedef struct {
-    uint8_t base_layer;                    /* 原厂打字层 */
-    uint8_t fn_layer;                      /* 原厂 Fn 层 */
-    uint8_t normal_layer;                  /* 16 普通 */
-    uint8_t normal_shift_layer;            /* 17 普通+Shift */
-    uint8_t normal_ctrl_layer;             /* 18 普通+Ctrl */
-    uint8_t g_normal;                      /* 19 普通 g 前缀 */
-    uint8_t delete_op_layer;               /* 20 d */
-    uint8_t change_op_layer;               /* 21 c */
-    uint8_t yank_op_layer;                 /* 22 y */
-    uint8_t indent_layer;                  /* 23 > < */
-    uint8_t visual_layer;                  /* 24 字符选 */
-    uint8_t visual_shift_layer;            /* 25 字符选+Shift */
-    uint8_t g_visual;                      /* 26 字符选 g 前缀 */
-    uint8_t visual_line_layer;             /* 27 行选 */
-    uint8_t visual_line_shift_layer;       /* 28 行选+Shift */
-    uint8_t g_vline;                       /* 29 行选 g 前缀 */
-    uint8_t mouse_layer;                   /* 30 鼠标 */
+    uint8_t base_layer;                    /* 0  原厂打字层 */
+    uint8_t fn_layer;                      /* 1  原厂 Fn 层 */
+    uint8_t normal_layer;                  /* 12 普通 */
+    uint8_t normal_shift_l_layer;          /* 13 普通 + 左 Shift */
+    uint8_t normal_shift_r_layer;          /* 14 普通 + 右 Shift */
+    uint8_t normal_ctrl_layer;             /* 15 普通 + Ctrl（左右都算） */
+    uint8_t g_normal;                      /* 16 普通 g 前缀 */
+    uint8_t delete_op_layer;               /* 17 d */
+    uint8_t change_op_layer;               /* 18 c */
+    uint8_t yank_op_layer;                 /* 19 y */
+    uint8_t indent_layer;                  /* 20 > < */
+    uint8_t visual_layer;                  /* 21 字符选 */
+    uint8_t visual_shift_l_layer;          /* 22 字符选 + 左 Shift */
+    uint8_t visual_shift_r_layer;          /* 23 字符选 + 右 Shift */
+    uint8_t g_visual;                      /* 24 字符选 g 前缀 */
+    uint8_t visual_line_layer;             /* 25 行选 */
+    uint8_t visual_line_shift_l_layer;     /* 26 行选 + 左 Shift */
+    uint8_t visual_line_shift_r_layer;     /* 27 行选 + 右 Shift */
+    uint8_t g_vline;                       /* 28 行选 g 前缀 */
+    uint8_t mouse_layer;                   /* 29 鼠标 */
 } vim_cfg_t;
 ```
 
 **约束**：
 - 所有字段值必须两两不同（编译期 `_Static_assert` 或运行期启动检查）
-- 修饰层用 `layer_on/off` 手动管理（`LM()` 层号只有 4 位，装不下 17/18/25/28）
+- 修饰层用 `layer_on/off` 手动管理（`LM()` 层号只有 4 位，装不下 13-15/22-23/26-27）
 - 层号范围 0-31（`LAYER_STATE_32BIT`，`layer_state_t` 为 32 位）
 - 鼠标 Shift 滚轮不走层：在 `mouse_layer` 内读 `get_mods()`（详见三.3）
 
