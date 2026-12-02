@@ -406,7 +406,8 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
 ```
   pending  −─→ glue 里记录的 count（VIM_1..VIM_9 而来，后按覆盖不累加）
   黄灯     −─→ Normal 且 count 已记录（RGB 见 §3.4.3）
-  清零     −─→ 命令执行完 / Esc / 切层 / vim 关闭
+  清零     −─→ 命令执行完 / Esc / 切模式（Normal↔Visual↔VLINE↔鼠标）/ vim 关闭
+              **例外：进操作符层（D_OP/C_OP/Y_OP/INDENT）不清**——3dd/3dw/3>> 靠这个
 ```
 
 **Fn 层特殊**：`TO()` 会清掉所有层，包括 Fn 层。所以规则是：
