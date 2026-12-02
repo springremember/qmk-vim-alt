@@ -824,7 +824,7 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
    │    └── g → VIM_VIS_GG ──→ Ctrl+Shift+Home（扩选到文档首）
    │
    ├── 3. 其他字母
-   │    └── 吞掉
+   │    └── 回原模式重识别（先 layer_move 回 VISUAL，再按该键的语义处理）
    │
    └── 4. 修饰符情况
         └── 回退：非 g 键立即回 VISUAL（无超时）
@@ -965,7 +965,7 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
    │    ├── < ──→ VIM_OP_LT（反缩进：发 Shift+Tab）
    │    ├── w/b/e/j/k ──→ VIM_OP_GT_W / GT_B / GT_E / GT_J / GT_K
    │    │                  （先选到目标范围，再每行发一次 Tab）
-   │    └── 其余目标键 → 吞掉
+   │    └── 其余目标键 → 回原模式重识别
    │
    └── 回退：Esc / 非目标键 → 回 NORMAL
 ```
