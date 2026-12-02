@@ -276,23 +276,23 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
 
 ```
   层号   字段                  名称       触发          内容
-  ───────────────────────────────────────────────────────────────────────
+  ─────────────────────────────────────────────────────────────────────────
   0      （原厂）BASE          BASE       —             打字（媒体键等）
   1      （原厂）FN            FN         —             Fn 组合（音量/亮度）
   2-15   （原厂）              —          —             NuPhy 其余层
-  ───────────────────────────────────────────────────────────────────────
-  16     normal_layer          NORMAL     TO(16)        普通模式：Vim 单键（见 2.1）
-  17     g_layer               G          g 前缀        普通模式：g（见 2.8）
-  18     delete_op_layer       D_OP       d             普通模式：d（见 2.10a）
-  19     change_op_layer       C_OP       c             普通模式：c（见 2.10b）
-  20     yank_op_layer         Y_OP       y             普通模式：y（见 2.10c）
-  21     indent_layer          INDENT     > / <         普通模式：缩进（见 2.10e）
-  22     visual_layer          VISUAL     VIM_V         字符选（见 2.4）
-  23     visual_g_layer        VISUAL_G   g 前缀        字符选：g（见 2.8a）
-  24     visual_line_layer     VLINE      VIM_VLINE     行选（见 2.5）
-  25     visual_line_g_layer   VLINE_G    g 前缀        行选：g（见 2.8b）
-  26     mouse_layer           MOUSE      右 Alt 短按    鼠标（见三章）
-  ───────────────────────────────────────────────────────────────────────
+  ─────────────────────────────────────────────────────────────────────────
+  16     normal_layer          NORMAL     TO(16)        普通模式：Vim 单键（2.1）
+  17     normal_g_layer        G          g 前缀        普通模式：g（2.8）
+  18     delete_op_layer       D_OP       d             普通模式：d（2.10a）
+  19     change_op_layer       C_OP       c             普通模式：c（2.10b）
+  20     yank_op_layer         Y_OP       y             普通模式：y（2.10c）
+  21     indent_layer          INDENT     > / <         普通模式：缩进（2.10e）
+  22     visual_layer          VISUAL     VIM_V         字符选（2.4）
+  23     visual_g_layer        VISUAL_G   g 前缀        字符选：g（2.8a）
+  24     visual_line_layer     VLINE      VIM_VLINE     行选（2.5）
+  25     visual_line_g_layer   VLINE_G    g 前缀        行选：g（2.8b）
+  26     mouse_layer           MOUSE      右 Alt 短按    鼠标（三章）
+  ─────────────────────────────────────────────────────────────────────────
   27-31  （预留）              —          —             LAYER_STATE_32BIT 空余
 ```
 
@@ -434,7 +434,7 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
    │
    ├── 1. 切层
    │    ├── v ────────→ VIM_V（glue 先发「Shift+→」预选 1 字符，再切到 VISUAL 层）
-   │    └── g ────────→ TO(g_layer)
+   │    └── g ────────→ TO(normal_g_layer)
    │
    ├── 2. 字母成单个键（层映射，QMK 原生）
    │    ├── h j k l ──→ ← ↓ ↑ →
@@ -729,9 +729,9 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
         └── 回退：非 g 键立即回 NORMAL（无超时）
 ```
 
-**进入**：NORMAL 层按 `g` → `TO(g_layer)`
+**进入**：NORMAL 层按 `g` → `TO(normal_g_layer)`
 
-**退出与回退**（`TO(g_layer)` 会清掉 NORMAL 层的位，必须显式切回）：
+**退出与回退**（`TO(normal_g_layer)` 会清掉 NORMAL 层的位，必须显式切回）：
 
 ```
   g → g ────→ 发 Ctrl+Home，然后 TO(normal_layer) 回 NORMAL
@@ -1544,7 +1544,7 @@ typedef struct {
     uint8_t base_layer, normal_layer, visual_layer, mouse_layer;
     uint8_t normal_shift_layer, visual_shift_layer, normal_ctrl_layer;
     uint8_t caps_hold_layer;
-    uint8_t g_layer;
+    uint8_t normal_g_layer;
     uint8_t delete_op_layer, change_op_layer, yank_op_layer;
     uint8_t z_layer, indent_layer;
     uint8_t visual_line_layer, fn_layer;
