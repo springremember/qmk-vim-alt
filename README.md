@@ -74,23 +74,24 @@ qmk-vim-fn
 │    ├── 2. 层定义（32 层，见 §2.0.0）
 │    │    │
 │    │    ├── 普通（NORMAL）
-│    │    │    ├── 切层 ────── v→VISUAL、g→NORMAL_G
-│    │    │    ├── 字母成键 ── h/j/k/l→箭头、0/^→Home、$→End、x→Del、X→Bspc
-│    │    │    ├── 层键码 ──── i/a/o/p/u/J/s/w/b/e→VIM_*
-│    │    │    │             （S/C/D/Y/G 是 Shift 组合，在 SHIFT 层）
-│    │    │    │             （d/c/y/Z/>/< → 各进对应操作符层；1-9→glue 记录计数）
+│    │    │    ├── 切层 ────── v→VISUAL、V→VLINE、g→g_normal
+│    │    │    ├── 移动键 ──── h/j/k/l→箭头、w/b/e→Ctrl+方向、0→Home（近似）
+│    │    │    ├── 层键码 ──── i/a/o/p/u/J/s/x/X→VIM_*
+│    │    │    │             （S/C/D/Y/G 是 Shift 组合，在 normal_shift 层）
+│    │    │    │             （d/c/y/>/< → 各进对应操作符层；1-9→glue 记录计数）
 │    │    │    ├── 其他按键 ── 字母/符号吞掉；F 区/媒体键透传
-│    │    │    └── 修饰符 ──── Shift→SHIFT 层、Ctrl→CTRL 层、Alt/GUI→运行时读 get_mods()，后续按键发 BASE 值
+│    │    │    └── 修饰符 ──── Shift→normal_shift 层、Ctrl→normal_ctrl 层、
+│    │    │                   Alt/GUI→运行时读 get_mods()，后续按键发 BASE 值
 │    │    │
 │    │    ├── 可视 G（VISUAL_G）【目的：可视模式下的 g 前缀用层实现】
 │    │    │    ├── g ────────→ gg（Ctrl+Shift+Home，扩选到文档首）
 │    │    │    └── 回退 ───── 非 g 键立即回 VISUAL（无超时）
 │    │    │
-│    │    ├── 可视行 G（VISUAL_LINE_G）【目的：可视行模式下的 g 前缀用层实现】
+│    │    ├── 可视行 G（g_vline 层）【目的：可视行模式下的 g 前缀用层实现】
 │    │    │    ├── g ────────→ gg（Ctrl+Shift+Home，扩选到文档首）
 │    │    │    └── 回退 ───── 非 g 键立即回 VISUAL_LINE（无超时）
 │    │    │
-│    │    ├── 普通的 G（NORMAL_G）【目的：g 前缀用层实现】
+│    │    ├── 普通的 G（normal_g 层）【目的：g 前缀用层实现】
 │    │    │    ├── g ────────→ VIM_GG（Ctrl+Home）
 │    │    │    └── 回退 ───── 非 g 键立即回 NORMAL（无超时）
 │    │    │
@@ -348,7 +349,7 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
        ├── 只设目标层
        └── → 天然互斥（不嵌套）
 
-  模式层：NORMAL / VISUAL / VISUAL_LINE / NORMAL_G / MOUSE
+  模式层：NORMAL / VISUAL / VLINE / MOUSE
     ├── 不嵌套
     ├── 无「回退老层」概念
     └── 切到新层 = 旧层完全退出
@@ -395,7 +396,7 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
 ```
   计数（按 3 后切模式）──────→ 清零
   操作符（进了 D_OP 再切模式）→ 层被切走，等于丢弃（w 不会变 dw）
-  前缀（进 NORMAL_G 再切模式）→ 层被切走，等于丢弃
+  前缀（进 normal_g 再切模式）→ 层被切走，等于丢弃
 ```
 
 例：`d` → 切模式 → 回 NORMAL 按 `w`，只执行 `w`，不残留 `dw`。
@@ -717,10 +718,10 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
 > 两种可视模式的动作差异由 glue 读「当前在 VISUAL 还是 VISUAL_LINE」决定，
 > 两个模式各用各的 Shift 层，互不影响。
 
-### 2.8 普通的 G（NORMAL_G）【目的：g 前缀用层实现】
+### 2.8 普通的 G（normal_g 层）【目的：g 前缀用层实现】
 
 ```
-  NORMAL_G 层
+  normal_g 层
    │
    ├── 1. 切层
    │    └── （无）
@@ -984,7 +985,7 @@ glue 收到后只记一个整数 count，**不进任何状态机**；下一条�
   0 ^ ──────→ Home
   $ ────────→ End
   G ────────→ Ctrl+End（文档末）
-  gg ───────→ Ctrl+Home（文档首，经 NORMAL_G 层）
+  gg ───────→ Ctrl+Home（文档首，经 normal_g 层）
 ```
 
 > `e`/`E` 与 `w` 在键注入下近似相同（宿主词跳只能到词首）。
@@ -1118,7 +1119,7 @@ glue 收到后只记一个整数 count，**不进任何状态机**；下一条�
 #### 3.3.8 前缀键
 
 ```
-  g + g ──→ gg（文档首，经 NORMAL_G 层）
+  g + g ──→ gg（文档首，经 normal_g 层）
 ```
 
 两者都只认唯一后续键；按到其它键则**回原模式并把该键当新命令重新识别**（非 vim 键则原样透传）。
@@ -1622,9 +1623,9 @@ typedef struct {
 
   前缀子层
   ──────────────────────────────────────────────────────────────
-  VIM_GG       Ctrl+Home ↓↑            （g→g，NORMAL_G）
+  VIM_GG       Ctrl+Home ↓↑            （g→g，normal_g）
   VIM_GG_VIS   Ctrl+Shift+Home ↓↑      （可视 g→g）
-  VIM_GG_VLINE Ctrl+Shift+Home ↓↑      （行选 g→g）
+  VIM_VLINE_GG Ctrl+Shift+Home ↓↑      （行选 g→g，g_vline）
 
   操作符（D 系列；C/Y 系列同结构，见下）
   ──────────────────────────────────────────────────────────────
@@ -1710,9 +1711,9 @@ typedef struct {
 
   前缀子层用
   ─────────────────────────────────────────────────────
-  VIM_GG                 g→g（Ctrl+Home，NORMAL_G）
+  VIM_GG                 g→g（Ctrl+Home，normal_g）
   VIM_GG_VIS             g→g（Ctrl+Shift+Home，VISUAL_G）
-  VIM_GG_VLINE           g→g（Ctrl+Shift+Home，VISUAL_LINE_G）
+  VIM_VLINE_GG           g→g（Ctrl+Shift+Home，g_vline）
 
   操作符层用（D / C / Y 三套同构）
   ─────────────────────────────────────────────────────
