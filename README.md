@@ -281,17 +281,17 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
   1      （原厂）FN            FN         —             Fn 组合（音量/亮度）
   2-15   （原厂）              —          —             NuPhy 其余层
   ───────────────────────────────────────────────────────────────────────
-  16     normal_layer          NORMAL     TO(16)        Vim 单键（见 2.1）
-  17     visual_layer          VISUAL     VIM_V         字符选（见 2.4）
-  18     visual_line_layer     VLINE      VIM_VLINE     行选（见 2.5）
-  19     mouse_layer           MOUSE      右 Alt 短按    鼠标（见三章）
-  20     g_layer               G          g 前缀         g（NORMAL，见 2.8）
-  21     delete_op_layer       D_OP       d             删除操作符（见 2.10a）
-  22     change_op_layer       C_OP       c             修改操作符（见 2.10b）
-  23     yank_op_layer         Y_OP       y             复制操作符（见 2.10c）
-  24     indent_layer          INDENT     > / <         缩进操作符（见 2.10e）
-  25     visual_g_layer        VISUAL_G   g 前缀         g（VISUAL，见 2.8a）
-  26     visual_line_g_layer   VLINE_G    g 前缀         g（VLINE，见 2.8b）
+  16     normal_layer          NORMAL     TO(16)        普通模式：Vim 单键（见 2.1）
+  17     g_layer               G          g 前缀        普通模式：g（见 2.8）
+  18     delete_op_layer       D_OP       d             普通模式：d（见 2.10a）
+  19     change_op_layer       C_OP       c             普通模式：c（见 2.10b）
+  20     yank_op_layer         Y_OP       y             普通模式：y（见 2.10c）
+  21     indent_layer          INDENT     > / <         普通模式：缩进（见 2.10e）
+  22     visual_layer          VISUAL     VIM_V         字符选（见 2.4）
+  23     visual_g_layer        VISUAL_G   g 前缀        字符选：g（见 2.8a）
+  24     visual_line_layer     VLINE      VIM_VLINE     行选（见 2.5）
+  25     visual_line_g_layer   VLINE_G    g 前缀        行选：g（见 2.8b）
+  26     mouse_layer           MOUSE      右 Alt 短按    鼠标（见三章）
   ───────────────────────────────────────────────────────────────────────
   27-31  （预留）              —          —             LAYER_STATE_32BIT 空余
 ```
