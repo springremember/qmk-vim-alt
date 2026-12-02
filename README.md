@@ -282,15 +282,15 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
   2-15   （原厂）              —          —             NuPhy 其余层
   ─────────────────────────────────────────────────────────────────────────
   16     normal_layer          NORMAL     TO(16)        普通模式：Vim 单键（2.1）
-  17     normal_g_layer        G          g 前缀        普通模式：g（2.8）
+  17     g_normal              G          g 前缀        普通模式：g（2.8）
   18     delete_op_layer       D_OP       d             普通模式：d（2.10a）
   19     change_op_layer       C_OP       c             普通模式：c（2.10b）
   20     yank_op_layer         Y_OP       y             普通模式：y（2.10c）
   21     indent_layer          INDENT     > / <         普通模式：缩进（2.10e）
   22     visual_layer          VISUAL     VIM_V         字符选（2.4）
-  23     visual_g_layer        VISUAL_G   g 前缀        字符选：g（2.8a）
+  23     g_visual              VISUAL_G   g 前缀        字符选：g（2.8a）
   24     visual_line_layer     VLINE      VIM_VLINE     行选（2.5）
-  25     visual_line_g_layer   VLINE_G    g 前缀        行选：g（2.8b）
+  25     g_vline               VLINE_G    g 前缀        行选：g（2.8b）
   26     mouse_layer           MOUSE      右 Alt 短按    鼠标（三章）
   ─────────────────────────────────────────────────────────────────────────
   27-31  （预留）              —          —             LAYER_STATE_32BIT 空余
@@ -434,7 +434,7 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
    │
    ├── 1. 切层
    │    ├── v ────────→ VIM_V（glue 先发「Shift+→」预选 1 字符，再切到 VISUAL 层）
-   │    └── g ────────→ TO(normal_g_layer)
+   │    └── g ────────→ TO(g_normal)
    │
    ├── 2. 字母成单个键（层映射，QMK 原生）
    │    ├── h j k l ──→ ← ↓ ↑ →
@@ -577,7 +577,7 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
    │    ├── c s ──────→ Ctrl+X + INSERT（修改）
    │    └── p ────────→ Ctrl+V + Esc（粘贴覆盖；Esc 取消宿主残留选区）
    │
-   │    > g ──→ TO(visual_g_layer)（可视 g 前缀，等 gg；见 2.8a）
+   │    > g ──→ TO(g_visual)（可视 g 前缀，等 gg；见 2.8a）
    │
    ├── 4. 其他字母
    │    └── 吞掉（非法键，留在 VISUAL，不产生 pending）
@@ -612,7 +612,7 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
    │    ├── c s ──────→ Ctrl+X + INSERT（改整行，留空行）
    │    └── p ────────→ Ctrl+V + Esc（粘贴覆盖；Esc 取消宿主残留选区）
    │
-   │    > g ──→ TO(visual_line_g_layer)（行选 g 前缀，等 gg；见 2.8b）
+   │    > g ──→ TO(g_vline)（行选 g 前缀，等 gg；见 2.8b）
    │
    ├── 4. 其他字母
    │    └── 吞掉（非法键，留在 VISUAL_LINE）
@@ -729,9 +729,9 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
         └── 回退：非 g 键立即回 NORMAL（无超时）
 ```
 
-**进入**：NORMAL 层按 `g` → `TO(normal_g_layer)`
+**进入**：NORMAL 层按 `g` → `TO(g_normal)`
 
-**退出与回退**（`TO(normal_g_layer)` 会清掉 NORMAL 层的位，必须显式切回）：
+**退出与回退**（`TO(g_normal)` 会清掉 NORMAL 层的位，必须显式切回）：
 
 ```
   g → g ────→ 发 Ctrl+Home，然后 TO(normal_layer) 回 NORMAL
@@ -763,7 +763,7 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
         └── 回退：非 g 键立即回 VISUAL（无超时）
 ```
 
-**进入**：VISUAL 层按 `g` → `TO(visual_g_layer)`
+**进入**：VISUAL 层按 `g` → `TO(g_visual)`
 
 **退出**：
 
@@ -791,7 +791,7 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
         └── 回退：非 g 键立即回 VISUAL_LINE（无超时）
 ```
 
-**进入**：VISUAL_LINE 层按 `g` → `TO(visual_line_g_layer)`
+**进入**：VISUAL_LINE 层按 `g` → `TO(g_vline)`
 
 **退出**：
 
@@ -1544,7 +1544,7 @@ typedef struct {
     uint8_t base_layer, normal_layer, visual_layer, mouse_layer;
     uint8_t normal_shift_layer, visual_shift_layer, normal_ctrl_layer;
     uint8_t caps_hold_layer;
-    uint8_t normal_g_layer;
+    uint8_t g_normal;
     uint8_t delete_op_layer, change_op_layer, yank_op_layer;
     uint8_t z_layer, indent_layer;
     uint8_t visual_line_layer, fn_layer;
