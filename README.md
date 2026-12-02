@@ -318,15 +318,25 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
   与 vim 层（16-31）**零冲突**
 - 前缀/操作符层由单键进入，非目标键**立即回原模式并重新识别**（见 §2.0.1）
 
-**Fn 键在 vim 层里必须穿透**（否则 Fn 组合全失效）：
+**Fn 激活时按物理位置重解析 fn 层**（否则 Fn 组合全失效）：
 
 ```
   Fn 层 = 1，vim 层 = 16-31
-  QMK 按层号从高到低解析，vim 层的 KC_NO 会挡住 Fn 层
+  QMK 按层号从高到低解析，vim 层永远压住 Fn 层
+  单靠「Fn 键写 KC_TRNS」不够——vim 层的 1-9 写的是 VIM_1..9（计数），
+  Fn+1 会被层 16 的数字位挡住，到不了 Fn 层
 
-  修法：vim 层里 Fn 键的位置写 KC_TRNS（不是 KC_NO）
-        KC_TRNS 穿透到下一激活层，最终落到 BASE 的 MO(fn_layer)
-        这样 Fn+1/Fn+←/Fn+Caps 在任何 vim 模式下都能用
+  修法（process_record_user 最前面）：
+    if (layer_state & (1 << fn_layer)) {
+        uint16_t kc = keymap_key_to_keycode(fn_layer, key);   // 按物理位置查 Fn 层
+        if (kc != KC_TRNS && kc != KC_NO) {
+            tap_code16(kc);      // 直接发 Fn 层的键（F 区、音量、BLE、VIM_TOGGLE…）
+            return false;
+        }
+    }
+
+  这样 Fn+1/Fn+←/Fn+Caps 在任何 vim 模式下都能用，
+  也不需要把 vim 层的数字位改成 KC_TRNS
 ```
 
 **修饰层的进入方式**（修饰层 17/18/19/26/29 不能用 `LM()`，改手动 layer_on/off）：
