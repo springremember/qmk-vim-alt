@@ -267,7 +267,7 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
   例：按 h
     Insert（BASE 层）   ──→ 打出字母 h
     Normal（普通模式层）──→ 发左箭头（Vim 的「左移」）
-    按住 Shift          ──→ 进 normal_shift_layer（大写命令，见 2.2）
+    按住 Shift          ──→ 进 normal_shift_l/r_layer（按左右选层，见 2.2）
 ```
 
 ### 2.0.0 唯一权威层表
@@ -489,7 +489,7 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
    │    └── 非 vim 键（F 区 / 媒体键 / 功能键）──→ 透传
    │
    └── 5. 修饰符情况
-        ├── Shift ────→ 进 normal_shift_layer（左/右 Shift 都算）
+        ├── Shift ────→ 左 Shift 进 normal_shift_l_layer，右 Shift 进 normal_shift_r_layer
         ├── Ctrl ─────→ 进 normal_ctrl_layer
         ├── Alt ──────→ 运行时查影子：按住 Alt 时该键直接发 BASE 值
         ├── GUI ──────→ 运行时查影子：按住 GUI 时该键直接发 BASE 值
@@ -558,7 +558,7 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
 
 > **H/K/L 不提供**（H 需读视口、K/L 无对应命令）；`J`、`S` 提供，映射见上。
 
-**触发**：修饰键按下时 `layer_on(normal_shift_layer)`，松开 `layer_off`。
+**触发**：左 Shift 按下 `layer_on(normal_shift_l_layer)`，右 Shift 按下 `layer_on(normal_shift_r_layer)`；松开对应 `layer_off`。
 左 Shift 与右 Shift 都算，行为完全一致（见 §2.9）。
 
 **Esc 位例外**：本层的 Esc 位置写 `KC_TRNS`（不吞），按 Esc 后走 §1.1 的 Normal 空闲判定
@@ -713,7 +713,7 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
 
 ### 2.7 行选模式的 SHIFT（VLINE_SHIFT）
 
-**行选和字符选各有独立的 Shift 层**：`visual_shift_layer` 与 `visual_line_shift_layer`，
+**行选和字符选各有独立的 Shift 层（左右也分开）**：`visual_shift_l/r_layer` 与 `visual_line_shift_l/r_layer`，
 按当前模式（VISUAL 还是 VISUAL_LINE）决定动作语义。
 
 ```
