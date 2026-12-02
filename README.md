@@ -80,7 +80,7 @@ qmk-vim-fn
 │    │    │    │             （S/C/D/Y/G 是 Shift 组合，在 SHIFT 层）
 │    │    │    │             （d/c/y/Z/>/< → 各进对应操作符层；1-9→glue 记录计数）
 │    │    │    ├── 其他按键 ── 字母/符号吞掉；F 区/媒体键透传
-│    │    │    └── 修饰符 ──── Shift→SHIFT、Ctrl→CTRL、Alt/GUI→按住期间后续按键全部透传（层里显式给 BASE 值）
+│    │    │    └── 修饰符 ──── Shift→SHIFT 层、Ctrl→CTRL 层、Alt/GUI→运行时读 get_mods()，后续按键发 BASE 值
 │    │    │
 │    │    ├── 可视 G（VISUAL_G）【目的：可视模式下的 g 前缀用层实现】
 │    │    │    ├── g ────────→ gg（Ctrl+Shift+Home，扩选到文档首）
@@ -1104,7 +1104,7 @@ glue 收到后只记一个整数 count，**不进任何状态机**；下一条�
               ├── i/a/I/A ── 只重复文本，不重发入口（宿主无模态，重发 a/A 会多移一列）
               └── o/O ───── 每次重复都重发入口（Vim 的计数开行 = 每行一次）
   范围   ──→ s/S/c/cc/C 的计数是范围（删几个字符/几行），文本只插一次
-  丢弃   ──→ G gg ZZ v V
+  丢弃   ──→ G gg v V
 ```
 
 #### 3.3.8 前缀键
@@ -1467,7 +1467,7 @@ glue 收到后只记一个整数 count，**不进任何状态机**；下一条�
 ```
   Shift+Esc（Insert 下出 ~ / `）——右 Shift 可能已被吞
   Caps 组合（Caps 按住 = 左 Ctrl）
-  Alt/GUI 透传层是否进入
+  Alt/GUI 按住时是否透传 BASE 值（运行时判断）
 ```
 
 ## 4.4 无队列、不设上限
@@ -1653,7 +1653,6 @@ typedef struct {
 
   保存与开关
   ──────────────────────────────────────────────────────────────
-  VIM_OP_ZZ   Ctrl+S ↓↑
   VIM_TOGGLE  切 vim 开关（见 §1.2）
 
   计数
@@ -1696,7 +1695,6 @@ typedef struct {
   VIM_GG                 g→g（Ctrl+Home，NORMAL_G）
   VIM_GG_VIS             g→g（Ctrl+Shift+Home，VISUAL_G）
   VIM_GG_VLINE           g→g（Ctrl+Shift+Home，VISUAL_LINE_G）
-  VIM_OP_ZZ              Z→Z（保存）
 
   操作符层用（D / C / Y 三套同构）
   ─────────────────────────────────────────────────────
