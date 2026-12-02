@@ -265,7 +265,7 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
   例：按 h
     Insert（BASE 层）   ──→ 打出字母 h
     Normal（普通模式层）──→ 发左箭头（Vim 的「左移」）
-    按住 Shift          ──→ 运行时判断（大写命令，见 2.2）
+    按住 Shift          ──→ 进 normal_shift_layer（大写命令，见 2.2）
 ```
 
 ### 2.0.0 唯一权威层表
@@ -281,22 +281,25 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
   1      （原厂）FN                FN            —             Fn 组合（音量/亮度）
   2-15   （原厂）                  —             —             NuPhy 其余层
   ─────────────────────────────────────────────────────────────────────────────────
-  16     normal_layer              NORMAL        TO(16)        普通模式：Vim 单键（2.1）
-  17     g_normal                  G             g 前缀        普通模式：g（2.8）
-  18     delete_op_layer           D_OP          d             普通模式：d（2.10a）
-  19     change_op_layer           C_OP          c             普通模式：c（2.10b）
-  20     yank_op_layer             Y_OP          y             普通模式：y（2.10c）
-  21     indent_layer              INDENT        > / <         普通模式：缩进（2.10e）
-  22     visual_layer              VISUAL        VIM_V         字符选（2.4）
-  23     g_visual                  VISUAL_G      g 前缀        字符选：g（2.8a）
-  24     visual_line_layer         VLINE         VIM_VLINE     行选（2.5）
-  25     g_vline                   VLINE_G       g 前缀        行选：g（2.8b）
-  26     mouse_layer               MOUSE         右 Alt 短按    鼠标（三章）
-  27     normal_shift_layer        NORMAL_SHIFT  左 Shift 按住  大写命令（2.2）
-  28     normal_ctrl_layer         NORMAL_CTRL   左 Ctrl 按住   Ctrl+F/B（2.3）
-  29     visual_shift_layer        VISUAL_SHIFT  左 Shift 按住  可视大写（2.6）
-  30     visual_line_shift_layer   VLINE_SHIFT   左 Shift 按住  行选大写（2.7）
-  31     mouse_shift_layer         MOUSE_SHIFT   左 Shift 按住  鼠标滚轮（三章）
+  16     normal_layer              NORMAL        TO(16)        普通：Vim 单键（2.1）
+  17     normal_shift_layer        NORMAL_SHIFT  左 Shift 按住  普通：大写命令（2.2）
+  18     normal_ctrl_layer         NORMAL_CTRL   左 Ctrl 按住   普通：Ctrl+F/B（2.3）
+  19     g_normal                  G             g 前缀        普通：g（2.8）
+  20     delete_op_layer           D_OP          d             普通：d（2.10a）
+  21     change_op_layer           C_OP          c             普通：c（2.10b）
+  22     yank_op_layer             Y_OP          y             普通：y（2.10c）
+  23     indent_layer              INDENT        > / <         普通：缩进（2.10e）
+  ─────────────────────────────────────────────────────────────────────────────────
+  24     visual_layer              VISUAL        VIM_V         字符选（2.4）
+  25     visual_shift_layer        VISUAL_SHIFT  左 Shift 按住  字符选：大写（2.6）
+  26     g_visual                  VISUAL_G      g 前缀        字符选：g（2.8a）
+  ─────────────────────────────────────────────────────────────────────────────────
+  27     visual_line_layer         VLINE         VIM_VLINE     行选（2.5）
+  28     visual_line_shift_layer   VLINE_SHIFT   左 Shift 按住  行选：大写（2.7）
+  29     g_vline                   VLINE_G       g 前缀        行选：g（2.8b）
+  ─────────────────────────────────────────────────────────────────────────────────
+  30     mouse_layer               MOUSE         右 Alt 短按    鼠标（三章）
+  31     mouse_shift_layer         MOUSE_SHIFT   左 Shift 按住  鼠标：滚轮（三章）
   ─────────────────────────────────────────────────────────────────────────────────
   （无预留：16-31 全部占满）
 ```
@@ -481,12 +484,12 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
 
 **触发**：`TO(normal_layer)`
 
-### 2.2 普通的 SHIFT（运行时判断）【目的：大写与需 Shift 的符号】
+### 2.2 普通的 SHIFT（NORMAL_SHIFT）【目的：大写与需 Shift 的符号】
 
 **本层按「物理位置」列，不按字符列**（`Shift+4` 就是位置 4）。
 
 ```
-  NORMAL 模式 + 按住 Shift（运行时读 get_mods()）
+  NORMAL_SHIFT 层（Shift 已按住）
    │
    ├── 1. 切层
    │    ├── v ────────→ VIM_VLINE（先发 Home、Shift+End 选中整行，再切到 VISUAL_LINE 层）
@@ -527,7 +530,7 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
 
 > **H/K/L 不提供**（H 需读视口、K/L 无对应命令）；`J`、`S` 提供，映射见上。
 
-**触发**：`get_mods() & MOD_MASK_SFT` —— 运行时判断，**不占层、不用 LM**。
+**触发**：修饰键按下时 `layer_on(normal_shift_layer)`，松开 `layer_off`。
 左 Shift 与右 Shift 都算；右 Shift 的懒发送见 §2.9。
 
 **Esc 位例外**：本层的 Esc 位置写 `KC_TRNS`（不吞），按 Esc 后走 §1.1 的 Normal 空闲判定
@@ -535,10 +538,10 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
 
 **重要**：本层所有键码都必须在 glue 发键前清掉物理 Shift，否则 `D` 会变成 `Ctrl+Shift+X`。
 
-### 2.3 普通的 CTRL（运行时判断）【目的：VIM 的 Ctrl 单字母指令】
+### 2.3 普通的 CTRL（NORMAL_CTRL）【目的：VIM 的 Ctrl 单字母指令】
 
 ```
-  NORMAL 模式 + 按住 Ctrl（运行时读 get_mods()）
+  NORMAL_CTRL 层（Ctrl 已按住）
    │
    ├── 1. 切层
    │    └── （无）
@@ -590,7 +593,7 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
    │    └── 吞掉（非法键，留在 VISUAL，不产生 pending）
    │
    └── 5. 修饰符情况
-        ├── Shift ────→ 运行时判断（大写命令，见 2.6）
+        ├── Shift ────→ 进 VISUAL_SHIFT 层（2.6）
         └── 动作后回退：d/x/y/p → NORMAL；c/s → INSERT
 ```
 
@@ -625,7 +628,7 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
    │    └── 吞掉（非法键，留在 VISUAL_LINE）
    │
    └── 5. 修饰符情况
-        ├── Shift ────→ 运行时判断（大写命令，见 2.7）
+        ├── Shift ────→ 进 VLINE_SHIFT 层（2.7）
         └── 动作后回退：d/x/y/p → NORMAL；c/s → INSERT
 ```
 
@@ -649,12 +652,12 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
 - `V d` = 真正删整行
 - `V c` ≡ `V s`（删整行、留空行、进 INSERT）
 
-### 2.6 可视 SHIFT（运行时判断）【目的：可视模式的大写命令与 Shift 符号】
+### 2.6 可视 SHIFT（VISUAL_SHIFT）【目的：可视模式的大写命令与 Shift 符号】
 
 **按物理位置列**（同 2.2）。
 
 ```
-  VISUAL 模式 + Shift 按住（运行时判断）
+  VISUAL_SHIFT 层（Shift 已按住）
    │
    ├── 1. 切层
    │    └── v ────────→ TO(visual_line_layer)（V = 切行选）
@@ -680,13 +683,13 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
         └── 回退：松开 Shift 回 VISUAL
 ```
 
-### 2.7 行选模式的 SHIFT（运行时判断）
+### 2.7 行选模式的 SHIFT（VLINE_SHIFT）
 
 **16 层方案里没有独立的 VISUAL_LINE_SHIFT 层**：行选和字符选**共用 `visual_shift_layer`**，
 按当前模式（VISUAL 还是 VISUAL_LINE）决定动作语义。
 
 ```
-  VISUAL_LINE 模式 + Shift 按住（运行时判断）
+  VLINE_SHIFT 层（Shift 已按住）
    │
    ├── 1. 切层
    │    └── v ────────→ 在 VISUAL ↔ VISUAL_LINE 之间切换
