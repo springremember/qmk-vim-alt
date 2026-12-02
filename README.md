@@ -602,12 +602,12 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
    │    └── Esc ──────→ 回 NORMAL
    │
    ├── 2. 字母成单个键
-   │    ├── h j k l ──→ S(←) S(↓) S(↑) S(→)（扩选区）
-   │    ├── w e ──────→ Ctrl+Shift+→
-   │    ├── b ────────→ Ctrl+Shift+←
-   │    ├── 0 ^ ──────→ Shift+Home
-   │    ├── $ ────────→ Shift+End（字符级不含换行；行级 V* 才补 Shift+→）
-   │    └── G ────────→ Ctrl+Shift+End
+   │    ├── h j k l ──→ VIM_VIS_H/J/K/L（glue 发 Shift+方向，按 count 重复）
+   │    ├── w e ──────→ VIM_VIS_W/E（glue 发 Ctrl+Shift+→）
+   │    ├── b ────────→ VIM_VIS_B（glue 发 Ctrl+Shift+←）
+   │    ├── 0 ────────→ VIM_VIS_0（glue 发 Shift+Home）；^ → VIM_VIS_CARET
+   │    ├── $ ────────→ VIM_VIS_DOL（glue 发 Shift+End）
+   │    └── G ────────→ VIM_VIS_G（glue 发 Ctrl+Shift+End）
    │
    ├── 3. 字母成单个层键码
    │    ├── d x ──────→ Ctrl+X（删除选区）
