@@ -277,54 +277,56 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
 **层号不写死**：每一层由 `vim_cfg` 的字段指定，换键盘只改配置。
 
 ```
-  层号   字段                      名称          触发          内容
-  ─────────────────────────────────────────────────────────────────────────────────
-  0      （原厂）BASE              BASE          —             打字（媒体键等）
-  1      （原厂）FN                FN            —             Fn 组合（音量/亮度）
-  2-15   （原厂）                  —             —             NuPhy 其余层
-  ─────────────────────────────────────────────────────────────────────────────────
-  16     normal_layer              NORMAL        TO(16)        普通：Vim 单键（2.1）
-  17     normal_shift_layer        NORMAL_SHIFT  Shift 按住    普通：大写命令（2.2）
-  18     normal_ctrl_layer         NORMAL_CTRL   Ctrl 按住     普通：Ctrl+F/B（2.3）
-  19     g_normal                  G             g 前缀        普通：g（2.8）
-  20     delete_op_layer           D_OP          d             普通：d（2.10a）
-  21     change_op_layer           C_OP          c             普通：c（2.10b）
-  22     yank_op_layer             Y_OP          y             普通：y（2.10c）
-  23     indent_layer              INDENT        > / <         普通：缩进（2.10e）
-  ─────────────────────────────────────────────────────────────────────────────────
-  24     visual_layer              VISUAL        VIM_V         字符选（2.4）
-  25     visual_shift_layer        VISUAL_SHIFT  Shift 按住    字符选：大写（2.6）
-  26     g_visual                  VISUAL_G      g 前缀        字符选：g（2.8a）
-  ─────────────────────────────────────────────────────────────────────────────────
-  27     visual_line_layer         VLINE         VIM_VLINE     行选（2.5）
-  28     visual_line_shift_layer   VLINE_SHIFT   Shift 按住    行选：大写（2.7）
-  29     g_vline                   VLINE_G       g 前缀        行选：g（2.8b）
-  ─────────────────────────────────────────────────────────────────────────────────
-  30     mouse_layer               MOUSE         右 Alt 短按    鼠标（三章）
-  ─────────────────────────────────────────────────────────────────────────────────
-  （31 空着：鼠标 Shift 滚轮按三.3 走运行时判断，不占层）
+  层号   字段                      名称            触发          内容
+  ──────────────────────────────────────────────────────────────────────────────────────
+  0-11   （原厂）                  原厂 12 层      键盘默认      NuPhy 原布局
+                                                              BASE=0、FN=1、其余 2-11
+  ──────────────────────────────────────────────────────────────────────────────────────
+  12     normal_layer              NORMAL          TO(12)        普通：Vim 单键（2.1）
+  13     normal_shift_l_layer      NORMAL_SHIFT_L  左 Shift 按住  普通：大写命令（2.2）
+  14     normal_shift_r_layer      NORMAL_SHIFT_R  右 Shift 按住  普通：大写命令（2.2）
+  15     normal_ctrl_layer         NORMAL_CTRL     左右 Ctrl 按住 普通：Ctrl+F/B（2.3）
+  16     g_normal                  G               g 前缀        普通：g（2.8）
+  17     delete_op_layer           D_OP            d             普通：d（2.10a）
+  18     change_op_layer           C_OP            c             普通：c（2.10b）
+  19     yank_op_layer             Y_OP            y             普通：y（2.10c）
+  20     indent_layer              INDENT          > / <         普通：缩进（2.10d）
+  ──────────────────────────────────────────────────────────────────────────────────────
+  21     visual_layer              VISUAL          VIM_V         字符选（2.4）
+  22     visual_shift_l_layer      VISUAL_SHIFT_L  左 Shift 按住  字符选：大写（2.6）
+  23     visual_shift_r_layer      VISUAL_SHIFT_R  右 Shift 按住  字符选：大写（2.6）
+  24     g_visual                  VISUAL_G        g 前缀        字符选：g（2.8a）
+  ──────────────────────────────────────────────────────────────────────────────────────
+  25     visual_line_layer         VLINE           VIM_VLINE     行选（2.5）
+  26     visual_line_shift_l_layer VLINE_SHIFT_L   左 Shift 按住  行选：大写（2.7）
+  27     visual_line_shift_r_layer VLINE_SHIFT_R   右 Shift 按住  行选：大写（2.7）
+  28     g_vline                   VLINE_G         g 前缀        行选：g（2.8b）
+  ──────────────────────────────────────────────────────────────────────────────────────
+  29     mouse_layer               MOUSE           右 Alt 短按    鼠标（三章）
+  ──────────────────────────────────────────────────────────────────────────────────────
+  30-31  （预留）                  —               —             —
 ```
 
-**共 31 层**（原厂 0-15 + vim 16-30），31 空着，QMK 开 `LAYER_STATE_32BIT`，不改核心。
+**共 30 层**（原厂 0-11 + vim 12-29），30-31 预留，QMK 开 `LAYER_STATE_32BIT`，不改核心。
 
 **规则**：
 - 模式层（`normal` / `visual` / `visual_line` / `mouse` / `g` / `d_op` / `c_op` / `y_op` / `indent`）
   用 `TO()`，**严格互斥**；`g`/操作符/缩进层由单键进入，非目标键回原模式重识别
 - **修饰层用 `layer_on/off` 手动管理**：`LM()` 的层号只有 4 位（0-15），
-  修饰层（17/18/25/28）用不了 `LM()`，改在 `process_record_user` 里检测修饰键按下/松开
+  修饰层（13/14/15/22/23/26/27）用不了 `LM()`，改在 `process_record_user` 里检测修饰键按下/松开
 - **CAPS_HOLD 不占层**：Caps 按住用状态变量（`caps_down`），Ctrl 语义由变量控制
 - 原厂层的层键（`TO(7)` / `LT(11)` / `MO(4)`）全部指向原厂自己的层（0-15），
   与 vim 层（16-24）**零冲突**
 - 前缀/操作符层由单键进入，非目标键**立即回原模式并重新识别**（见 §2.0.1）
 
-**修饰层的进入方式**（修饰层 17/18/25/28 不能用 `LM()`，改手动 layer_on/off）：
+**修饰层的进入方式**（修饰层 13/14/15/22/23/26/27 不能用 `LM()`，改手动 layer_on/off）：
 
 ```
   修饰键按下时                动作                              行为
   ────────────────────────────────────────────────────────────────────────────
-  Shift 按住（当前 NORMAL）   layer_on(normal_shift_layer)      大写命令（2.2）
-  Shift 按住（当前 VISUAL）   layer_on(visual_shift_layer)      可视大写（2.6）
-  Shift 按住（当前 VLINE）    layer_on(visual_line_shift_layer) 行选大写（2.7）
+  Shift 按住（当前 NORMAL）   layer_on(normal_shift_l/r_layer)  大写命令（2.2）
+  Shift 按住（当前 VISUAL）   layer_on(visual_shift_l/r_layer)  可视大写（2.6）
+  Shift 按住（当前 VLINE）    layer_on(visual_line_shift_l/r_layer) 行选大写（2.7）
   Ctrl 按住（当前 NORMAL）    layer_on(normal_ctrl_layer)       Ctrl+F/B（2.3）
   上面任一松开                layer_off(对应层)                 回原模式
   Caps 按住                  caps_down 变量                     Ctrl 语义
@@ -377,7 +379,7 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
   layer_on(修饰层)   = 修饰键按下时开启
   layer_off(修饰层)  = 修饰键松开时关闭
 
-  LM() 用不了：它的层号只有 4 位（0-15），而修饰层在 17/18/25/28
+  LM() 用不了：它的层号只有 4 位（0-15），而修饰层在 13/14/15/22/23/26/27
   MO() 也用不了：修饰键（Shift/Ctrl）本身不是层键
   所以由 process_record_user 检测修饰键的按下/松开，手动 layer_on/off
 ```
