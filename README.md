@@ -310,13 +310,13 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
 - 模式层（`normal` / `visual` / `visual_line` / `mouse` / `g` / `d_op` / `c_op` / `y_op` / `indent`）
   用 `TO()`，**严格互斥**；`g`/操作符/缩进层由单键进入，非目标键回原模式重识别
 - **修饰层用 `layer_on/off` 手动管理**：`LM()` 的层号只有 4 位（0-15），
-  27-31 的修饰层用不了 `LM()`，改在 `process_record_user` 里检测修饰键按下/松开
+  修饰层（17/18/25/28）用不了 `LM()`，改在 `process_record_user` 里检测修饰键按下/松开
 - **CAPS_HOLD 不占层**：Caps 按住用状态变量（`caps_down`），Ctrl 语义由变量控制
 - 原厂层的层键（`TO(7)` / `LT(11)` / `MO(4)`）全部指向原厂自己的层（0-15），
   与 vim 层（16-24）**零冲突**
 - 前缀/操作符层由单键进入，非目标键**立即回原模式并重新识别**（见 §2.0.1）
 
-**修饰层的进入方式**（27-31 不能用 `LM()`，改手动 layer_on/off）：
+**修饰层的进入方式**（修饰层 17/18/25/28 不能用 `LM()`，改手动 layer_on/off）：
 
 ```
   修饰键按下时                动作                              行为
@@ -361,7 +361,7 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
   layer_on(修饰层)   = 修饰键按下时开启
   layer_off(修饰层)  = 修饰键松开时关闭
 
-  LM() 用不了：它的层号只有 4 位（0-15），而修饰层在 27-31
+  LM() 用不了：它的层号只有 4 位（0-15），而修饰层在 17/18/25/28
   MO() 也用不了：修饰键（Shift/Ctrl）本身不是层键
   所以由 process_record_user 检测修饰键的按下/松开，手动 layer_on/off
 ```
@@ -471,8 +471,8 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
    │    └── 非 vim 键（F 区 / 媒体键 / 功能键）──→ 透传
    │
    └── 5. 修饰符情况
-        ├── Shift ────→ LM(normal_shift_layer, MOD_LSFT)
-        ├── Ctrl ─────→ LM(normal_ctrl_layer, MOD_LCTL)
+        ├── Shift ────→ 进 normal_shift_layer（左/右 Shift 都算）
+        ├── Ctrl ─────→ 进 normal_ctrl_layer
         ├── Alt ──────→ 运行时查影子：按住 Alt 时该键直接发 BASE 值
         ├── GUI ──────→ 运行时查影子：按住 GUI 时该键直接发 BASE 值
         │                  但 h/j/k/l 仍作方向键（Win+h = Win+←）
@@ -531,7 +531,7 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
 > **H/K/L 不提供**（H 需读视口、K/L 无对应命令）；`J`、`S` 提供，映射见上。
 
 **触发**：修饰键按下时 `layer_on(normal_shift_layer)`，松开 `layer_off`。
-左 Shift 与右 Shift 都算；右 Shift 的懒发送见 §2.9。
+左 Shift 与右 Shift 都算，行为完全一致（见 §2.9）。
 
 **Esc 位例外**：本层的 Esc 位置写 `KC_TRNS`（不吞），按 Esc 后走 §1.1 的 Normal 空闲判定
 （真 Esc + 进 Insert + 开 3s 宽限期）——「白名单外吞掉」不适用于 Esc。
@@ -562,7 +562,7 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
         └── 回退：松开 Ctrl 回 NORMAL
 ```
 
-**触发**：`LM(normal_ctrl_layer, MOD_LCTL)`（按住 Ctrl，层 + 真实 Ctrl）
+**触发**：修饰键按下时 `layer_on(normal_ctrl_layer)`，松开 `layer_off`（左右 Ctrl 都算）
 
 ### 2.4 可视模式（VISUAL）
 
@@ -811,36 +811,21 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
   Esc ─────→ 回 VISUAL_LINE 后再按 VISUAL_LINE 的 Esc 规则处理
 ```
 
-### 2.9 右 Shift 懒发送（仅 vim 开启）
+### 2.9 右 Shift
+
+**左右 Shift 行为一致**：vim 开启时都进对应模式的 SHIFT 层；vim 关闭时都是普通修饰键。
 
 ```
-  vim 开关（默认：开机时 vim 关闭，键盘是普通键盘）
-   ├── Fn+Caps 打开 → 从 Insert 开始，从此进入 Vim 行为
-   ├── Fn+Caps 再按 → 关闭，强制切回 BASE 层并清 count
-   └── 关闭期间：右 Shift、Caps 都是普通修饰键
-   ├── 右 Shift + 字母（仅 Insert）→ 临时补左 Shift（右Shift+a = A）
-   │   Normal / Visual / 行选下不补，字母走 vim 语义；vim 关闭时它就是普通修饰键
-   ├── 右 Shift + 数字（仅 Insert）──→ 见下
-   └── 松开右 Shift ──────────→ 撤下左 Shift
-  vim 关闭时 ──→ 右 Shift 与普通修饰键无异
-```
+  vim 开启
+    左 Shift 按住 ──→ 进 SHIFT 层（按当前模式选 normal/visual/visual_line 的 SHIFT 层）
+    右 Shift 按住 ──→ 同上，行为完全一致
+    松开           ──→ layer_off，回原模式
 
-**右 Shift + 数字**（右 Shift 走懒发送，不进 Shift 大写分支）：
+  vim 关闭
+    左右 Shift ───→ 普通修饰键（原厂行为，不做任何拦截）
 
-> 规则：**左 Shift** 进 2.2 的大写分支；右 Shift 永远走 §2.9 的独立逻辑。
-
-
-```
-  Insert 模式（右 Shift 当 F 区用）
-    右Shift+1..9 ──→ F1..F9
-    右Shift+0    ──→ F10
-    右Shift+-    ──→ F11
-    右Shift+=    ──→ F12
-    右 Shift 本身仍不发出
-
-  Normal / Visual / Visual-Line（数字是计数前缀）
-    右Shift+1..9 ──→ 零帧：数字被裁为计数，右 Shift 不补左 Shift，
-                      也不留悬空修饰
+  不再有「懒发送」：
+    旧方案的「右 Shift 临时补左 Shift」已删除，统一走 SHIFT 层
 ```
 
 ### 2.10a 删除操作符（D_OP）【目的：d 之后的单键目标用层实现】
@@ -1539,20 +1524,31 @@ void vim_emit_restore_mods(void);                /* 发完恢复 */
 
 ```c
 typedef struct {
-    uint8_t base_layer, normal_layer, visual_layer, mouse_layer;
-    uint8_t normal_shift_layer, visual_shift_layer, normal_ctrl_layer;
-    uint8_t caps_hold_layer;
-    uint8_t g_normal;
-    uint8_t delete_op_layer, change_op_layer, yank_op_layer;
-    uint8_t indent_layer;
-    uint8_t visual_line_layer, fn_layer;
+    uint8_t base_layer;                    /* 原厂打字层 */
+    uint8_t fn_layer;                      /* 原厂 Fn 层 */
+    uint8_t normal_layer;                  /* 16 普通 */
+    uint8_t normal_shift_layer;            /* 17 普通+Shift */
+    uint8_t normal_ctrl_layer;             /* 18 普通+Ctrl */
+    uint8_t g_normal;                      /* 19 普通 g 前缀 */
+    uint8_t delete_op_layer;               /* 20 d */
+    uint8_t change_op_layer;               /* 21 c */
+    uint8_t yank_op_layer;                 /* 22 y */
+    uint8_t indent_layer;                  /* 23 > < */
+    uint8_t visual_layer;                  /* 24 字符选 */
+    uint8_t visual_shift_layer;            /* 25 字符选+Shift */
+    uint8_t g_visual;                      /* 26 字符选 g 前缀 */
+    uint8_t visual_line_layer;             /* 27 行选 */
+    uint8_t visual_line_shift_layer;       /* 28 行选+Shift */
+    uint8_t g_vline;                       /* 29 行选 g 前缀 */
+    uint8_t mouse_layer;                   /* 30 鼠标 */
 } vim_cfg_t;
 ```
 
 **约束**：
 - 所有字段值必须两两不同（编译期 `_Static_assert` 或运行期启动检查）
-- 修饰符层用 `layer_on/off` 手动管理（`LM()` 层号只有 4 位，而修饰层在 27-31）
-- 层号总数不超过 16（QMK 默认 `layer_state_t` 是 16 位）
+- 修饰层用 `layer_on/off` 手动管理（`LM()` 层号只有 4 位，装不下 17/18/25/28）
+- 层号范围 0-31（`LAYER_STATE_32BIT`，`layer_state_t` 为 32 位）
+- 鼠标 Shift 滚轮不走层：在 `mouse_layer` 内读 `get_mods()`（详见三.3）
 
 ## 4.5b 执行表（键码 → 要发的按键序列）
 
