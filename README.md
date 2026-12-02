@@ -313,16 +313,18 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
   与 vim 层（16-24）**零冲突**
 - 前缀/操作符层由单键进入，非目标键**立即回原模式并重新识别**（见 §2.0.1）
 
-**修饰符的运行时分派**（替代原 4 个修饰层）：
+**修饰层的进入方式**（27-31 不能用 `LM()`，改手动 layer_on/off）：
 
 ```
-  运行时状态           判定方式                    行为
-  ──────────────────────────────────────────────────────────
-  Shift 按住          get_mods() & MOD_MASK_SFT   大写命令（D/C/Y 等，见 2.2）
-  Ctrl 按住           get_mods() & MOD_MASK_CTL   f/b → 翻页（见 2.3）
-  Alt / GUI 按住      get_mods() & (ALT|GUI)      该键发 BASE 值（透传）
-  Caps 按住           caps_down 变量              Ctrl 语义
-  鼠标 Shift+J/K      get_mods() & MOD_MASK_SFT   J/K 发滚轮
+  修饰键按下时                动作                              行为
+  ────────────────────────────────────────────────────────────────────────────
+  Shift 按住（当前 NORMAL）   layer_on(normal_shift_layer)      大写命令（2.2）
+  Shift 按住（当前 VISUAL）   layer_on(visual_shift_layer)      可视大写（2.6）
+  Shift 按住（当前 VLINE）    layer_on(visual_line_shift_layer) 行选大写（2.7）
+  Shift 按住（当前 MOUSE）    layer_on(mouse_shift_layer)       滚轮（三章）
+  Ctrl 按住（当前 NORMAL）    layer_on(normal_ctrl_layer)       Ctrl+F/B（2.3）
+  上面任一松开                layer_off(对应层)                 回原模式
+  Caps 按住                  caps_down 变量                     Ctrl 语义
 ```
 
 **Shift 归属总规则**（覆盖其它章节的写法）：
@@ -350,14 +352,15 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
     └── 切到新层 = 旧层完全退出
 ```
 
-**修饰层（QMK 原生 `MO()` / `LM()`）**：
+**修饰层（手动 `layer_on/off`）**：
 
 ```
-  MO(layer)         = 临时开层，松开自动恢复
-  LM(layer, mod)    = 层 + 真实修饰键
+  layer_on(修饰层)   = 修饰键按下时开启
+  layer_off(修饰层)  = 修饰键松开时关闭
 
-  修饰：运行时 get_mods()（Shift / Ctrl / Alt / GUI），不占层
-    └── → QMK 自动叠加/恢复（不互斥）
+  LM() 用不了：它的层号只有 4 位（0-15），而修饰层在 27-31
+  MO() 也用不了：修饰键（Shift/Ctrl）本身不是层键
+  所以由 process_record_user 检测修饰键的按下/松开，手动 layer_on/off
 ```
 
 **pending = 已记录但还没被消费的计数**。操作符（d/c/y）、保存（Z）、缩进（>/<）、前缀（g）
