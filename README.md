@@ -167,6 +167,7 @@ qmk-vim-fn
   Visual / Visual-Line          任意                 → 退选区回 Normal，补发恰好 1 个 Esc
   操作符/前缀层内（D_OP 等）     任意                 → 退出未完成的命令回原模式；
   　　　　　　　　　　　　　　　　　　　　　　　　　　　这个 Esc 不吞，原样发给电脑（电脑收到一次 Esc）
+  　　　　　　　　　　　　　　　　　　　　　　　　　　　且**不再**进入 Normal 层的空闲 Esc 判定
 ```
 
 **实现**：
@@ -745,7 +746,8 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
   g → g ────→ 发 Ctrl+Home，然后 TO(normal_layer) 回 NORMAL
   非 g 键 ──→ 先 TO(normal_layer)，再把该键当新命令重新识别
               （是 vim 键就按 NORMAL 层的语义执行；非 vim 键原样透传）
-  Esc ─────→ TO(normal_layer)，不消费
+  Esc ─────→ TO(normal_layer)，不消费；发 1 次 Esc 给宿主，
+              不再进入 Normal 层的空闲 Esc 判定（不会进 Insert）
 ```
 
 **为什么不能靠键表固定切走**：按 `g` 之后如果按的不是 `g`，要先切回普通模式、
