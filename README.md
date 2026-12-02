@@ -963,14 +963,16 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
    ├── 3. 字母成单个层键码
    │    ├── > ──→ VIM_OP_GT（缩进：发 Tab）
    │    ├── < ──→ VIM_OP_LT（反缩进：发 Shift+Tab）
-   │    ├── w/b/e/j/k ──→ VIM_OP_GT_W / GT_B / GT_E / GT_J / GT_K
-   │    │                  （先选到目标范围，再每行发一次 Tab）
+   │    ├── w/b/e/j/k ──→ VIM_OP_GT_W / GT_B / GT_E / GT_J / GT_K（缩进）
+   │    │                  VIM_OP_LT_W / LT_B / LT_E / LT_J / LT_K（反缩进，发 Shift+Tab）
+   │    │                  （先选到目标范围，再每行发一次）
    │    └── 其余目标键 → 回原模式重识别
    │
    └── 回退：Esc / 非目标键 → 回 NORMAL
 ```
 
-**进入**：NORMAL 层按 `>` 或 `<` → `TO(indent_layer)`（记住方向）
+**进入**：**NORMAL_SHIFT 层**按 `>`（Shift+.）或 `<`（Shift+,）→ `TO(indent_layer)`
+> `TO()` 不能记住方向，所以进层后按物理位置 + `get_mods()` 判断当前是 > 还是 <
 
 ## 3. 执行层（层 + glue）
 
@@ -1700,7 +1702,7 @@ typedef struct {
   VIM_OP_DB   Ctrl+Shift+← ↓↑ × N, Ctrl+X ↓↑
   VIM_OP_DE   Ctrl+Shift+→ ↓↑ × N, Ctrl+X ↓↑
   VIM_OP_DJ   Home,Shift+Down ↓↑ × (N+1), Ctrl+X ↓↑    （含本行，N=1 删 2 行）
-  VIM_OP_DK   Home,Shift+Up ↓↑ × (N+1), Ctrl+X ↓↑      （含本行，N=1 删 2 行）
+  VIM_OP_DK   Shift+Up ↓↑ × (N+1), Ctrl+X ↓↑           （不先 Home，否则选不到本行）
   VIM_OP_DL   Shift+→ ↓↑ × N, Ctrl+X ↓↑
   VIM_OP_D0   Shift+Home ↓↑, Ctrl+X ↓↑
   VIM_OP_DDOL Shift+End ↓↑, Ctrl+X ↓↑
