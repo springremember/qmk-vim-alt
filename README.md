@@ -375,7 +375,7 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
 **切层时 count 保不保留**：
 
 ```
-  保留（不清零）  进操作符层（D_OP / C_OP / Y_OP / INDENT / Z_OP）
+  保留（不清零）  进操作符层（D_OP / C_OP / Y_OP / INDENT）
                   —— 3dd / 3dw / 3>> 都要求 count 跨过这一步
   清零           切到 Normal / Visual / Visual-Line / 鼠标、Esc、vim 关闭
 ```
@@ -482,7 +482,6 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
    │
    ├── 1. 切层
    │    ├── v ────────→ VIM_VLINE（先发 Home、Shift+End 选中整行，再切到 VISUAL_LINE 层）
-   │    ├── z ────────→ TO(z_layer)                （Z = 保存前缀）
    │    ├── . ────────→ TO(indent_layer)（缩进 +）  （> = Shift+.）
    │    └── , ────────→ TO(indent_layer)（缩进 -）  （< = Shift+,）
    │
@@ -891,19 +890,6 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
   yG → VIM_OP_YG                g  → VIM_OP_YG_OR_GG（第二次 g = ygg）
 ```
 
-### 2.10d 保存（Z_OP）【目的：ZZ 用层实现】
-
-```
-  Z_OP 层
-   │
-   ├── 3. 字母成单个层键码
-   │    └── Z → VIM_OP_ZZ ──→ 保存（Ctrl+S）
-   │
-   └── 4/5. 其他键 / Esc ──→ 回 NORMAL，非 vim 键原样透传
-```
-
-**进入**：NORMAL 层按 `Z` → `TO(z_layer)`
-
 ### 2.10e 缩进操作符（INDENT）
 
 ```
@@ -1131,7 +1117,6 @@ glue 收到后只记一个整数 count，**不进任何状态机**；下一条�
 
 ```
   g + g ──→ gg（文档首，经 NORMAL_G 层）
-  Z + Z ──→ ZZ（保存，经 Z_OP 层）
 ```
 
 两者都只认唯一后续键；按到其它键则**回原模式并把该键当新命令重新识别**（非 vim 键则原样透传）。
@@ -1546,7 +1531,7 @@ typedef struct {
     uint8_t caps_hold_layer;
     uint8_t g_normal;
     uint8_t delete_op_layer, change_op_layer, yank_op_layer;
-    uint8_t z_layer, indent_layer;
+    uint8_t indent_layer;
     uint8_t visual_line_layer, fn_layer;
 } vim_cfg_t;
 ```
