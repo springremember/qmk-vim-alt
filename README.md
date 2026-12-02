@@ -270,51 +270,53 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
 
 ### 2.0.0 唯一权威层表
 
-**QMK 默认只有 16 层**（`layer_state_t` 是 16 位），所以本设计**必须压进 16 层**，
-不依赖 `LAYER_STATE_32BIT`。
+**原厂层占 0-15，vim 占 16-31**。QMK 开 `LAYER_STATE_32BIT`（32 层，不改核心）。
 
 **层号不写死**：每一层由 `vim_cfg` 的字段指定，换键盘只改配置。
 
 ```
-  配置字段                 名称                触发                        内容
-  ──────────────────────────────────────────────────────────────────────────────────
-  base_layer               BASE                默认                        Insert 打字；Shift = KC_LSFT
-  normal_layer             NORMAL              TO(normal_layer)            Vim 单键指令（见 2.1）
-  visual_layer             VISUAL              VIM_V（先预选再切层）        字符选（见 2.4）
-  visual_line_layer        VISUAL_LINE         VIM_VLINE                  行选（见 2.5）
-  mouse_layer              MOUSE               右 Alt 短按 / 专用键          鼠标（见第三章）
-  fn_layer                 FN                  按住 Fn 键                  fn 键位（见二.3）
-  normal_shift_layer       NORMAL_SHIFT        LM(…, MOD_LSFT)             大写与符号（见 2.2）
-  visual_shift_layer       VISUAL_SHIFT        LM(…, MOD_LSFT)             字符选/行选共用（见 2.6）
-  normal_ctrl_layer        NORMAL_CTRL         LM(…, MOD_LCTL)             f/b → 专用键码（见 2.3）
-  caps_hold_layer          CAPS_HOLD           LM(…, MOD_LCTL)             Caps 按住期间（见 1.2）
-  g_layer                  G                   g（各模式）                  g 前缀，按当前模式分支（见 2.8）
-  delete_op_layer          D_OP                d（NORMAL 层）              删除操作符（见 2.10a）
-  change_op_layer          C_OP                c（NORMAL 层）              修改操作符（见 2.10b）
-  yank_op_layer            Y_OP                y（NORMAL 层）              复制操作符（见 2.10c）
-  indent_layer             INDENT              > / <（NORMAL_SHIFT 层）     缩进操作符（见 2.10e）
-  z_layer                  Z_OP                Z（NORMAL_SHIFT 层）        ZZ 保存（见 2.10d）
+  层号   配置字段              名称    触发                内容
+  ─────────────────────────────────────────────────────────────────────
+  0-15  （原厂）              原厂层  键盘默认              NuPhy 原布局，一个字不改
+        0 = BASE            打字     ——                   Insert 打字（媒体键等）
+        1 = FN              fn       ——                   Fn 组合，音量/亮度强制覆盖
+        2-15                原厂其余层                   模式切换、via 等
+  16    normal_layer        NORMAL   TO(16)               Vim 单键指令（见 2.1）
+  17    visual_layer        VISUAL   VIM_V                字符选（见 2.4）
+  18    visual_line_layer   VLINE    VIM_VLINE            行选（见 2.5）
+  19    mouse_layer         MOUSE    右 Alt 短按           鼠标（见第三章）
+  20    g_layer             G        g 前缀               g（见 2.8）
+  21    delete_op_layer     D_OP     d                    删除操作符（见 2.10a）
+  22    change_op_layer     C_OP     c                    修改操作符（见 2.10b）
+  23    yank_op_layer       Y_OP     y                    复制操作符（见 2.10c）
+  24    indent_layer        INDENT   > / <                缩进操作符（见 2.10e）
+  25    visual_g_layer      VISUAL_G g（VISUAL 下）         可视 g 前缀（见 2.8a）
+  26    visual_line_g_layer VLINE_G  g（VLINE 下）          行选 g 前缀（见 2.8b）
+  27-31 （预留）              —        —                    LAYER_STATE_32BIT 的空余
 ```
 
-**共 16 层**，正好是 QMK 默认上限。
+**共 25 层**（原厂 0-15 + vim 16-24），32 层空间内，不改 QMK 核心。
 
 **规则**：
-- 模式层（`normal` / `visual` / `visual_line` / `mouse` / `fn`）用 `TO()`，**严格互斥**
-- 修饰层（`normal_shift` / `visual_shift` / `normal_ctrl` / `caps_hold`）用 `LM()`，
-  叠加在模式层上，松手自动回退
-- `LM` 的层号只有 **4 位**（`((layer) & 0xF) << 5`），所以**所有 LM 层必须编号 0-15**
-- `caps_hold_layer` 层内**字母/数字位填 BASE 层的值**（留空会挡住按住期间的键）
+- 模式层（`normal` / `visual` / `visual_line` / `mouse` / `g` / `d_op` / `c_op` / `y_op` / `indent`）
+  用 `TO()`，**严格互斥**；`g`/操作符/缩进层由单键进入，非目标键回原模式重识别
+- **修饰符不用层**：Shift / Ctrl / Alt / GUI 一律 `get_mods()` 运行时判断，
+  不占层、不用 `LM()`（层号 4 位限制消失）
+- **CAPS_HOLD 层取消**：Caps 按住用状态变量（`caps_down`），Ctrl 语义由变量控制
+- 原厂层的层键（`TO(7)` / `LT(11)` / `MO(4)`）全部指向原厂自己的层（0-15），
+  与 vim 层（16-24）**零冲突**
 - 前缀/操作符层由单键进入，非目标键**立即回原模式并重新识别**（见 §2.0.1）
 
-**为了压进 16 层，这些能力改为「运行时读影子」，不再单独占层**：
+**修饰符的运行时分派**（替代原 4 个修饰层）：
 
 ```
-  需要的能力                     做法
-  ────────────────────────────────────────────────────────────
-  Alt / GUI 组合透传              查影子：按住 Alt/GUI → 该键直接发 BASE 值
-  鼠标 Shift+J/K 滚轮             查影子：在 MOUSE 层里有 Shift → J/K 发滚轮
-  dgg / cgg / ygg                 glue 记「已按过一次 g」，第二次 g 执行
-  d$ / dG / c$ / cG / y$ / yG     D_OP 层同一位置，按影子判断有无 Shift 发不同序列
+  运行时状态           判定方式                    行为
+  ──────────────────────────────────────────────────────────
+  Shift 按住          get_mods() & MOD_MASK_SFT   大写命令（D/C/Y 等，见 2.2）
+  Ctrl 按住           get_mods() & MOD_MASK_CTL   f/b → 翻页（见 2.3）
+  Alt / GUI 按住      get_mods() & (ALT|GUI)      该键发 BASE 值（透传）
+  Caps 按住           caps_down 变量              Ctrl 语义
+  鼠标 Shift+J/K      get_mods() & MOD_MASK_SFT   J/K 发滚轮
 ```
 
 **Shift 归属总规则**（覆盖其它章节的写法）：
@@ -470,12 +472,12 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
 
 **触发**：`TO(normal_layer)`
 
-### 2.2 普通的 SHIFT（NORMAL_SHIFT）【目的：大写与需 Shift 的符号全在这层】
+### 2.2 普通的 SHIFT（运行时判断）【目的：大写与需 Shift 的符号】
 
 **本层按「物理位置」列，不按字符列**（`Shift+4` 就是位置 4）。
 
 ```
-  NORMAL_SHIFT 层（Shift 已按住）
+  NORMAL 模式 + 按住 Shift（运行时读 get_mods()）
    │
    ├── 1. 切层
    │    ├── v ────────→ VIM_VLINE（先发 Home、Shift+End 选中整行，再切到 VISUAL_LINE 层）
@@ -517,18 +519,18 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
 
 > **H/K/L 不提供**（H 需读视口、K/L 无对应命令）；`J`、`S` 提供，映射见上。
 
-**触发**：`LM(normal_shift_layer, MOD_LSFT)` —— **只由左 Shift 触发**；
-右 Shift 走 §2.9 的懒发送，不进入本层。
+**触发**：`get_mods() & MOD_MASK_SFT` —— 运行时判断，**不占层、不用 LM**。
+左 Shift 与右 Shift 都算；右 Shift 的懒发送见 §2.9。
 
 **Esc 位例外**：本层的 Esc 位置写 `KC_TRNS`（不吞），按 Esc 后走 §1.1 的 Normal 空闲判定
 （真 Esc + 进 Insert + 开 3s 宽限期）——「白名单外吞掉」不适用于 Esc。
 
 **重要**：本层所有键码都必须在 glue 发键前清掉物理 Shift，否则 `D` 会变成 `Ctrl+Shift+X`。
 
-### 2.3 普通的 CTRL（NORMAL_CTRL）【目的：把 VIM 的 Ctrl 单字母指令用层实现】
+### 2.3 普通的 CTRL（运行时判断）【目的：VIM 的 Ctrl 单字母指令】
 
 ```
-  NORMAL_CTRL 层
+  NORMAL 模式 + 按住 Ctrl（运行时读 get_mods()）
    │
    ├── 1. 切层
    │    └── （无）
@@ -574,7 +576,7 @@ release 时只用这份快照，不再读当前修饰——否则用户「先松
    │    ├── c s ──────→ Ctrl+X + INSERT（修改）
    │    └── p ────────→ Ctrl+V + Esc（粘贴覆盖；Esc 取消宿主残留选区）
    │
-   │    > g ──→ 进入 VISUAL_G 层，等下一个 g
+   │    > g ──→ TO(visual_g_layer)（可视 g 前缀，等 gg；见 2.8a）
    │
    ├── 4. 其他字母
    │    └── 吞掉（非法键，留在 VISUAL，不产生 pending）
@@ -609,7 +611,7 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
    │    ├── c s ──────→ Ctrl+X + INSERT（改整行，留空行）
    │    └── p ────────→ Ctrl+V + Esc（粘贴覆盖；Esc 取消宿主残留选区）
    │
-   │    > g ──→ 进入 VISUAL_LINE_G 层，等下一个 g
+   │    > g ──→ TO(visual_line_g_layer)（行选 g 前缀，等 gg；见 2.8b）
    │
    ├── 4. 其他字母
    │    └── 吞掉（非法键，留在 VISUAL_LINE）
@@ -742,7 +744,7 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
 ——因为「被吞的键要重新识别」必须在运行时做。
 
 
-### 2.8b 可视模式的 g 前缀（复用 G 层）【目的：可视模式下的 g 前缀用层实现】
+### 2.8a 可视 G 前缀（VISUAL_G）【目的：可视模式下 gg 扩选到文档首】
 
 ```
   VISUAL_G 层
@@ -750,59 +752,50 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
    ├── 1. 切层
    │    └── （无）
    │
-   ├── 2. 字母成单个键
-   │    └── （无）
+   ├── 2. 字母成单个层键码
+   │    └── g → VIM_VIS_GG ──→ Ctrl+Shift+Home（扩选到文档首）
    │
-   ├── 3. 字母成单个层键码
-   │    └── g → VIM_GG_VIS ──→ Ctrl+Shift+Home（扩选到文档首）
+   ├── 3. 其他字母
+   │    └── 吞掉
    │
-   ├── 4. 其他字母
-   │    └── 非 g 键：先回 VISUAL，再把该键当新命令重新识别
-   │
-   └── 5. 修饰符情况
+   └── 4. 修饰符情况
         └── 回退：非 g 键立即回 VISUAL（无超时）
 ```
 
-**进入**：VISUAL 层按 `g` → `TO(g_layer)`（与 Normal 共用一层，按当前模式分支）
+**进入**：VISUAL 层按 `g` → `TO(visual_g_layer)`
 
 **退出**：
 
 ```
-  g → g ────→ 发 Ctrl+Shift+Home（扩选到文档首），然后 TO(visual_layer) 回 VISUAL
+  g → g ────→ Ctrl+Shift+Home（扩选到首），然后 TO(visual_layer) 回 VISUAL
   非 g 键 ──→ 先 TO(visual_layer)，再把该键当新命令重新识别
-  Esc ─────→ TO(visual_layer) 后再按 VISUAL 的 Esc 规则处理
+  Esc ─────→ 回 VISUAL 后再按 VISUAL 的 Esc 规则处理
 ```
 
-**为什么单独成层**：可视下的 `gg` 是两键序列，单键层映射做不到；而按 `g` 之后的行为
-取决于下一个键是不是 `g`，按 §2.0.1 的分工归层（与 NORMAL_G 一致）。
-
-### 2.8c 行选模式的 g 前缀（复用 G 层）【目的：可视行模式下的 g 前缀用层实现】
+### 2.8b 行选 G 前缀（VLINE_G）【目的：行选模式下 gg 扩选到文档首】
 
 ```
-  VISUAL_LINE_G 层
+  VLINE_G 层
    │
    ├── 1. 切层
    │    └── （无）
    │
-   ├── 2. 字母成单个键
-   │    └── （无）
+   ├── 2. 字母成单个层键码
+   │    └── g → VIM_VLINE_GG ──→ Ctrl+Shift+Home（扩选到文档首）
    │
-   ├── 3. 字母成单个层键码
-   │    └── g → VIM_GG_VLINE ──→ Ctrl+Shift+Home（扩选到文档首，整行）
+   ├── 3. 其他字母
+   │    └── 吞掉
    │
-   ├── 4. 其他字母
-   │    └── 非 g 键：先回 VISUAL_LINE，再把该键当新命令重新识别
-   │
-   └── 5. 修饰符情况
+   └── 4. 修饰符情况
         └── 回退：非 g 键立即回 VISUAL_LINE（无超时）
 ```
 
-**进入**：VISUAL_LINE 层按 `g` → `TO(g_layer)`（同上）
+**进入**：VISUAL_LINE 层按 `g` → `TO(visual_line_g_layer)`
 
 **退出**：
 
 ```
-  g → g ────→ 发 Ctrl+Shift+Home（扩选到文档首），然后 TO(visual_line_layer) 回 VISUAL_LINE
+  g → g ────→ Ctrl+Shift+Home（扩选到首），然后 TO(visual_line_layer) 回 VISUAL_LINE
   非 g 键 ──→ 先 TO(visual_line_layer)，再把该键当新命令重新识别
   Esc ─────→ 回 VISUAL_LINE 后再按 VISUAL_LINE 的 Esc 规则处理
 ```
