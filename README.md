@@ -754,7 +754,7 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
    │    └── （无）
    │
    ├── 3. 字母成单个层键码
-   │    ├── d → VIM_D_UPPER ──→ 字符选：删到行尾（Shift+End）；行选：删整行（Home,Shift+End,Shift+→）
+   │    ├── d → VIM_D_UPPER ──→ 字符选：删到行尾（Shift+End）；行选：直接 Ctrl+X（多行选区已存在，不要先 Home，否则会塌成一行）
    │    ├── c → VIM_C_UPPER ──→ C（同上，改）
    │    ├── y → VIM_VIS_Y ──→ Ctrl+C + Esc（复制选区，回 NORMAL）
    │    └── g → VIM_VIS_G ──→ G（扩选到文档末 Ctrl+Shift+End）
