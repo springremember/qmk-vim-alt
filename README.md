@@ -232,6 +232,14 @@ qmk-vim-fn
 - **范围**：Insert 与 NORMAL 下成立（NORMAL 另加 19 层，让 Caps+f / Caps+b 走 Vim 翻页，见 §2.0.0）；
   Visual / VLINE 下模式层优先，字母仍按可视命令（此时 Caps+C 是「修改选区」，不是 Ctrl+C）
 
+**Caps Lock 不保留**：Caps 位在本项目**一律**是 Ctrl（vim 关闭时也是 Ctrl）——这是承接报告 C-01
+已确认的取舍，不是缺陷。
+
+**实现约束（2026-12-03 真机）**：Caps 位在 **Mac/Win 两档 BASE 层（0/2）**都必须映射为 `KC_LCTL`，
+**Win 档不得照抄原厂的 `KC_CAPS`**（Air75 原厂 Win 底排的 Caps 位就是 `KC_CAPS`）。
+真机现象：Mac 档 Caps=Ctrl 正确，Win 档 Caps=原生 Caps Lock——根因是层 2 的 `[3,0]` 写了 `KC_CAPS`，
+按下时 `get_mods()` 看不到 Ctrl，NORMAL 的 19 层也不会打开。规格不变：两档都必须 Caps=Ctrl。
+
 **默认状态**：vim **默认开启**，开机即 Insert，不需要先按 Fn+Caps。
 
 **Fn + Caps**：
@@ -295,7 +303,7 @@ vim 代码按 `default_layer` 动态取，**不做 Win→Mac 映射**（§4.5a�
   16     normal_layer              NORMAL          TO(16)        普通：Vim 单键（2.1）
   17     normal_shift_l_layer      NORMAL_SHIFT_L  左 Shift 按住  普通：大写命令（2.2）
   18     normal_shift_r_layer      NORMAL_SHIFT_R  右 Shift 按住  普通：大写命令（2.2）
-  19     normal_ctrl_layer         NORMAL_CTRL     左右 Ctrl 按住 普通：Ctrl+F/B（2.3）
+  19     normal_ctrl_layer         NORMAL_CTRL     左右 Ctrl/Caps 按住 普通：Ctrl+F/B（2.3）
   20     g_normal                  G               g 前缀        普通：g（2.8）
   21     delete_op_layer           D_OP            d             普通：d（2.10a）
   22     change_op_layer           C_OP            c             普通：c（2.10b）
@@ -310,7 +318,7 @@ vim 代码按 `default_layer` 动态取，**不做 Win→Mac 映射**（§4.5a�
   29     visual_line_shift_layer   VLINE_SHIFT     Shift 按住（左右都算） 行选：大写（2.7）
   30     g_vline                   VLINE_G         g 前缀        行选：g（2.8b）
   ──────────────────────────────────────────────────────────────────────────────────────
-  31     mouse_layer               MOUSE           底排 Alt 位短按  鼠标（三章）
+  31     mouse_layer               MOUSE           底排 Alt 位短按  鼠标（三章；方向键按物理位置解析，§三.2）
   ──────────────────────────────────────────────────────────────────────────────────────
   （16-31 全部占满，没有预留）
 ```
@@ -335,9 +343,18 @@ vim 代码按 `default_layer` 动态取，**不做 Win→Mac 映射**（§4.5a�
   **19 层的开关 =（`caps_down` || 左右物理 Ctrl 任一按住）且当前是 NORMAL**，统一由 `update_ctrl_layer()` 刷新——
   不能各自无脑 layer_on/off，否则 Caps 与物理 Ctrl 同时按住时，后松的那个会把另一个还按着的 19 层关掉。
   这样 NORMAL 下 Caps+C 走 NORMAL_CTRL 的 Ctrl 语义（宿主收到 Ctrl+C），不会被当成 `c→C_OP`
+  **两档一致（强制）**：Caps 位在 Mac BASE(0) 与 Win BASE(2) 都必须写 `KC_LCTL`；
+  Win 档写 `KC_CAPS` 会让 Caps 变成原生 Caps Lock（`get_mods()` 看不到 Ctrl，19 层不打开）——
+  2026-12-03 真机 Win 档就是这一现象，属实现偏差，不是规格变更。若用 `caps_down` 记录，
+  也必须按 `record->event.key` 的物理位置识别，不能按层解析后的 keycode。
+  **Caps Lock 不保留**：本项目 Caps 恒为 Ctrl（vim 关闭时也是），见 §1.2。
 - 原厂层的层键（`MO` / `LT` / `TO` 等）全部指向原厂自己的层（0-4），
   与 vim 层（16-31）**零冲突**
 - 前缀/操作符层由单键进入，非目标键**立即回原模式并重新识别**（见 §2.0.1）
+- **同 scan 时序**：17/18/19 修饰层由 `matrix_scan_user` 在整次扫描之后才刷新；修饰键与目标键落在
+  同一次 matrix scan 时，层位、`get_mods()` 与影子都可能还看不到（或还留着旧值）。凡会因此改变
+  键码解析的判定（Shift 层重解析、Ctrl/Alt/GUI 和弦、鼠标 Shift+J/K），都必须按 §4.3a 读
+  **物理 raw matrix**（去抖前）补判
 
 **Esc 位统一约定**（所有 16-31 层都按这一条写 keymap）：
 
@@ -1459,7 +1476,7 @@ g 前缀只认唯一的后续键 `g`；按到其它键则**回原模式并把该
   Shift+K ──→ 滚轮向上
   Space ────→ 左键：短按单击、长按（≥200ms）拖动
   Enter ────→ 右键
-  左/右 Shift ──→ 不退出鼠标模式（正常发给宿主，get_mods() 能读到，供 Shift+J/K）
+  左/右 Shift ──→ 不退出鼠标模式（正常发给宿主；get_mods() 能读到，同 scan 时按 §4.3a 补判，供 Shift+J/K）
   Ctrl/Alt/Gui ──→ 按下即退出，自动松开所有鼠标键/指针/滚轮，回原模式并重新识别该修饰键
   方向键 = 指针移动，不是「其它键」：按住持续移动，松开停止（不退出鼠标模式）
   其它非修饰键 ──→ 立即退出，自动松开所有按下的鼠标键/指针/滚轮，回原模式并重新识别该键码
@@ -1575,6 +1592,8 @@ g 前缀只认唯一的后续键 `g`；按到其它键则**回原模式并把该
     不是右 Cmd；本项目保留该开关，两档各一套层，**不做 Win→Mac 映射**：
       Mac 档：BASE=0、FN=1（底排 Ctrl / Opt / Cmd）
       Win 档：BASE=2、FN=3（底排 Ctrl / Win / Alt）
+    Caps 位 [3,0]：原厂两档都是 KC_CAPS；本项目两档 BASE 都写 KC_LCTL
+    （Caps=Ctrl，Caps Lock 不保留，见 §1.2 / §2.0.0）
     vim 代码按 default_layer 动态取 BASE/FN
     （vim_cfg.win_base_layer = 2、vim_cfg.win_fn_layer = 3，见 §2.0.0 / §4.5a）。
     右 Cmd 位（Mac 档 RCmd / Win 档 RAlt）让位给鼠标入口：
@@ -1719,6 +1738,14 @@ g 前缀只认唯一的后续键 `g`；按到其它键则**回原模式并把该
   Enter ────→ 右键
 ```
 
+> **方向键解析（必须按物理位置，不可只看 keycode）**：物理方向键在 MOUSE 层里可能落到
+> `KC_TRNS`（穿透到 BASE 的 `KC_LEFT/…`），也可能被 MOUSE 层映射成 `MS_WHL*`
+> （本键盘层 31 把物理 ↑/↓ 位写成滚轮旧映射）。所以 press 与 release 都要**先按物理位置**
+> 查 BASE 层得到 `KC_LEFT/DOWN/UP/RGHT`，再映射为 `MS_LEFT/DOWN/UP/RGHT`，并用同一物理位置配对；
+> 这一步必须排在 `is_mouse_key()` 之前，否则方向键会被当成「其它键」退出鼠标模式、或被当成滚轮。
+> `h/j/k/l` 仍由 MOUSE 层映射为指针；只有 `Shift+J/K` 是滚轮（§三.3）。
+> 真机（2026-12-03）：方向键按下无指针移动并退出鼠标模式——旧实现未做物理位置解析。
+
 ## 三.3 滚轮（运行时判断）
 
 ```
@@ -1731,6 +1758,12 @@ g 前缀只认唯一的后续键 `g`；按到其它键则**回原模式并把该
 > 在 `mouse_layer` 里收到 J/K 时，读 `get_mods() & MOD_MASK_SFT`——有 Shift 就发滚轮，没有就发指针。
 > 修饰键不吞（见 §2.0.0 三个时机①），所以 get_mods() 能读到；不需要影子。
 > 影子只在 vim 关闭/异常路径兜底（§4.3）。
+
+> **同 scan 竞态（§4.3a 的具体场景）**：Shift 与 J/K 在同一个 matrix scan 内按下时
+> （手速快），QMK 按行序处理，J/K 所在行先于 Shift 行，get_mods() 与修饰键影子
+> 都还看不到 Shift，去抖后的 matrix 也可能尚未确认。实现必须先读**物理 raw
+> matrix**（去抖前）的 Shift 位补判；顺序路径仍由 get_mods() 判定，行为不变。
+> 真机（2026-12-03）：Shift+J/K 偶发不滚轮——旧实现缺 raw matrix 补判。
 
 ## 三.4 退出规则
 
@@ -1834,6 +1867,31 @@ g 前缀只认唯一的后续键 `g`；按到其它键则**回原模式并把该
   Caps 组合——用 caps_down（§1.2 / §2.0.0），不用影子
   Alt/GUI 按住时透传 BASE 值——运行时读 get_mods()
   Shift+Esc——走 QMK 原生组合键码（§1.1），不读影子、不做快照
+```
+
+## 4.3a 同 scan 修饰键可见性（raw matrix 兜底，强制）
+
+```
+  问题    QMK 一次 matrix scan 是「自顶向下、逐行」处理的；17/18/19 修饰层由
+          matrix_scan_user（整次扫描之后）才刷新。修饰键的按下/松开若与目标键
+          落在同一次 scan：层位与 get_mods() 可能还是旧值；影子也要等
+          process_record 才更新，同样来不及；去抖后的 matrix 还可能晚一拍。
+  后果    dd：松开 Shift 与第一次 d 同 scan → d 仍按 SHIFT 层解析成 D，
+          进不了 D_OP，dd 偶发失效（2026-12-03 真机）。
+          Shift+J/K：Shift 与 J/K 同 scan → 仍按指针移动，偶发不滚轮（同日真机）。
+  规则    1) 凡是「同一次 scan 内的修饰状态会改变键码解析」的判定，必须在
+             get_mods()/层位之外，额外读物理 raw matrix（去抖前）的修饰键位补判；
+          2) raw matrix 只补判：顺序路径（修饰已按住/已松开，跨 scan）仍以
+             get_mods() 为准，行为不变；
+          3) raw matrix 读取必须封装成可替换钩子（如 vim_raw_matrix_is_on /
+             vim_raw_matrix_modeled）；主机测试夹具没有矩阵几何时退回顺序语义，
+             不能假装 raw 存在；
+          4) 至少覆盖三类：NORMAL 的 Shift 层重解析（dd）、鼠标 Shift+J/K、
+             NORMAL 的 Ctrl/Alt/GUI 同 scan 和弦（3+Ctrl/Alt+Shift+J）；
+          5) raw matrix 只用于「按键事件」路径，不要在周期任务里当状态机输入。
+  为什么影子不够
+          影子记的是「已进入 process_record 的物理按压」，同 scan 的修饰事件
+          可能还没进回调；所以影子不能替代 raw matrix（§4.3）。
 ```
 
 ## 4.4 无队列（两个上限，不是队列）
@@ -2430,17 +2488,19 @@ typedef struct {
 **每次发布必须记录**：大小 + sha256 + ELF 的 text/data/bss。
 
 ```
-  当前（2026-12-03）
-    大小      84,260 B
-    sha256    7ebe68b783fe4c0d6ac3fe6a10516891041ad7be2ac4b2fc398fa3e7a6a23d78
-    ELF       text 82666 / data 1576 / bss 10976
+  当前（2026-12-03 22:23 final10，已放入交付路径）
+    大小      84,552 B
+    sha256    d28f6414a646ea9e8245fa7a72869bbe1afea608bbab65509d794cd4f1d24eba
+    ELF       text 82958 / data 1576 / bss 10976
 ```
 
 ## 5.9 当前状态（2026-12-03）
 
 ```
-  固件版本    7ebe68b7（84,260 B）——Win/Mac 布局正确 + Win 鼠标入口修复
-  已验证      静态/主机/编译门禁、ELF 段布局、Win/Mac 底排、鼠标触发码
+  固件版本    d28f6414（84,552 B，final10）——P1 dd/Shift 同 scan、P2 鼠标方向键、
+             P3 Shift+J/K 同 scan 三项已修
+  已验证      final10 主机探针 17/17（P1/P2/P3）+ 全量门禁全 PASS
   未验证      真机 0/25（U-01..U-25 全部未执行）
-  待修        真机验证（U-01..U-25）；README 过时项已随本次提交修正
+  待修        Caps=Ctrl（Win 档）：层 2 `[3,0]` `KC_CAPS`→`KC_LCTL`；
+             真机验证 U-01..U-25
 ```
