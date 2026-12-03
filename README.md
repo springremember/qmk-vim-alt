@@ -859,7 +859,8 @@ vim 代码按 `default_layer` 动态取，**不做 Win→Mac 映射**（§4.5a�
    │
    ├── 3. 字母成单个层键码（由 glue 发序列并切层，层里不写宿主序列）
    │    ├── d x ──────→ VIM_VIS_D / VIM_VIS_X（glue 发 Ctrl+X，回 NORMAL）
-   │    ├── y ────────→ VIM_VIS_Y（glue 发 Ctrl+C + Esc，回 NORMAL）
+   │    ├── y ────────→ VIM_VIS_Y（glue 发 Ctrl+C + Esc，回 NORMAL；
+   │    │                    字符选另按条件补 Left 回位，见 §4.5b）
    │    ├── c s ──────→ VIM_VIS_C / VIM_VIS_S（glue 发 Ctrl+X，进 INSERT）
    │    └── p ────────→ VIM_VIS_P（glue 发 Ctrl+V + Esc，回 NORMAL）
    │
@@ -882,7 +883,7 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
   VISUAL_LINE 层
    │
    ├── 1. 切层
-   │    ├── v ────────→ 切回 VISUAL
+   │    ├── v ────────→ 切回 VISUAL（glue 重识别为 `KV_V`；引擎补发 `Shift+→` 预选 1 字符，与 NORMAL `v` 进入同式）
    │    └── Esc ──────→ VIM_ESC（退选区回 NORMAL，补发 1 个 Esc；见 §1.1）
    │
    ├── 2. 字母成单个键
@@ -909,7 +910,10 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
         └── 动作后回退：d/x/y/p → NORMAL；c/s → INSERT
 ```
 
-**进入**：`V`（NORMAL_SHIFT 层，见 2.2）
+**进入**：`V`（NORMAL_SHIFT 层，见 2.2；键码 `VIM_VLINE`）。**两条进入路径的序列不一致（实现现状，功能冻结期只记录、不改码）**：
+- NORMAL 的 `V`：`Home` **单次** + `Shift+End`（引擎 `enter_visual()`）；
+- VISUAL 内按 `V`（VISUAL_SHIFT 层 `TO(visual_line_layer)` → glue 重识别为 `KV_C_V`）：`Home` **两次** + `Shift+End`（引擎 `kv_emit_visual_line_enter()`，第二次 Home 防 smart-Home 停在首个非空白）。
+单 Home 在 smart-Home 宿主上可能只从首个非空白开始选（带缩进行漏选缩进），属待解冻后修的已知项；详见 §4.5b `VIM_VLINE` 注。
 
 **关键差异**（VISUAL vs VISUAL_LINE）：
 
@@ -951,7 +955,8 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
   VISUAL_SHIFT 层（Shift 已按住）
    │
    ├── 1. 切层
-   │    └── v ────────→ TO(visual_line_layer)（V = 切行选）
+   │    └── v ────────→ TO(visual_line_layer)（V = 切行选；引擎发 `Home,Home,Shift+End`，
+   │                       与 NORMAL `V` 的单 Home 不一致，见 §4.5b `VIM_VLINE` 注）
    │
    ├── 2. 字母成单个键
    │    └── （无）
@@ -959,7 +964,8 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
    ├── 3. 字母成单个层键码
    │    ├── d → VIM_VIS_D ──→ 删选区（与 d 完全相同：**只作用当前选区**，不延伸到行尾）
    │    ├── c → VIM_VIS_C ──→ 改选区（与 c 完全相同：只作用当前选区；执行后进 INSERT）
-   │    ├── y → VIM_VIS_Y ──→ Ctrl+C + Esc（复制选区，回 NORMAL）
+   │    ├── y → VIM_VIS_Y ──→ Ctrl+C + Esc（复制选区，回 NORMAL；
+   │    │                       字符选另按条件补 Left 回位，见 §4.5b）
    │    └── g → VIM_VIS_G ──→ G（扩选到文档末 Ctrl+Shift+End）
    │
    ├── 4. 数字与符号位
@@ -1536,7 +1542,8 @@ g 前缀只认唯一的后续键 `g`；Z 前缀只认唯一的后续键 `Z`（Sh
   V ──→ 进入 Visual-Line（行选）：进入即选中整行（Home → Shift+End），移动按整行扩展
   移动键（可带计数，如 3l）──→ 扩展选区；两模式输出不同，见 §2.5「关键差异」
   d / x ──→ 删除选区（VIM_VIS_D / VIM_VIS_X：glue 发 Ctrl+X，直接作用于当前选区）
-  y ──────→ 复制选区（VIM_VIS_Y：Ctrl+C，随后补 Esc 取消宿主残留选区）
+  y ──────→ 复制选区（VIM_VIS_Y：Ctrl+C，随后补 Esc 取消宿主残留选区；字符选另按
+            `!s_v_abs && s_v_end_r` 补 Left×(hi−lo) 回选区起点，见 §4.5b）
   c / s ──→ 修改选区（VIM_VIS_C / VIM_VIS_S：Ctrl+X，进入 Insert）
   p ──────→ 粘贴覆盖选区（VIM_VIS_P：Ctrl+V + Esc）
   Esc ────→ 退出选区回 Normal
@@ -1549,6 +1556,10 @@ g 前缀只认唯一的后续键 `g`；Z 前缀只认唯一的后续键 `Z`（Sh
 ```
   词动作 ──→ w/e/b 按整行近似（Vim 是词动作）
   光标  ──→ 动作后停在活动端（Vim 停在选区首行）
+  行选入口 ──→ NORMAL `V` 发单次 Home、VISUAL 内 `v`→`V` 发两次 Home，两入口序列不一致
+              （单 Home 在 smart-Home 宿主上带缩进行可能少选缩进；功能冻结期只记录，见 §4.5b）
+  字符 y 回位 ──→ 仅当偏移模型可信且活动端在右端时补 Left×(hi−lo) 回选区起点；
+              纵向/词/绝对列动作过的选区不补，光标停在活动端（Vim 停在选区起点，见 §4.5b）
   末行  ──→ 无换行时 V d 留一个空行、V y 的寄存器少一个换行
   反向  ──→ 用 G/gg 扩过选区后再往反方向移动容易出错（程序记不住起点在哪行）；
             要反向选请退出重选，不要接着移动
@@ -2336,6 +2347,10 @@ typedef struct {
                          第二次 g → 按 VIM_OP_DGG 执行（dgg）；
                          Esc / 非目标键 → 清 g_pending，回 NORMAL 重新识别
   VIM_OP_DGG  Home,Home, Ctrl+Shift+Home ↓↑, Ctrl+X ↓↑（**glue 内部码**：由 OR_GG 第二次 g 派生，层不直接产出）
+  VIM_OP_YY   Home,Home, Shift+Down ↓↑×(N−1), Shift+End ↓↑, Shift+→ ↓↑,
+              Ctrl+C ↓↑, Esc ↓↑, Up ↓↑×N（yy / Nyy；与 VIM_Y_UPPER 同序列：
+              引擎 `kv_emit_line_op(KV_Y,N)`，glue 把本码映射成 `KV_Y`；
+              末段 Up×N 把光标从第 N+1 行行首退回原行行首）
 
   操作符通用规则
   ──────────────────────────────────────────────────────────────
@@ -2350,9 +2365,18 @@ typedef struct {
   ──────────────────────────────────────────────────────────────
   VIM_V       Shift+→ ↓↑ → 切到 VISUAL 层（先选中 1 个字符）
   VIM_VLINE   Home ↓↑, Shift+End ↓↑ → 切到 VISUAL_LINE 层（选中整行）
+              ⚠️ 本行只描述 **NORMAL 的 V**（单 Home）：glue 收本码后 `kv_kbd(KV_C_V)`，引擎 `enter_visual()` 发 `Home,Shift+End`。
+                  VISUAL 内 `v`→`V` **不走本码**（走 VISUAL_SHIFT 的 `TO(visual_line_layer)`，重识别为 `KV_C_V`），
+                  引擎 `kv_emit_visual_line_enter()` 发 **Home,Home,Shift+End**（双 Home）。
+                  两入口序列不一致：NORMAL 路径不符本节「绝对列 0 统一写两次」总规则，
+                  带缩进行在 smart-Home 宿主上可能少选缩进（待解冻后修码）。
   VIM_VIS_D   字符选：Ctrl+X ↓↑；行选（**DOWN 态**）：Shift+→ ↓↑, Ctrl+X ↓↑（先把换行纳入）→ 回 NORMAL
   VIM_VIS_X   字符选：Ctrl+X ↓↑；行选（**DOWN 态**）：Shift+→ ↓↑, Ctrl+X ↓↑ → 回 NORMAL
-  VIM_VIS_Y   字符选：Ctrl+C ↓↑, Esc ↓↑；行选（**DOWN 态**）：Shift+→ ↓↑, Ctrl+C ↓↑, Esc ↓↑ → 回 NORMAL
+  VIM_VIS_Y   字符选：Ctrl+C ↓↑, Esc ↓↑；随后**仅当** `!s_v_abs && s_v_end_r` 时补
+              Left ↓↑ × (hi−lo) 把光标移回选区起点（最左端）；
+              `s_v_abs`（进入后还做过 j/k/w/b/e/0/^/$/G 等依赖文本/绝对列的动作）或
+              活动端在左端（`!s_v_end_r`）时**不补**，Esc 后光标停在宿主落点（已知偏差）；
+              行选（**DOWN 态**）：Shift+→ ↓↑, Ctrl+C ↓↑, Esc ↓↑ → 回 NORMAL（行选无 Left 回位）
   （行选的 Shift+→ **只在 DOWN 态（向下扩选）必须**：向上扩选时选区顶部已含上一行的换行，
     再发 Shift+→ 会多选一行——见 §3.3.9 与 X-0120）
   （可视移动 VIM_VIS_H/J/K/L/W/B/E/0/G/GG 的序列见 §4.6；glue 一律按 count 重复。
@@ -2490,7 +2514,8 @@ typedef struct {
   模式开关与入口
   ─────────────────────────────────────────────────────
   VIM_V                  进入字符选（先发 Shift+→ 预选 1 字符）
-  VIM_VLINE              进入行选（先发 Home、Shift+End 选中整行）
+  VIM_VLINE              进入行选（先发 Home、Shift+End 选中整行；仅 NORMAL 入口——
+                         VISUAL 内 `v`→`V` 发 Home×2，见 §4.5b `VIM_VLINE` 注）
   VIM_TOGGLE             Fn+Caps 开关 vim（见 §1.2）
   VIM_ESC                模式层（16/20/21/22/23/24/25/27/28/30）的 Esc 位：按 §1.1 判定，不发固定序列
                          操作符/前缀/缩进层（20/21/22/23/24/27/30）：退出未完成命令，
@@ -2506,7 +2531,7 @@ typedef struct {
   可视模式动作（层映射到这里，由 glue 发序列并切层）
   ─────────────────────────────────────────────────────
   VIM_VIS_D / VIM_VIS_X  删选区（Ctrl+X），回 NORMAL
-  VIM_VIS_Y              复制选区（Ctrl+C + Esc），回 NORMAL
+  VIM_VIS_Y              复制选区（Ctrl+C + Esc），回 NORMAL；字符选另按条件补 Left 回位（§4.5b）
   VIM_VIS_C / VIM_VIS_S  剪选区（Ctrl+X），进 Insert
   VIM_VIS_P              粘贴覆盖（Ctrl+V + Esc），回 NORMAL
 
@@ -2764,7 +2789,7 @@ typedef struct {
   更新标注，否则「逐项对照 README」实际对照的是旧版
 - §5.2 验收基线把它列为必过项：缺报告视为**未适配完成**
 - 当前仓库状态：承接报告为 untracked，且标注依据 `7d6d160`（2341 行）已过期
-  （当前 HEAD 为 `217995d`），须更新并随 keymap 同一次提交
+  （当前 HEAD 为 `ab76fd4`、README 2800 行），须更新并随 keymap 同一次提交
 
 ## 5.7 禁止使用 /tmp
 
