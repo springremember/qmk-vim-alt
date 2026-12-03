@@ -146,14 +146,14 @@ qmk-vim-fn
 │         ├── 段落移动 ──── {}
 │         └── 屏幕行 ────── gj / gk / gJ
 │
-├── ② fn 层规范【前提：键位以原厂 Fn 层为准】本项目不重新定义原厂键，只加 Fn+Caps
-│    ├── F1-F12 ─────── 沿用原厂（Air75 V2：Fn+F1..F12 = F1..F12；Fn+1..4 = BLE/2.4G）
-│    ├── 音量 ───────── 沿用原厂（Air75 V2 Mac 档 Fn+←/→；Win 档原厂为 RGB，本项目不改）
-│    ├── 亮度 ───────── 沿用原厂（同上；Air75 V2 Mac 档 Fn+↑/↓，Win 档原厂为 RGB）
-│    ├── 电量 ───────── 沿用原厂（Air75 V2 = Fn+`\`，BAT_SHOW；**不是** Fn+Space）
-│    ├── 蓝牙/无线 ───── 沿用原厂（Fn+Q/W/E/R = BLE1/2/3、2.4G）
-│    ├── 休眠/复位/RGB ── 沿用原厂（Air75 V2 复位 = Fn+`[` 长按 3s，不是 Fn+Esc）
-│    └── VIM_TOGGLE ─── Fn+Caps（本项目唯一新增；vim 开关）
+├── ② fn 层规范【本项目重新定义 Fn 层，不沿用原厂差异】
+│    ├── F1-F12 ─────── 本项目定义（Fn+1..0/-/= = F1..F12、Fn+空格=电量、Fn+方向=音量/亮度，两档一致）
+│    ├── 音量 ───────── 本项目统一：**Fn+←/→ = 音量减/加（Mac/Win 两档都必须可用）**
+│    ├── 亮度 ───────── 本项目统一：**Fn+↑/↓ = 屏幕亮度加/减（Mac/Win 两档都必须可用）**
+│    ├── 电量 ───────── Fn+`\` = BAT_SHOW；**不是** Fn+Space
+│    ├── 蓝牙/无线 ───── Fn+Q/W/E/R = BLE1/2/3、2.4G
+│    ├── 休眠/复位/RGB ── Fn+] 休眠、Fn+[ 长按复位；RGB 控制在 Fn+, / Fn+.
+│    └── VIM_TOGGLE ─── Fn+Caps（vim 开关）
 │
 └── ③ 鼠标模式（MOUSE 层）
      ├── 方向 ───────── h/j/k/l 与方向键 → KC_MS_* 指针移动（方向键按物理位置解析，§三.2）
@@ -459,7 +459,7 @@ vim 代码按 `default_layer` 动态取，**不做 Win→Mac 映射**（§4.5a�
     → **按住 Fn 时 Fn 功能原生生效，不再依赖 fn_reparse_process()**。
       两档各一层（Mac 30 / Win 31），cfg_fn_layer() 按 default_layer 取，
       不做 Win→Mac 映射（§4.5a）。
-    **Fn 层内容仍沿用原厂布局，本项目不强制覆盖**（2026-12-03 裁决）；
+    **Fn 层按本项目规格（§二.3）**；
     vim 只保证「不挡 Fn 组合」，不重画 Fn 层。
 
   vim 侧只剩一条约束：
@@ -1622,7 +1622,7 @@ g 前缀只认唯一的后续键 `g`；Z 前缀只认唯一的后续键 `Z`（Sh
 - **左右 `Shift`**（仅 vim 开启）：SHIFT 层上行为完全一致，但落在不同层号——左 Shift 进 `normal_shift_l_layer`（5）、右 Shift 进 `normal_shift_r_layer`（6）；字符选/行选共用 `visual_shift_layer`（14）/`visual_line_shift_layer`（17）。
 - **右 Shift + 数字 → F 区（任何模式）**：`1-9/0/-/=` 在右 Shift 按住时一律发 `F1..F12`（裸 F 键，不带 Shift），**优先于**所有层的数字位（计数、`$`/`^`、吞掉）——Insert / Normal / Visual / VLINE / 鼠标 / 操作符层全都成立（权威定义见 §2.9）。
 - **Caps（两档都必须是 Ctrl）**：Caps 位在 **Mac BASE(0) 与 Win BASE(2) 两档都映射 `KC_LCTL`**（另用 `caps_down` 记状态）；NORMAL 下额外 `layer_on(normal_ctrl_layer)`，Insert / Visual / VLINE 不叠 7 层。**不得照抄原厂 Win 档的 `KC_CAPS`**（`get_mods()` 看不到 Ctrl、7 层不打开）。Caps Lock 不保留，`Fn+Caps` = `VIM_TOGGLE`（§1.2 / §2.0.0）。
-- **Fn 层沿用原厂**：音量/亮度/媒体键等一律保留原厂映射，本项目只在原厂 Fn 层上改写少数必须的位（`Caps` 位写 `VIM_TOGGLE`），不重排、不新增 Fn 组合（见 §5.6 承接报告）。
+- **Fn 层按本项目规格（§二.3）**：数字行 F1-F12、Q/W/E/R=BLE、Fn+空格=电量、Fn+方向=音量/亮度、Fn+Caps=VIM_TOGGLE；其余保持原厂。
 
 #### 3.4.3 状态指示（RGB）
 
@@ -1680,10 +1680,10 @@ g 前缀只认唯一的后续键 `g`；Z 前缀只认唯一的后续键 `Z`（Sh
 
 > **前提**：这些键位依赖键盘自身的硬件与固件能力；键盘没有的能力，本规范不要求实现。
 >
-> **总原则（2026-12-03 裁决）：Fn 层完全沿用原厂，本项目不强制覆盖。**
-> 原厂 Fn 层是什么就照抄什么，Mac/Win 两档可以不同（差异属原厂事实，本项目不改）；
-> 本项目在 Fn 层**只新增一个键：Fn+Caps = VIM_TOGGLE**。
-> 音量/亮度/F 区/RGB/蓝牙/复位等一律按原厂走，本项目不接管、不重定义、不改键位。
+> **总原则（2026-12-04 修正）：本项目重新定义 Fn 层，不沿用原厂的档位差异。**
+> 音量/亮度必须在 Mac/Win 两档都可用（原厂 Win 档 Fn+方向是 RGB 控制，
+> 本项目改为音量/亮度）。F 区、蓝牙、复位、RGB 等按本规范重新定义，
+> 以本文件为准，不以原厂 keymap 为准。
 
 ## 二.0 底排约定（Space 右侧）
 
@@ -1743,7 +1743,7 @@ g 前缀只认唯一的后续键 `g`；Z 前缀只认唯一的后续键 `Z`（Sh
 ## 二.1 基础规则
 
 ```
-  规则 1 ──→ FN 层整层沿用原厂 keymap：本项目不重新定义、不覆盖、不拦截原厂任何键
+  规则 1 ──→ Fn 层按 §二.3 的规格定义（本项目明确列出的改，其余保持原厂）
   规则 2 ──→ 本项目在 Fn 层只新增 1 个键：Fn+Caps = VIM_TOGGLE
   规则 3 ──→ 原厂没有、本项目也做不到的，不做也不假装做
 ```
@@ -1775,34 +1775,38 @@ g 前缀只认唯一的后续键 `g`；Z 前缀只认唯一的后续键 `Z`（Sh
 
 ## 二.3 键位
 
-**FN 层整层沿用原厂 keymap；本项目只新增下面的 Fn+Caps。**
+**本项目重新定义 Fn 层的以下键位；未列出的保持原厂。**
 
 ```
-  【本项目唯一新增】
-    Fn+Caps       开关 vim（VIM_TOGGLE）
+  【本项目定义】Mac/Win 两档一致
+    Fn+1..0/-/=   F1..F12
+    Fn+Q/W/E/R    BLE1 / BLE2 / BLE3 / 2.4G
+                  （原厂放在数字行；本项目移到 Q/W/E/R，数字行让给 F1-F12）
+    Fn+空格       电量（BAT_SHOW）
+    Fn+←         音量减（KC_VOLD）
+    Fn+→         音量加（KC_VOLU）
+    Fn+↑         屏幕亮度加（KC_BRIU）
+    Fn+↓         屏幕亮度减（KC_BRID）
+    Fn+Caps      开关 vim（VIM_TOGGLE）
 
-  【全部沿用原厂】本项目不改，照抄键盘原 keymap（两档各自照抄，不要求一致）
-    F 区           按原厂。Air75 V2：Mac 档 Fn+F1..F12 = F1..F12；
-                   **Win 档 Fn 层数字区是媒体键（KC_BRID/KC_BRIU/KC_MUTE/KC_VOLD/KC_VOLU），
-                   没有 F1–F12**，本项目不补、不覆盖
-                   需要 F1–F12 时：任何模式下 右 Shift+数字 = F1..F10、右 Shift+- / = = F11/F12（§二.6）
-    音量/亮度      按原厂。Air75 V2：Mac 档 Fn+←/→ 音量、Fn+↑/↓ 亮度；
-                   Win 档原厂 Fn+方向键是 RGB_*（←RGB_MOD、↓RGB_VAD、→RGB_HUI、↑RGB_VAI），
-                   本项目不改，Win 档 Fn+方向键不发音量/亮度
-    电量、蓝牙/无线、休眠/唤醒、复位、RGB、bootloader 组合键
-                   → 以原厂 keymap 为准；本项目只要求这些功能仍然可用
+  【保持原厂】本项目不改
+    Fn+[         长按复位（DEV_RESET）
+    Fn+]         睡眠（SLEEP_MODE）
+    Fn+\         电量（BAT_SHOW）
+    Fn+M         侧灯控制层（MO(4)）
+    Fn+, / Fn+.  RGB 速度减 / 加
+    Fn+`         RGB_TEST
+    Fn+Backspace 电量数字（BAT_NUM）
+    顶排物理 F 键、媒体键、bootloader 组合键
 ```
 
-> 【本项目唯一新增】= 只加这一格，其余格子一律照抄原厂，不改一行。
-> 实现方式：在 Fn 层（Mac=30、Win=31）Caps 物理位置写 `VIM_TOGGLE`，由 §2.0.0 的 Fn 层置顶 / QMK 原生解析按物理位置读到。
-> **Fn+Caps 实现状态（2026-12-03）**：Mac 档（层 30）该位是 `VIM_TOGGLE`，**真机验证可用**；
-> Win 档（层 31）该位同样已是 `VIM_TOGGLE`（2026-12-03 已修，以代码 `keymap.c:72` 层 31 `[3,0]=VIM_TOGGLE` 为准）。
-> 规格：两档 Fn 层该位都写 `VIM_TOGGLE`。
-> Fn 是固件层的普通键，解析不依赖任何硬件特殊组合。
+> 实现位置：`keymap.c` 层 1（Mac Fn）/ 层 3（Win Fn）。
+> 数字行 = 第 2 排（`~ 1..0 - = Backspace` 那一行），不是顶排物理 F 区。
+> Fn+Caps 两档都写 `VIM_TOGGLE`（真机验证可用）。
 
 ## 二.4 处理顺序
 
-**FN 层沿用原厂，本规范只在 Fn 层加一个键**：
+**Fn 层按 §二.3 的规格**：
 
 ```
   按键按下后按这个顺序判断（QMK 的 process_record_user 钩子）
@@ -1832,14 +1836,14 @@ g 前缀只认唯一的后续键 `g`；Z 前缀只认唯一的后续键 `Z`（Sh
 ```
   vim 执行层 ─→ Fn 层按键不经过 vim 执行层
   Caps ──────→ BASE 两档 Caps=Ctrl（§1.2，两档已修）；Fn+Caps = VIM_TOGGLE
-  RGB ───────→ 原厂 Fn 层的 RGB 键（Air75 V2 Win 档方向键即 RGB），本项目不改
+  RGB ───────→ Fn+, / Fn+. = RGB 速度减/加；Fn+` = RGB_TEST（原厂）
   鼠标 ──────→ Fn 层无鼠标键
-  F 区 ──────→ 不从 Fn 层补；任何模式下 右 Shift+数字 = F1..F12（§二.6）
+  F 区 ──────→ Fn+1..0/-/= = F1..F12（§二.3）；另任何模式下 右 Shift+数字 = F1..F12（§二.6）
 ```
 
 ## 二.6 F 区入口：右 Shift + 数字（任何模式）
 
-> 为什么需要：Fn 层沿用原厂后，Air75 V2 Win 档 Fn 数字区是媒体键、没有 F1–F12。
+> 为什么需要：本项目的 Fn 层数字行也是 F1–F12（§二.3）；右 Shift+数字是第二入口，不依赖 Fn。
 > F1–F12 的入口因此独立于 Fn 层，任何模式（Insert / Normal / Visual / VLINE / 鼠标）都成立。
 
 ```
@@ -2192,7 +2196,7 @@ typedef struct {
 - **鼠标方向键 = 指针移动**：按物理位置解析成 `KC_MS_LEFT/DOWN/UP/RGHT`，按住持续移动、
   不退出鼠标模式（§三.2）；**鼠标 Space 按下即按住左键**（拖动），松开释放——
   **不做 200ms 判定**，不需要计时器（§三.1）
-- **Fn 层沿用原厂**（Mac 30 / Win 31）：不新增、不挪动 Fn 层键位，只在原厂 Fn 层的对应
+- **Fn 层按 §二.3 规格**（Mac 30 / Win 31）：
   物理位置写本项目键码（§3.4.1）
 - 运行期状态（不在配置头里，**非全集**）：`vim_enabled`、`caps_down`、`count`、`last_yank_kind`、
   `vim_indent_dir`、`mouse_mode`（进入前记录的模式层）、`esc_press_ts`（§1.1 的 3s 宽限）、
@@ -2766,7 +2770,7 @@ typedef struct {
   1  操作符层（ST_OP）Esc        → 只发 1 个 Esc
   2  可视模式 Shift+D / Shift+C  → 只作用于选区
   3  Ctrl+数字                    → 直接发宿主 chord（不经引擎）
-  4  Fn 层                        → 沿用原厂布局
+  4  Fn 层                        → 按 §二.3 规格
   5  右 Shift+数字                → F 区（任何模式）
   6  鼠标模式方向键               → 移动指针
   7  Caps                         → Ctrl 两档（Mac / Win 均映射 Ctrl）
