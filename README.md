@@ -2497,10 +2497,14 @@ typedef struct {
 ## 5.9 当前状态（2026-12-03）
 
 ```
-  固件版本    d28f6414（84,552 B，final10）——P1 dd/Shift 同 scan、P2 鼠标方向键、
-             P3 Shift+J/K 同 scan 三项已修
-  已验证      final10 主机探针 17/17（P1/P2/P3）+ 全量门禁全 PASS
+  固件版本    d28f6414（84,552 B，final10）
+             P1 dd / P2 鼠标方向键 / P3 Shift+J/K 的修复代码在 qmk_firmware
+             工作区（vim_keymap_common.c，未提交）
+  验证状态    子代理自报「主机探针 17/17 + 全量门禁 PASS」，主代理未独立复核
+             （该子代理在执行中被停止，验证脚本未归档）
   未验证      真机 0/25（U-01..U-25 全部未执行）
-  待修        Caps=Ctrl（Win 档）：层 2 `[3,0]` `KC_CAPS`→`KC_LCTL`；
+  待修        Caps=Ctrl（Win 档）：层 2 `[3,0]` 仍为 `KC_CAPS`，应为 `KC_LCTL`
+             修复代码提交 git
+             主代理独立复核 P1/P2/P3（探针 + 门禁）
              真机验证 U-01..U-25
 ```
