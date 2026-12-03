@@ -56,7 +56,7 @@
   二、fn 层规范 ──────────── 底排约定 / 基础规则 / 硬件前提 / 键位 / 处理顺序
   三、鼠标模式 ──────────── 进出 / 键位 / 滚轮 / 退出规则
   四、内部原理 ──────────── 命令怎么变按键 / 消费栈 / 修饰影子 / 归一化 / 键码表 / 多行
-  五、工程规范 ──────────── 文档先行 / 验收基线 / 测试规则 / 开发流程
+  五、工程规范 ──────────── 文档先行 / 验收基线 / 测试规则 / 开发流程 / 发布与当前状态
 ```
 
 ## 功能分类（定义）
@@ -281,13 +281,16 @@ qmk-vim-fn
 **原厂层占 0-15，vim 占 16-31**。QMK 开 `LAYER_STATE_32BIT`（32 层，不改核心）。
 
 **层号不写死**：每一层由 `vim_cfg` 的字段指定，换键盘只改配置。
+Mac/Win 两档各有自己的 BASE/FN 层（Air75 V2 是 Mac 0/1、Win 2/3），
+vim 代码按 `default_layer` 动态取，**不做 Win→Mac 映射**（§4.5a）。
 
 ```
   层号   字段                      名称            触发          内容
   ──────────────────────────────────────────────────────────────────────────────────────
   0-15   （原厂）                  原厂 16 层      键盘默认      NuPhy 原布局
-                                                              Mac：BASE=0、FN=1
-                                                              0-11 原厂使用，12-15 原厂未使用/预留空层
+                                                              Mac 档：BASE=0、FN=1（底排 Ctrl/Opt/Cmd）
+                                                              Win 档：BASE=2、FN=3（底排 Ctrl/Win/Alt）
+                                                              0-4 有内容，5-15 预留空层
   ──────────────────────────────────────────────────────────────────────────────────────
   16     normal_layer              NORMAL          TO(16)        普通：Vim 单键（2.1）
   17     normal_shift_l_layer      NORMAL_SHIFT_L  左 Shift 按住  普通：大写命令（2.2）
@@ -312,9 +315,12 @@ qmk-vim-fn
   （16-31 全部占满，没有预留）
 ```
 
-> 原厂层号按 **16 层（0-15）** 写：0-11 是原厂实际使用的层（Mac：base=0、Fn=1），
-> 12-15 原厂未使用，属**预留空层**。
-> 实际固件的 `DYNAMIC_KEYMAP_LAYER_COUNT = 12`（只存在 0-11）是实现细节，不影响本表编号。
+> 原厂层号按 **16 层（0-15）** 写：**0-4 有内容**
+> （0 BASE(Mac) / 1 FN(Mac) / 2 BASE(Win) / 3 FN(Win) / 4 原厂侧灯层），
+> **5-15 是预留空层**（原厂 12 层动态键图只存在 0-11，12-15 更是空层）。
+> 原厂/VIA 固件用 `DYNAMIC_KEYMAP_LAYER_COUNT = 12`（0-11）；
+> **vim 固件 `VIA_ENABLE=no` + `LAYER_STATE_32BIT`，32 层全部静态编入**，
+> 不使用动态键图（EEPROM 放不下 32 层）。
 
 **共 32 层**（原厂 0-15 + vim 16-31，vim 段 16-31 全部占满），QMK 开 `LAYER_STATE_32BIT`，不改核心。
 
@@ -329,7 +335,7 @@ qmk-vim-fn
   **19 层的开关 =（`caps_down` || 左右物理 Ctrl 任一按住）且当前是 NORMAL**，统一由 `update_ctrl_layer()` 刷新——
   不能各自无脑 layer_on/off，否则 Caps 与物理 Ctrl 同时按住时，后松的那个会把另一个还按着的 19 层关掉。
   这样 NORMAL 下 Caps+C 走 NORMAL_CTRL 的 Ctrl 语义（宿主收到 Ctrl+C），不会被当成 `c→C_OP`
-- 原厂层的层键（`MO` / `LT` / `TO` 等）全部指向原厂自己的层（0-11），
+- 原厂层的层键（`MO` / `LT` / `TO` 等）全部指向原厂自己的层（0-4），
   与 vim 层（16-31）**零冲突**
 - 前缀/操作符层由单键进入，非目标键**立即回原模式并重新识别**（见 §2.0.1）
 
@@ -368,7 +374,9 @@ qmk-vim-fn
 **Fn 激活时按物理位置重解析 fn 层**（否则 Fn 组合全失效）：
 
 ```
-  Fn 层 = 1，vim 层 = 16-31
+  Fn 层 = cfg_fn_layer()（Mac 档 1 / Win 档 3），vim 层 = 16-31
+  下文的 base_layer / fn_layer 都是 cfg_base_layer() / cfg_fn_layer() 的简写，
+  按 default_layer 动态取（§4.5a）；Win 档不得落到 Mac 的 0/1
   QMK 按层号从高到低解析，vim 层永远压住 Fn 层
   单靠「Fn 键写 KC_TRNS」不够——vim 层的 1-9 写的是 VIM_1..9（计数），
   Fn+1 会被层 16 的数字位挡住，到不了 Fn 层
@@ -1547,28 +1555,37 @@ g 前缀只认唯一的后续键 `g`；按到其它键则**回原模式并把该
   4                    Alt  Fn  Menu  Ctrl
 
   「Alt 位」是逻辑位置，不是物理键名：
-    Win 平台 → KC_RALT
-    Mac 平台 → KC_RCMD（右 Command，MOD_RGUI）
+    Win 档 → KC_RALT
+    Mac 档 → KC_RCMD（右 Command，MOD_RGUI）
+    右 Cmd / 右 Alt 只是普通修饰键，**不是 Mac/Win 切换键**
 
   鼠标入口固定在「Alt 位」：
     短按（< 200ms）→ 进出鼠标模式
-    长按（≥ 200ms）→ 当修饰键（Win: RAlt / Mac: RCmd）
+    长按（≥ 200ms）→ 当修饰键（Win 档: RAlt / Mac 档: RCmd）
 
-  例（Air75 V2）：
-    底排 Ctrl / Opt / Cmd / Space / Cmd / Fn / Ctrl / ← / ↓ / →
-    Space 右侧非方向键：Cmd / Fn / Ctrl（3 个）→ Alt 位 = 第一个 Cmd（右 Cmd）
+  例（Air75 V2，左三键随 Mac/Win 档不同）：
+    Mac 档底排（左→右）：Ctrl / Opt(LAlt) / Cmd(LGUI) / Space / Cmd / Fn / Ctrl / ← / ↓ / →
+    Win 档底排（左→右）：Ctrl / Win(LGUI) / Alt(LAlt) / Space / Alt / Fn / Ctrl / ← / ↓ / →
+    Space 右侧非方向键：Cmd|Alt / Fn / Ctrl（3 个）→ Alt 位 = 第一个 Cmd|Alt
 
-  Air75 V2 的右 Cmd 位：
-    原厂是 Mac/Win 切换键；本项目把它让位给鼠标入口 →
-    **原厂的 Mac/Win 切换功能取消**，改用 Mac 布局（base=0、Fn=1）一套键位；
-    长按该键仍当修饰键（Mac: RCmd）
+  Air75 V2 的 Mac/Win 档：
+    Mac/Win 是机身侧面**物理拨动开关**（SYS_MODE_PIN = C1，ansi.c:305-316），
+    不是右 Cmd；本项目保留该开关，两档各一套层，**不做 Win→Mac 映射**：
+      Mac 档：BASE=0、FN=1（底排 Ctrl / Opt / Cmd）
+      Win 档：BASE=2、FN=3（底排 Ctrl / Win / Alt）
+    vim 代码按 default_layer 动态取 BASE/FN
+    （vim_cfg.win_base_layer = 2、vim_cfg.win_fn_layer = 3，见 §2.0.0 / §4.5a）。
+    右 Cmd 位（Mac 档 RCmd / Win 档 RAlt）让位给鼠标入口：
+    短按进鼠标模式、长按发修饰（Mac: RCmd / Win: RAlt）
 ```
 
 **统计口径**：
 
 - 只统计 Space 右侧的**非方向键**；含原生方向键的键盘，方向键位不动
 - 右 `Shift` 通常在上一行，不计入
-- 左 `Alt` / `Opt` 不受本约定影响；本约定只约束 Space 右侧非方向键的逻辑键码
+- **左三键随 Mac/Win 档不同**（Mac: Ctrl / Opt / Cmd；Win: Ctrl / Win / Alt），
+  不在本约定的统计范围内，但 keymap 必须按档写对（照抄原厂各档底排）
+- 本约定只约束 Space 右侧非方向键的逻辑键码
 
 ## 二.1 基础规则
 
@@ -1882,8 +1899,10 @@ void vim_emit_restore_mods(void);                /* 发完恢复 */
 
 ```c
 typedef struct {
-    uint8_t base_layer;                    /* 0  原厂打字层 */
-    uint8_t fn_layer;                      /* 1  原厂 Fn 层 */
+    uint8_t base_layer;                    /* 0  Mac 档原厂打字层 */
+    uint8_t fn_layer;                      /* 1  Mac 档原厂 Fn 层 */
+    uint8_t win_base_layer;                /* 2  Win 档原厂打字层（0xFF = 无 Win 档） */
+    uint8_t win_fn_layer;                  /* 3  Win 档原厂 Fn 层（0xFF = 无 Win 档） */
     uint8_t normal_layer;                  /* 16 普通 */
     uint8_t normal_shift_l_layer;          /* 17 普通 + 左 Shift */
     uint8_t normal_shift_r_layer;          /* 18 普通 + 右 Shift */
@@ -1905,6 +1924,11 @@ typedef struct {
 
 **约束**：
 - 所有字段值必须两两不同（编译期 `_Static_assert` 或运行期启动检查）
+- **BASE/FN 按 `default_layer` 动态取**：`cfg_base_layer()` 在
+  `layer_state_cmp(default_layer_state, win_base_layer)` 为真时返回 `win_base_layer`，否则返回 `base_layer`；
+  `cfg_fn_layer()` 同理（见 2.0.0 的 Fn 重解析）。**不得在 `default_layer_state_set_user`
+  里把 Win 默认层映射回 Mac**——否则拨到 Win 档仍用 Mac 键位，Win/Alt 物理位置错乱
+  （2026-12-03 实机返工的根因）
 - 修饰层用 `layer_on/off` 手动管理（`LM()` 层号只有 4 位，装不下 17/18/19/26/29）
 - 层号范围 0-31（`LAYER_STATE_32BIT`，`layer_state_t` 为 32 位）
 - 鼠标 Shift 滚轮不走层：在 `mouse_layer` 内读 `get_mods()`（详见三.3）
@@ -2374,3 +2398,46 @@ typedef struct {
 
 - 报告与 keymap 同目录、同一次提交，不允许先合 keymap 后补报告
 - §5.2 验收基线把它列为必过项：缺报告视为**未适配完成**
+
+## 5.7 禁止使用 /tmp
+
+用户明确要求（2026-12-03 06:56:38）：开发过程中**不得使用 /tmp 作为工作目录**。
+所有工作文件（源码副本、编译产物、日志、报告）必须放在持久位置：
+
+```
+  ~/project/myqmk/air75-vim-work/（工作区：源码副本、日志、报告）
+  ~/qmk-build/（编译树）
+  ~/fnos/home/project/myqmk/（NAS：交付与备份）
+```
+
+原因：/tmp 会在重启/清理后丢失，导致「固件在哪」「哪一版是最终版」再次失忆；
+上一轮实现把产物放在 `/tmp/impl32-*` 已被用户明确禁止。
+
+## 5.8 固件产物与发布记录
+
+**产物路径**（交付以 NAS 为准，唯一权威）：
+
+```
+  ~/fnos/home/project/myqmk/air75-v2-firmware/nuphy_air75_v2_ansi_vim.bin
+```
+
+注意：`~/project/myqmk/air75-v2-firmware/` 是旧的 staging 副本（84,192 B），
+**不是交付物**，别拿错。
+
+**每次发布必须记录**：大小 + sha256 + ELF 的 text/data/bss。
+
+```
+  当前（2026-12-03）
+    大小      84,260 B
+    sha256    7ebe68b783fe4c0d6ac3fe6a10516891041ad7be2ac4b2fc398fa3e7a6a23d78
+    ELF       text 82666 / data 1576 / bss 10976
+```
+
+## 5.9 当前状态（2026-12-03）
+
+```
+  固件版本    7ebe68b7（84,260 B）——Win/Mac 布局正确 + Win 鼠标入口修复
+  已验证      静态/主机/编译门禁、ELF 段布局、Win/Mac 底排、鼠标触发码
+  未验证      真机 0/25（U-01..U-25 全部未执行）
+  待修        真机验证（U-01..U-25）；README 过时项已随本次提交修正
+```
