@@ -519,7 +519,7 @@ NORMAL 层 `.` 位放 `VIM_DOT`，`,` 位放 `VIM_COMMA`：
 
 ```c
 case VIM_DOT:
-    if (get_mods() & MOD_MASK_SHIFT) { kv_indent_gt(count ? count : 1); }
+    if (get_mods() & MOD_MASK_SHIFT) { kv_indent_gt(1); }   /* 缩进不允许带数字：固定 1 次 */
     return KV_CONSUMED;                                  /* 无 Shift 时是点重复/普通点号 */
 
 case VIM_COMMA:
@@ -528,7 +528,7 @@ case VIM_COMMA:
 ```
 
 - **不做 `>motion`**：省掉 INDENT 层（旧 24 层删除），不需要 `indent_dir` 变量
-- `>>` = Shift+`.`，`<<` = Shift+`,`；count 由 `3>>` 的 count 决定（默认 1）
+- `>>` = Shift+`.`，`<<` = Shift+`,`；**缩进不允许带数字**：无论前面有没有 count，固定缩进 1 次
 - 无 Shift 的 `.` / `,` 一律吞掉（不支持点重复与反向查找，§十四），只有 Shift 分支执行缩进
 
 #### 十、增强 Fn 层（15）
@@ -1400,7 +1400,7 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
 
 ```
   NORMAL `.` 位 = VIM_DOT，`,` 位 = VIM_COMMA
-  按下时若 get_mods() 带 Shift → kv_indent_gt/lt(count ? count : 1)
+  按下时若 get_mods() 带 Shift → kv_indent_gt/lt(1)（缩进不允许带数字）
   否则吞掉（不做点重复、不做反向查找）
   执行完仍在 NORMAL（不再切层）
 ```
@@ -2654,7 +2654,7 @@ typedef struct {
 
   缩进用（历史·8 层方案已删除，见 §2.0.0 §九）
   ─────────────────────────────────────────────────────
-  VIM_DOT / VIM_COMMA          NORMAL 的 . / , 位；Shift → kv_indent_gt/lt(count ? count : 1)
+  VIM_DOT / VIM_COMMA          NORMAL 的 . / , 位；Shift → kv_indent_gt/lt(1)（不允许带数字）
                                无 Shift 吞掉（不做点重复/反向查找）
   （旧 VIM_INDENT_* / VIM_OP_IND_* / VIM_OP_GT_* / LT_* 与 vim_indent_dir
     随 INDENT 层一起删除，仅在本表留作历史对照，不得再产出）
