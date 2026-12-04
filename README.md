@@ -62,7 +62,7 @@
 ### 1.2.2 层序与互斥
 
 ```
-按住右 Alt 时：  FUNCTION(15) > MOUSE(14) > 模式层 8-13 > 原厂 Fn(1/3) > BASE(0/2)
+按住右 Alt 时：  FUNCTION(15) > MOUSE(14) > 模式层 8-13 > 原厂 Fn > BASE（原厂层号见 5.8.8）
 ```
 
 - 模式层（NORMAL / VISUAL / VLINE / MOUSE）之间用 `TO()` 切换，**严格互斥、不嵌套**。
@@ -104,7 +104,7 @@ qmk-vim-alt
 │   ├── ←/→：音量 -/+；↑/↓：亮度 +/-；Space：电量
 │   ├── Q/W/R/T：蓝牙 1/2/3 + 2.4G
 │   └── 其余按键：吞掉（独占层）
-├── 原厂 Fn 层（1/3）
+├── 原厂 Fn 层（层号由配置定义）
 │   └── 完全保持原样：音量/亮度/BLE/电量/复位/侧灯/RGB/厂商码
 └── 鼠标模式（MOUSE 14）
     ├── h/j/k/l 与方向键：指针移动
@@ -243,7 +243,7 @@ BASE 层的 Esc 位写原生 Esc，模式层写 `VIM_ESC`；不要把组合码�
 - 按住 Caps 期间发左 Ctrl，松开即释放；与其他键组合等于 Ctrl+键。
 - **Caps Lock 不保留**，两个档位都一样。
 - 范围：Insert 与 Normal 下成立；Visual / VLINE 下模式层优先，字母仍按可视命令执行。
-- 原厂 Fn 层（1/3）的 Caps 位保持原厂，不改。
+- 原厂 Fn 层的 Caps 位保持原厂，不改。
 
 ### 2.1.4 开关
 
@@ -353,7 +353,7 @@ BASE 层的 Esc 位写原生 Esc，模式层写 `VIM_ESC`；不要把组合码�
 - 修饰键本身不吞，按下/松开都交给 QMK，影子负责记录。
 - **右 Alt 例外**：右 Alt 位被全局拦截进 FUNCTION(15)，不产生 RAlt/RGui 修饰（见第三章）。
 - 无方向键的键盘：按住 Ctrl/Alt/GUI 时 `h/j/k/l` 仍作方向键（`Ctrl+h` 发 `Ctrl+←`、`Win+h` 发 `Win+←`）。
-- 有方向键的键盘（如 Air75）直接透传 BASE 值，方向键组合用键盘自己的物理方向键。
+- 有方向键的键盘直接透传 BASE 值，方向键组合用键盘自己的物理方向键。
 
 ### 2.2.5 吞掉与透传
 
@@ -622,7 +622,7 @@ Home, Home, Shift+Down × 5, Shift+End, Shift+→, Ctrl+X
 
 **向上多行选择（`dk`）的特殊约束**：
 
-不能写成「`Shift+↑×N`，再 `Shift+↓×(N+1)`」：部分宿主（如 Chrome textarea）在选区越过锚点后，`Shift+↓` 会让选区塌回本行、只选中本行，从而少删上一行。正确做法：
+不能写成「`Shift+↑×N`，再 `Shift+↓×(N+1)`」：部分宿主编辑器在选区越过锚点后，`Shift+↓` 会让选区塌回本行、只选中本行，从而少删上一行。正确做法：
 
 ```
 Home, Home, Up × N, Home, Shift+Down × (N+1), Ctrl+X
@@ -733,7 +733,7 @@ QMK 一次 matrix scan 是自顶向下逐行处理的；修饰键的按下/松�
   - 松开：`layer_off(15)`，回当前模式层。
 - FUNCTION(15) 是**按住生效的独占功能层**，不是 Fn 层：
   - 右 Alt 按住时，除 3.3 列出的功能键外，其它键一律吞掉（不能打字、不能移动、不能用 Vim 命令）。
-  - 这与原厂 Fn 层（1/3）完全独立：FUNCTION 不参与 Fn，原厂 Fn 保持原样。
+  - 这与原厂 Fn 层完全独立：FUNCTION 不参与 Fn，原厂 Fn 保持原样。
 - 右 Alt 作为普通 Alt 修饰的用途被占用；需要右 Alt 原生组合时用左 Alt。
 
 ## 3.2 底排约定（Space 右侧）
@@ -760,18 +760,13 @@ Space 右侧（非方向键）从左到右：
 - 按住右 Alt 位再按 M → 进入鼠标模式
 - 按住右 Alt 位再按 V / 数字 / - / = / 方向键 / Space / Q/W/R/T → 见 3.3
 
-示例（Air75 V2）：
+双档键盘（Mac/Win 两套底排）的通用规则：
 
-- Mac 档底排（左→右）：Ctrl / Opt(LAlt) / Cmd(LGUI) / Space / Cmd / Fn / Ctrl / ← / ↓ / →
-- Win 档底排（左→右）：Ctrl / Win(LGUI) / Alt(LAlt) / Space / Alt / Fn / Ctrl / ← / ↓ / →
-- Space 右侧非方向键 3 个：Cmd|Alt / Fn / Ctrl → Alt 位 = 第一个 Cmd|Alt
-
-Air75 V2 的 Mac/Win 档由机身侧面**物理拨动开关**（SYS_MODE_PIN）决定，不是右 Cmd；本项目保留该开关，两档各一套层，**不做 Win→Mac 映射**：
-
-- Mac 档：BASE=0、FN=1
-- Win 档：BASE=2、FN=3
-- vim 代码按 `default_layer` 动态取 BASE/FN（见 5.8.8）
-- Caps 位两档 BASE 都写左 Ctrl（见 2.1.3）
+- 两档各写一套 BASE/FN 层，**不做 Win→Mac 映射**；
+- 两档的层号与底排键位由该键盘的配置和承接报告定义（见 5.8.8 / 5.6）；
+- Caps 位两档 BASE 都写左 Ctrl（见 2.1.3）；
+- vim 代码按 `default_layer` 动态取 BASE/FN（见 5.8.8）；
+- 档位切换由键盘自身的物理开关或原厂机制决定。
 
 统计口径：
 
@@ -814,7 +809,7 @@ Air75 V2 的 Mac/Win 档由机身侧面**物理拨动开关**（SYS_MODE_PIN）�
 - 该组合只由右 Alt 位触发；左 Alt 保持宿主原生行为（不参与 FUNCTION 层）。
 - FUNCTION 层优先于 MOUSE(14) 与所有模式层。
 
-## 3.4 原厂 Fn 层（1/3）
+## 3.4 原厂 Fn 层
 
 **总原则：原厂 Fn 层完全保持原样，本项目不做增强 Fn 层、不逐键重定义。**
 
@@ -824,35 +819,19 @@ Vim 模式下的 Fn 位写 `VIM_FN`：
 - 松开：`layer_off(原厂 Fn)` → `layer_move(记录的模层)`；
 - Fn 按住期间，原厂 Fn 层由 QMK 原生解析（Fn > BASE），原厂行为全部可用。
 
-Air75 V2 原厂 Fn 键位（两档各自保留，不要求一致）：
+**原厂 Fn 层逐键定义由各键盘自己的原厂固件决定，本规格不列举、不要求两档一致。**
 
-| 按键 | 原厂行为 |
-|---|---|
-| Fn + 1/2/3/4（数字行） | 蓝牙 1/2/3 + 2.4G（`LNK_BLE1/2/3`、`LNK_RF`） |
-| Fn + 顶排 | Mac 档：F1-F12；Win 档：媒体键（按档保留） |
-| Fn + 方向键 | RGB 灯效（`RGB_MOD` / `RGB_VAD` / `RGB_HUI` 等） |
-| Fn + `[` | 复位（`DEV_RESET`） |
-| Fn + `]` | 睡眠（`SLEEP_MODE`） |
-| Fn + `\` | 电量显示（`BAT_SHOW`） |
-| Fn + `M` | 侧灯控制层（`MO(4)`） |
-| Fn + `,` / `.` | RGB 速度 |
-| Fn + `C` | RGB 测试 |
-| Fn + `B` | 电量数字（`BAT_NUM`） |
-| Fn + `Space` | 原厂层透传（正常空格） |
-| 其余 | 原厂映射 |
-
-说明：
-
-- 上表以 Air75 V2 原厂固件为准；其它键盘按各自原厂 Fn 层保留。
-- 原厂 Fn 层的 Caps 位保持原厂，不被 Caps=Ctrl 改动。
-- 原厂没有、本项目也做不到的键，不做也不假装做。
+- 原厂 Fn 层的所有键位（无线/媒体/电量/复位/侧灯/RGB 等）保持原样；
+- 原厂 Fn 层的 Caps 位保持原厂，不被 Caps=Ctrl 改动；
+- 具体键位清单写入该键盘的承接报告（5.6），不写进本规格；
+- 原厂 Fn 层与 FUNCTION(15) 完全独立：FUNCTION 不参与 Fn，也不覆盖 Fn。
 
 ## 3.5 处理顺序
 
 按键按下后按以下顺序判断：
 
 1. **bootloader 键位**（最高优先级，本规范完全不介入）：
-   - 若键盘原厂有该组合（Air75 V2 为按住 Esc 插线进 DFU），不经过按键回调，本规范天然不介入。
+   - 若键盘原厂有该类组合键，它不经过按键回调，本规范天然不介入。
 2. **右 Alt 全局拦截**（Vim 开/关都成立）：
    - press：`layer_on(15)`，返回「已消费」（不产生 RAlt/RGui）；
    - release：`layer_off(15)`，返回「已消费」；
@@ -891,7 +870,7 @@ Air75 V2 原厂 Fn 键位（两档各自保留，不要求一致）：
 | RGB | Fn 的 RGB 键、侧灯保持原厂；状态指示色见 2.1.5 |
 | 鼠标 | `右 Alt+M`；原厂 Fn 层没有鼠标键 |
 | F 区 | `右 Alt+数字/-/=`；Fn+数字行保持原厂 |
-| 层栈 | 15 FUNCTION > 14 MOUSE > 8-13 模式层 > 原厂 Fn(1/3) > BASE(0/2) |
+| 层栈 | 15 FUNCTION > 14 MOUSE > 8-13 模式层 > 原厂 Fn > BASE |
 
 ## 3.8 实现约束
 
