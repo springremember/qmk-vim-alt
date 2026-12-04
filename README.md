@@ -681,7 +681,7 @@ Home, Home, Up × N, Home, Shift+Down × (N+1), Ctrl+X
 
 ### 2.10.2 同 scan 兜底（强制）
 
-QMK 一次 matrix scan 是自顶向下逐行处理的；修饰键的按下/松开与目标键落在同一次 scan 时，影子与 `get_mods()` 都可能还是旧值。凡「同一次 scan 内的修饰状态会改变键码解析」的判定，必须额外读**物理 raw matrix（去抖前）**补判：
+QMK 一次 matrix scan 是自顶向下逐行处理的；修饰键的按下/松开与目标键落在同一次 scan 时，影子与 `get_mods()` 都可能还是上一次扫描的值。凡「同一次 scan 内的修饰状态会改变键码解析」的判定，必须额外读**物理 raw matrix（去抖前）**补判：
 
 1. NORMAL 的 Shift 重解析（`dd`、`Shift+J/K`）；
 2. 鼠标模式 `Shift+J/K` 滚轮；
@@ -940,7 +940,7 @@ Air75 V2 原厂 Fn 键位（两档各自保留，不要求一致）：
 | `Enter` | 右键 |
 | `右 Alt+数字` | F 区（F1..F12；右 Alt 先压住 MOUSE 层，鼠标模式内也不退出） |
 
-**方向键必须按物理位置解析**：物理方向键在 MOUSE 层里可能落到 `KC_TRNS`（穿透到 BASE 的方向键），也可能被 MOUSE 层映射成滚轮旧映射。press 与 release 都要先按物理位置查 BASE 层得到方向键，再映射为鼠标方向码，并用同一物理位置配对。
+**方向键必须按物理位置解析**：物理方向键在 MOUSE 层里可能落到 `KC_TRNS`（穿透到 BASE 的方向键），也可能被 MOUSE 层映射成滚轮映射。press 与 release 都要先按物理位置查 BASE 层得到方向键，再映射为鼠标方向码，并用同一物理位置配对。
 
 这一步必须排在「是否鼠标键」判断之前，否则方向键会被当成「其它键」退出鼠标模式、或被当成滚轮。
 
@@ -1136,7 +1136,7 @@ Home ×2 + Shift+Down ×(n−1) + Shift+End + Shift+→ + Ctrl+X
 ```
 ~/fnos/home/project/myqmk/        NAS：交付与备份（唯一交付权威）
 ~/qmk-build/                      QMK 源码工作树：编译与未提交修改
-~/nuphy-qmk/                      旧实现参考（不用于当前构建）
+~/nuphy-qmk/                      参考实现（不用于当前构建）
 ```
 
 原因：`/tmp` 会在重启/清理后丢失，导致「固件在哪」「哪一版是最终版」失忆。
