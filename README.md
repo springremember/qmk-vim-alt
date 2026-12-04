@@ -523,7 +523,7 @@ case VIM_DOT:
     return KV_CONSUMED;                                  /* 无 Shift 时是点重复/普通点号 */
 
 case VIM_COMMA:
-    if (get_mods() & MOD_MASK_SHIFT) { kv_indent_lt(count ? count : 1); }
+    if (get_mods() & MOD_MASK_SHIFT) { kv_indent_lt(1); }   /* 缩进不允许带数字：固定 1 次 */
     return KV_CONSUMED;
 ```
 
@@ -695,6 +695,7 @@ VIA 管 0-7，8-15 静态隔离。Shift/Ctrl/右 Shift/g/缩进全部用 `get_mo
   按下 VIM_FN ──→ 记 saved_mode_layer = 当前最高层
                   layer_move(BASE) → layer_on(Fn 1/3) → layer_on(15)
   松开 VIM_FN ──→ layer_off(15) → layer_off(Fn) → layer_move(saved_mode_layer)
+                  （特例：Fn 按住期间若 vim 已被关闭，释放后回 BASE，不回 saved_mode_layer）
 
   按下期间没有 vim 模式层，所以：
     ✗ 不存在「TO 会清掉 Fn 层」的问题（TO 根本发不出来）
@@ -1928,8 +1929,8 @@ g 前缀只认唯一的后续键 `g`；Z 前缀只认唯一的后续键 `Z`（Sh
     Fn+Caps      开关 vim（VIM_TOGGLE）
 
   【其余全部 KC_TRNS → 原厂 Fn 层（1/3），本项目不改】
-    Fn+数字行          原厂映射（本项目不覆盖；旧文档称 Air75 原厂为 BLE/2.4G，
-                       需真机核对——不把「原厂是 F 区」当既定事实）
+    Fn+数字行          原厂 BLE/2.4G 映射（2026-12-04 用户确认：Air75 原厂 Fn+数字行是 BLE，
+                       不是 F1-F12）。本项目不覆盖；F1-F12 的稳定入口是右 Shift+数字（§二.6）。
     Fn+其余字母/组合   原厂映射，本项目不逐一列举、也不搬位置
     Fn+空格            原厂电量
     Fn+[ / ] / \      原厂复位 / 睡眠 / 电量
