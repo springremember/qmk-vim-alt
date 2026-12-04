@@ -16,7 +16,7 @@
              要提测/发布 → 第五章
 
   怎么用上   刷带 vim 的固件 → 开机即 Insert（vim 默认开启），直接打字
-             想回到普通键盘：按 Fn+Caps 关掉
+             想回到普通键盘：按 右 Alt+V 关掉
 ```
 
 ## 术语小抄（第一次看先扫一遍）
@@ -81,7 +81,7 @@ qmk-vim-fn
 │    │    │    ├── 移动键 ──── h/j/k/l→箭头、w/b/e→Ctrl+方向、0→VIM_0（Home，近似）
 │    │    │    ├── 层键码 ──── i/a/o/p/u/s/x→VIM_*（x 见 VIM_X）
 │    │    │    │             （J/X/W/B/E/P/I/A/O/D/C/Y/S/G/$/^/=/V/>/< 是 Shift 组合，
-│    │    │    │               由 get_mods() 运行时判，见 §2.0.0 §五；旧 SHIFT 层已删除）
+│    │    │    │               由 get_mods() 运行时判，见 §2.0.0 §四；旧 SHIFT 层已删除）
 │    │    │    │             （d/c/y/>/< → 各进对应操作符层；1-9→glue 记录计数）
 │    │    │    ├── 其他按键 ── 字母/符号吞掉（例外：Bksp/Space/-/Shift+=// 见 §3.4.2；Enter/Tab/F 区/媒体键透传）；Esc→VIM_ESC（§1.1）
 │    │    │    └── 修饰符 ──── Shift/Ctrl 用 get_mods() 判，Alt/GUI 读影子 vim_glue_mods()；
@@ -101,7 +101,7 @@ qmk-vim-fn
 │    │    │
 │    │    ├── 普通的 SHIFT【历史层 17/18 已删除：Shift 由 get_mods() 运行时判】
 │    │    │    ├── 白名单 ─── d/c/y/w/b/e/s/j/g/x/p/i/a/o + v/./, += + 4/6（按物理位置）；= → 下一行行首（§2.2）
-│    │    │    ├── 右 Shift 数字 → F 区（**任何模式**都先按物理位置判：右 Shift+1..0/-/= → F1..F12，§2.9）
+│    │    │    ├── 右 Alt → FUNCTION(15)（独占：V 开关 Vim、数字/-/= F 区、M 鼠标；§二.3）
 │    │    │    ├── 同 scan 兜底 ─ 左右 Shift 与目标键落在同一次 matrix scan 时读物理 raw matrix 补判（§4.3a）
 │    │    │    ├── V ────────→ 进入可视行模式（VISUAL_LINE）
 │    │    │    └── 回退 ───── 松开 Shift 回 NORMAL
@@ -141,22 +141,22 @@ qmk-vim-fn
 │         ├── 搜索/查找 ─── ? n N f t m * # % 与反引号/单引号跳转（`/` 只发 Ctrl+F，不做搜索）
 │         ├── 宏/寄存器 ─── @ / " / Ctrl+R
 │         ├── 替换模式 ──── R
-│         ├── 跳转 ──────── N（搜索下一个）/ 计数+G（G 已提供：文档末，见 §2.0.0 §五）
+│         ├── 跳转 ──────── N（搜索下一个）/ 计数+G（G 已提供：文档末，见 §2.0.0 §四）
 │         ├── 命令行/分屏 ─ : （`.` 点重复**不支持**，见 §3.4.4）
 │         ├── 段落移动 ──── {}
 │         └── 屏幕行 ────── gj / gk / gJ
 │
-├── ② fn 层规范【原厂 Fn 不动，本项目只加 ENHANCED_FN(15) 覆盖层】
-│    ├── 覆盖键 ─────── Fn+←/→ = 音量减/加；Fn+↑/↓ = 亮度加/减（覆盖原厂 RGB）
-│    ├── VIM_TOGGLE ─── Fn+Caps（写在 15 层）
-│    ├── 其余 ───────── KC_TRNS 放行原厂 Fn：无线/电量/复位/休眠/侧灯/RGB/厂商码
-│    └── F1-F12 ─────── 稳定入口是 右 Shift+数字（§二.6）；Fn+数字行保持原厂
+├── ② fn 层规范【原厂 Fn 原样，不做增强 Fn 层；右 Alt 是 FUNCTION(15) 独占层】
+│    ├── Fn（VIM_FN）── 临时切 layer_move(BASE)+layer_on(原厂 Fn)，松开回模式层
+│    ├── FUNCTION(15) ─ 右 Alt 全局拦截：V 开关 Vim、数字 F 区、M 鼠标、其余 KC_NO
+│    ├── 原厂 Fn ───── 音量/亮度/BLE/电量/复位/休眠/侧灯/RGB/厂商码全部原样
+│    └── F1-F12 ─────── 右 Alt+数字/-/=（§二.6）；Fn+数字行保持原厂
 │
 └── ③ 鼠标模式（MOUSE 层）
      ├── 方向 ───────── h/j/k/l 与方向键 → KC_MS_* 指针移动（方向键按物理位置解析，§三.2）
      ├── 滚轮 ───────── Shift+J/K → 滚轮上下
      ├── 按键 ───────── Space → 左键（**按下即按住**，无 200ms 延迟）、Enter → 右键
-     └── 进出 ───────── 底排 Alt 位短按进出
+     └── 进出 ───────── 右 Alt+M（层 15 的 M 位，§二.3）
 ```
 
 ---
@@ -206,8 +206,8 @@ qmk-vim-fn
   只由「Normal 空闲按 Esc 回 Insert」开启
   窗口内再按 Esc ──→ 真 Esc，并重置计时
   窗口过期后再按 ──→ 按 Insert 的规则处理（回 Normal）
-  其余进 Insert 的路径（开机即 Insert、Fn+Caps 开启、`i/a/I/A/o/O`、`cc/S`、`c/s`、Visual `c/s`）都没有宽限
-  （Fn+Caps 的切层在松开 Fn 之后执行，§二.4）
+  其余进 Insert 的路径（开机即 Insert、右 Alt+V 开启、`i/a/I/A/o/O`、`cc/S`、`c/s`、Visual `c/s`）都没有宽限
+  （右 Alt+V 的切层在 V 按下时立即执行，§1.2）
   （vim 默认开启，开机即 Insert——见 §1.2）
 ```
 
@@ -238,35 +238,35 @@ qmk-vim-fn
    │
    ├── 单击 ────→ Caps = Ctrl（按下发左 Ctrl，松开释放）
    │
-   └── Fn + Caps ─→ VIM_TOGGLE ──→ 开关 vim
+   └── 右 Alt + V ─→ VIM_TOGGLE ──→ 开关 vim（层 15 的 V 位）
 ```
 
 **Caps = Ctrl**：
 - 按住 Caps 期间发左 Ctrl；松开即释放
 - 与其他键组合 = Ctrl+键（如 Caps+C = Ctrl+C）
-- **范围**：Insert 与 NORMAL 下成立（NORMAL 下 `Caps+f`/`Caps+b` 由 `get_mods()` 判为 Ctrl 后走 Vim 翻页，见 §2.0.0 §五）；
+- **范围**：Insert 与 NORMAL 下成立（NORMAL 下 `Caps+f`/`Caps+b` 由 `get_mods()` 判为 Ctrl 后走 Vim 翻页，见 §2.0.0 §四）；
   Visual / VLINE 下模式层优先，字母仍按可视命令（此时 Caps+C 是「修改选区」，不是 Ctrl+C）
 
 **Caps Lock 不保留**：**规格（2026-12-03 已实现）**是 Caps 位移在两档都恒为 Ctrl（vim 关闭时也是 Ctrl）——承接报告 C-01
 已确认的取舍，不是缺陷。
 **交付状态（2026-12-03 已修）**：Mac/Win 两档 BASE 层 Caps 位均为 `KC_LCTL`，以源码为准
-（`keymap.c` 层 0/2 的 Caps 位 = `KC_LCTL`；层 1/3 的 Caps 位 = `VIM_TOGGLE`），Win 档不再有 Caps Lock。
+（`keymap.c` 层 0/2 的 Caps 位 = `KC_LCTL`；原厂 Fn 层 1/3 的 Caps 位保持原厂 `KC_CAPS`），Win 档不再有 Caps Lock。
 
 **实现约束（2026-12-03，已修）**：Caps 位在 **Mac/Win 两档 BASE 层（0/2）**都必须映射为 `KC_LCTL`，
 **Win 档不得照抄原厂的 `KC_CAPS`**（Air75 原厂 Win 底排的 Caps 位就是 `KC_CAPS`）。
 两档现已同为 `KC_LCTL`（2026-12-03 23:08 修复，以源码为准）。修复前的 final10 曾出现：
 Mac 档 Caps=Ctrl 正确，Win 档 Caps=原生 Caps Lock——根因是层 2 的 `[3,0]` 写了 `KC_CAPS`，
-宿主收到的是 Caps Lock、Caps+字母不是 Ctrl+字母；两档现在都写 `KC_LCTL`，`get_mods()` 直接可见（§2.0.0 §五），不再需要 `caps_down` 推断。
+宿主收到的是 Caps Lock、Caps+字母不是 Ctrl+字母；两档现在都写 `KC_LCTL`，`get_mods()` 直接可见（§2.0.0 §四），不再需要 `caps_down` 推断。
 
-**默认状态（规格）**：vim 默认开启，开机即 Insert，不需要先按 Fn+Caps。
+**默认状态（规格）**：vim 默认开启，开机即 Insert，不需要先按任何开关。
 真机项见承接报告 §④ 的 U-14 / ESC-22。
 
-**Fn + Caps**：
-- 开关 vim
-- 开启 = 从 Insert 起
-- 关闭 = 禁用 vim（恢复普通键盘）
-- **按住 Fn 期间**只翻转 `vim_enabled`；8 层方案下 Fn 已把 vim 模式层临时切走（§二.4），
-  松开 Fn 后若有翻转，统一 `layer_move(BASE)`（开启从 Insert 起、关闭回普通键盘）
+**右 Alt + V（VIM_TOGGLE）**：
+- 开关 vim（层 15 的 V 位；右 Alt 全局拦截，不产生 RAlt/RGui）
+- 开启 = 从 NORMAL 起（`layer_move(NORMAL)`）
+- 关闭 = 禁用 vim，回 BASE（恢复普通键盘）
+- **VIM_TOGGLE 后层 15 已被 `layer_move` 清掉**：右 Alt 还按着，但后续按键走目标模式——
+  这是已知且可接受的边界（§2.0.0 §九 第 2 条），松开右 Alt 时 `layer_off(15)` 是空操作
 
 ### 1.3 灯光
 
@@ -303,361 +303,200 @@ Mac 档 Caps=Ctrl 正确，Win 档 Caps=原生 Caps Lock——根因是层 2 的
     按住 Shift          ──→ get_mods() 判为 Shift，glue 走大写分支（见 2.2）
 ```
 
-### 2.0.0 唯一权威层表（8 层定稿，2026-12-04）
+### 2.0.0 唯一权威层表（8 层定稿，2026-12-04 18:15）
 
-> **2026-12-04 用户定稿：8 层方案。** 本节**整体取代**此前的 32 层表（vim 占 16-31）
-> 与 16 层方案；旧编号一律视为历史，对应关系见 §2.0.0a。
-> 层号、职责划分、构建配置**以本节为准**，其余章节与本节冲突时以本节为准。
+> **2026-12-04 18:15 用户定稿：8 层方案（v2）。** 本节整体取代此前所有层表描述
+> （32 层方案「vim 占 16-31」、16 层方案、以及 2026-12-04 早先的「ENHANCED_FN(15) 增强 Fn」8 层方案）。
+> 层号、职责划分、构建配置、开关入口**以本节为准**；旧层号对照见 §2.0.0a。
 
 #### 一、QMK 基础事实
 
-```
-  层（layer）  = layer_state | default_layer_state 的**最高置位 bit**
-                 32 位位图（LAYER_STATE_32BIT），同一时刻只有最高位的层说了算
-  _kb → _user  嵌套委托：键盘层 keymap.c 的 process_record_kb 先处理，
-                 不得结论时 return false，落到用户层 process_record_user
-  return false 吞键：process_record_user 返回 false 会短路 process_action，
-                 该键不再进入 QMK 原生 action 管线（不发宿主）
-```
+- 一个矩阵，两份快照（raw_matrix/matrix），时间戳去抖
+- 层 = layer_state | default_layer_state 最高置位 bit；layer_on/off 天然叠加，TO() 的互斥是 layer_move() 重写位图
+- _kb → _user 是嵌套委托，_user 默认返回 true
+- return false 吞键短路 process_action
+- 按下查 keymaps[layer][row][col] 并缓存，抬起取缓存，不重新查层
 
-#### 二、核心分工
-
-**层管静态映射，glue 管组合与序列。零状态机、零 emit 队列。**
-
-| 职责 | 归属 |
-|---|---|
-| 模式（NORMAL / VISUAL / VLINE / MOUSE） | 层，`TO()` 严格互斥 |
-| 单键指令、h/j/k/l 方向键 | 层，原生连发 |
-| 操作符 d/c/y 的目标键 | 独立操作符层（9/10/11），各放自己的键码 |
-| 计数 | glue 的 `count` 变量，单数字 1-9，后按覆盖 |
-| g 前缀 | `g_pending` 变量，不占层 |
-| Shift / Ctrl / 右 Shift 大小写分流 | `get_mods()` 运行时判，不占层 |
-| 缩进 `>>` / `<<` | `VIM_DOT` / `VIM_COMMA`，glue 读 Shift 分流 |
-| 命令 → 键序列 | glue 同步成对发键，无队列、无 `wait_ms` |
-| 未完成命令回退 | `VIM_PASSTHRU` + 物理位置重解析 |
-
-#### 三、构建配置
+#### 二、构建配置
 
 ```makefile
 VIA_ENABLE = yes
 LAYER_STATE_32BIT = yes
-DYNAMIC_KEYMAP_LAYER_COUNT = 8    # VIA 只管 0-7
+DYNAMIC_KEYMAP_LAYER_COUNT = 8    # VIA 管 0-7，vim 层 8-15 静态隔离
 ```
 
-| 层 | 管理方式 | VIA 可见 |
-|---|---|---|
-| 0-7 | 动态键图（EEPROM） | ✅ |
-| 8-15 | 静态编入（flash） | ❌ |
-| 16-31 | 空 | ❌ |
-
-> **为什么 8-15 静态**：VIA 的动态键图上限是 `DYNAMIC_KEYMAP_LAYER_COUNT`，EEPROM 放不下
-> 更多层；vim 层是固件行为的一部分，不交给用户改键，故放 8-15 静态编入。
-> `LAYER_STATE_32BIT` 仍然开启（未来扩展 + 原厂 0-4 之外的编号空间），但**本项目只定义 0-15**，
-> 16-31 留空，不得再把 vim 层放到 16 以上。
-
-> **配置约束（P2-5）**：`vim_cfg` 只约束 vim 代码；keymap 里 `TO(模式层)` 的层号必须与
-> `vim_cfg` 对应字段一致（用宏/常量，避免双份硬编码）。只改 `vim_cfg` 而不同步 keymap 的
-> `TO()`，模式切换就会指错层（或落到空层）。
-
-#### 四、8 层表
+#### 三、8 层表
 
 | 层 | 名称 | 触发 | 承担 |
 |---|---|---|---|
-| 8 | NORMAL | `TO(8)` | Vim 单键；d/c/y → `TO(9/10/11)`；g → `g_pending`；`.`/`,` 放 `VIM_DOT`/`VIM_COMMA`；Fn 位写 `VIM_FN` |
-| 9 | D_OP | `TO(9)` | `VIM_OP_D*` |
-| 10 | C_OP | `TO(10)` | `VIM_OP_C*` |
-| 11 | Y_OP | `TO(11)` | `VIM_OP_Y*` |
-| 12 | VISUAL | `TO(12)` | 字符选；d/c/y 终结符；g → `g_pending`；Shift 用 `get_mods()` 判；Fn 位写 `VIM_FN` |
-| 13 | VLINE | `TO(13)` | 行选；同上 |
-| 14 | MOUSE | `TO(14)` | 鼠标 |
-| 15 | ENHANCED_FN | `VIM_FN` | 只放 vim 特有键，其余 `KC_TRNS` 放行原厂 Fn 层 |
+| 0-7 | 原厂 + VIA | 原厂 | VIA 可编辑 |
+| 8 | NORMAL | TO(8) | Vim 单键；d/c/y → TO(9/10/11)；g → g_pending；`.`/`,` → VIM_DOT/VIM_COMMA；Fn 位 VIM_FN |
+| 9 | D_OP | TO(9) | VIM_OP_D* |
+| 10 | C_OP | TO(10) | VIM_OP_C* |
+| 11 | Y_OP | TO(11) | VIM_OP_Y* |
+| 12 | VISUAL | TO(12) | 字符选；d/c/y 终结符；g → g_pending |
+| 13 | VLINE | TO(13) | 行选；同上 |
+| 14 | MOUSE | TO(14)（由层 15 的 M 触发） | 鼠标 |
+| 15 | FUNCTION | 右 Alt 全局拦截 | V → VIM_TOGGLE；1-0/-/= → F1-F12；M → VIM_MOUSE_ENTER；其余 KC_NO 独占 |
 
-**原厂层（原位不动，0-7 段）**：
+**FUNCTION=15 必须最高**，压住 MOUSE（14）及所有模式层；MOUSE=14 次高，TO() 进入时已清掉其他层。
 
-```
-  层   名称                 说明
-  ─────────────────────────────────────────────────────────────────────────────
-  0    BASE (Mac)           NuPhy 原布局（Mac 档，底排 Ctrl/Opt/Cmd）
-  1    FN (Mac)             原厂 Fn 层（本项目不再重定义，§二）
-  2    BASE (Win)           NuPhy 原布局（Win 档，底排 Ctrl/Win/Alt）
-  3    FN (Win)             原厂 Fn 层（与层 1 各自保持原厂）
-  4    原厂侧灯层           Fn+M 打开（MO(4)），SIDE_* 控制侧灯
-  5-7  （空）               预留；VIA 可寻址但不放功能
-  ─────────────────────────────────────────────────────────────────────────────
-  8-15 见上表                静态编入，VIA 不可见
-  16-31（空）                不定义
-```
+#### 四、核心机制
 
-**层序（QMK 按层号从高到低解析）**：`vim(8-15) > 原厂侧灯(4) > 原厂 Fn(1/3) > BASE(0/2)`。
-**Fn 是例外**：按住 Fn 时 vim 模式层被 `layer_move` 切走，层栈变成
-`ENHANCED_FN(15) > 原厂 Fn(1/3) > BASE(0/2)`（§二.4），不再需要物理位置重解析。
+| 机制 | 实现 |
+|---|---|
+| 模式切换 | TO() 严格互斥 |
+| 操作符 | 独立层 9/10/11，各放自己的目标键码，glue 零分流 |
+| 计数 | count 变量，单数字 1-9，后按覆盖，不乘积 |
+| g 前缀 | g_pending 变量，不占层 |
+| 大小写 | get_mods() & MOD_MASK_SHIFT，左右 Shift 都行 |
+| 右 Alt 全局拦截 | → layer_on(15)，不产生 MOD_RALT/MOD_RGUI |
+| Vim 开关 | 右 Alt+V → VIM_TOGGLE，开从 NORMAL 起、关回 BASE |
+| F 区 | 右 Alt+数字/-/= → KC_F1-KC_F12，层 15 里直接映射 |
+| 鼠标入口 | 右 Alt+M → layer_off(15) + TO(14)，记 mouse_return_layer |
+| 缩进 | VIM_DOT/VIM_COMMA + get_mods() 判 Shift，只做 >>/<< |
+| Fn | VIM_FN → layer_move(BASE) + layer_on(原厂Fn)，模式层让位，不做增强 Fn 层 |
+| 发键 | 同步成对，无队列、无 wait_ms；del_mods 清修饰再发 |
+| 回退 | VIM_PASSTHRU + 物理位置重解析 |
+| 消费栈 | 存物理位置（row/col），跨层松开也能匹配 |
+
+#### 五、层 15 独占的细节
+
+- 除 V/数字/-/=/M/自定义位外，全部 KC_NO，右 Alt 按住时不能打字、移动、用 Vim 命令
+- glue 的 switch 必须显式 `case KC_NO: return KV_CONSUMED`，防止 KC_NO 误走 VIM_PASSTHRU 重解析被还原成模式层的键
+- 右 Alt 按住时 h/j/k/l/d/c/y 被吞，符合「独占功能层」语义
+- 右 Alt 松开即 layer_off(15)，回当前模式层
+
+#### 六、明确不支持
+
+H/M/L、%、*/#、命名寄存器、宏录制 q、. 重复、zz/zt/zb、>motion、d3w/c2w、12dd、VISUAL 的 o/>/</~/gv/:
+
+#### 七、从起点到终点的关键决策
+
+| 决策 | 从 | 到 |
+|---|---|---|
+| 架构 | 状态机 + emit 队列 | 全层化 + 两个变量 |
+| 层数 | 16 层 | 8 层 |
+| 层号 | 16-23 | 8-15 |
+| VIA | VIA_ENABLE=no | VIA_ENABLE=yes + DYNAMIC_KEYMAP_LAYER_COUNT=8 |
+| Fn | 增强 Fn 层（放行） | 临时切到原厂 Fn，不做增强层 |
+| Vim 开关 | Fn+Caps | 右 Alt+V |
+| 右 Shift | 全局拦截 | 恢复 KC_RSFT，正常大写 |
+| 右 Alt | 普通修饰 / 鼠标入口 | 全局拦截进层 15，独占 |
+| 鼠标入口 | 右 Alt 短按/长按 200ms | 右 Alt+M，删除周期检查 |
+
+#### 八、仍需烧板确认的三件事
+
+| # | 待确认 | 不通过的后果 |
+|---|---|---|
+| 1 | EEPROM 容量（≈1.4KB） | 降 DYNAMIC_KEYMAP_LAYER_COUNT = 6 |
+| 2 | VIA 对 LAYER_STATE_32BIT 兼容 | 换 LAYER_STATE_16BIT + 换层号 |
+| 3 | 原厂静态 keymap 8-11 是否为空 | 非空则 vim 层覆盖，可接受或换层号 |
+
+#### 九、实现时容易踩的六个坑
+
+1. VIM_PASSTHRU 递归深度：加计数器，超过 2 层放弃，防意外循环
+2. VIM_TOGGLE 后层 15 已清：TO(8) 的 layer_move 清掉 15，右 Alt 还按着但后续按键走目标模式——可接受，文档说明
+3. fn_temporary_switch 置位顺序：layer_on(原厂Fn) 之前置位，layer_move(saved_mode) 之后清零
+4. 消费栈跨层匹配：存物理位置不存键码，TO() 清层后出栈仍有效
+5. 无线 UART 满时阻塞：9dd 约 60 个报告同步发，无线下测是否卡顿
+6. 层 15 的 KC_NO 在 glue 里必须显式 case：走 VIM_PASSTHRU 会把独占层解析回模式层的键
+
+#### 十、迁移顺序
+
+| 阶段 | 内容 | 验证 |
+|---|---|---|
+| 1 | 构建配置：VIA_ENABLE=yes、LAYER_STATE_32BIT=yes、DYNAMIC_KEYMAP_LAYER_COUNT=8 | VIA 显示 0-7、EEPROM 不超限 |
+| 2 | 建 8 层，单键搬家，ST_IDLE 下非操作符 KV_PASSTHROUGH | 单键行为不变 |
+| 3 | 归一化表 + 准入查层 | dw/dh 正确 |
+| 4 | 操作符层 + VIM_PASSTHRU 重解析 | dw/dd/3dw 正确 |
+| 5 | VISUAL/VLINE + g_pending | v/d/y/c/gg 正确 |
+| 6 | 右 Alt 拦截 + 层 15 独占 | 右 Alt+V/M/数字全部正确 |
+| 7 | Fn 临时切走 + 放行原厂 Fn | 组合全部可用 |
+| 8 | 全局搜 time_after32 / timer_elapsed32 | 49.7 天无溢出 |
+
+#### 十一、一句话总纲
+
+8 层定稿：NORMAL=8 到 FUNCTION=15，VIA 管 0-7、vim 层 8-15 静态隔离。右 Alt 全局拦截进层 15（独占：V 开关 Vim、数字 F 区、M 进鼠标、其余 KC_NO），右 Shift 恢复 KC_RSFT 正常大写。Shift/Ctrl/g/缩进全部用 get_mods() 和 g_pending 变量，不占层。Fn 临时切到原厂 Fn，不做增强层。零状态机、零 emit 队列、零周期钩子、同步成对发键、VIM_PASSTHRU 重解析回退、消费栈存物理位置。产品定位「Vim 的 55%」
+
+#### 十二、层写法与 Esc 位约定（实施规则）
 
 **层写法铁律（vim 8-15 通用，漏一条就有键不可达）**：
 
 ```
   1. Fn 键的位置写 `VIM_FN`（模式层 8/12/13/14 都要）
-     → 不能写 KC_TRNS 后指望原厂 MO(fn_layer)：vim 模式下 Fn 走增强 Fn 层（§二）
+     → 不能写 KC_TRNS 后指望原厂 MO(fn_layer)：vim 模式下 Fn 走 VIM_FN 临时切换
      → 也不能写 KC_NO，否则 Fn 组合在 vim 模式下全失效
-  2. Esc 位按下面「Esc 位统一约定」写：模式层 8-14 写 `VIM_ESC`，15 层写 `KC_TRNS`
+  2. Esc 位按下面「Esc 位统一约定」写
   3. 要透传的键写 `KC_TRNS`，明确要吞的才写 `KC_NO`
-     → 透传：F 区 / 媒体键 / 原厂层键（MO / LT / TO）落到 BASE
-     → 吞掉：白名单外的字母与符号（§2.1「吞掉」清单）
-  4. 操作符层（9/10/11）的非目标格写 `VIM_PASSTHRU`，**不能写 KC_NO**
-     → 否则按键回调只拿到 KC_NO，拿不回原键，无法回退重解析
-
-  例外（这些格是真实映射，既不是透传也不是吞）：
-    1-9 计数位（VIM_1..VIM_9）、4/6 位的 $ ^、白名单内的键、
-    以及 §3.4.2 在 Normal 下直接绑定的那几个键
+  4. 操作符层（9/10/11）的非目标格写 `VIM_PASSTHRU`，不能写 KC_NO
+  5. FUNCTION(15) 是右 Alt 独占层：除 V/数字/-/=/M/自定义位外**全部显式 KC_NO**，
+     不能写 KC_TRNS（否则按住右 Alt 时按键落回模式层）
 ```
-
-> 记忆法：`KC_TRNS` = 这格不接管（继续往低层找）；`KC_NO` = 这格吞掉；
-> `VIM_PASSTHRU` = 这格不接管，但请 glue 按物理位置重新识别。
-> 写错不会报错，只会表现成「某个键在某个模式下没反应」或「操作符回退后键丢了」。
 
 **Esc 位统一约定（vim 层 8-15）**：
 
 ```
-  模式层（8 / 9 / 10 / 11 / 12 / 13 / 14）的 Esc 位一律写 `VIM_ESC`；
-  增强 Fn 层（15）的 Esc 位写 `KC_TRNS`（Fn 按住时回原厂 Fn/BASE 的 Esc）；
-  不能写 KC_NO——否则 §1.1 的判定收不到 Esc 键码，Esc 会被无声吞掉。
+  模式层（8 / 9 / 10 / 11 / 12 / 13）的 Esc 位写 `VIM_ESC`；
+  MOUSE（14）的 Esc 不写 VIM_ESC：按 §三.4 退出规则处理；
+  FUNCTION（15）是右 Alt 独占层：Esc 位写 `KC_NO`（右 Alt 按住时 Esc 被吞）。
 
   收到 VIM_ESC 后按 §1.1 的判定表处理：
     NORMAL 空闲      → press 吞、release 发真 Esc 并进 Insert + 开 3s 宽限期
     Visual / VLINE   → 退选区回 NORMAL，补发恰好 1 个 Esc
-    操作符（9/10/11）→ 退出未完成命令回 NORMAL，**只发这 1 个 Esc 就结束**
-                       （2026-12-03 裁决；g 前缀不是层，见 §八）
+    操作符（9/10/11）→ 退出未完成命令回 NORMAL，只发这 1 个 Esc 就结束
 ```
 
-> **「发 1 个 Esc」≠「裸 Esc」**：修饰键按下时不吞（§五）。本项目的「真 Esc」只表示
-> **发 1 次 Esc 键码、不吞掉**；修饰剥不剥离按路径不同（代码现状）：
-> Visual/VLINE、操作符、Normal 空闲这三条走 `send_plain_tap()`（`clear_mods()` → tap →
-> `set_mods(saved)`），宿主收到裸 Esc；Ctrl/Alt/GUI+Esc 走宿主和弦路径，**保留**物理修饰。
-> Normal+Shift+Esc 的最终结果由宿主决定（§1.1 的 `~`/`` ` `` 仅限 Insert）。
+**glue 的 KC_NO 例外（层 15）**：`case KC_NO: return KV_CONSUMED` 必须显式写出，
+防止 KC_NO 误走 `VIM_PASSTHRU` 重解析被还原成模式层的键（§2.0.0 §五 / §九 第 6 条）。
 
-#### 五、修饰键与右 Shift
-
-**Shift / Ctrl / 右 Shift 全部不占层，运行时判定**：
-
-```c
-static inline bool shift_active(void) { return (get_mods() & MOD_MASK_SHIFT) != 0; }
-static inline bool ctrl_active(void)  { return (get_mods() & MOD_MASK_CTRL)  != 0; }
-```
-
-- **Shift**：`D`/`C`/`Y`/`W`/`B`/`E`/`G`/`X`/`P`/`A`/`I`/`O` 等大写命令由 `get_mods()` 判；
-  需要 Shift 的符号（`$` `^` `=`）同样在 glue 里判 Shift，**不再有 NORMAL_SHIFT 层**。
-- **Ctrl**：`f`/`b` 在 glue 入口判 `ctrl_active()`：按住 → 发 PageDown/PageUp；否则按普通命令处理。
-  **不再有 NORMAL_CTRL 层**，也不再需要为其余 82 键显式写 BASE 值。
-- **右 Shift 不占层**：透传 `KC_RSFT`；按住右 Shift 时 `get_mods()` 自然带 `MOD_RSFT`。
-- **右 Shift + 数字/`-`/`=` → F 区**：`process_record_user` 入口判
-  `get_mods() & MOD_MASK_RSFT`，`del_mods(MOD_RSFT)` 后 `tap_code16(KC_F1..KC_F12)`，再恢复。
-  **优先级最高**，先于任何层映射与 vim 逻辑；任何模式都成立（§二.6）。
-
-```c
-/* 入口第一判：右 Shift + 数字 → F 区（任何模式） */
-if (record->event.pressed && (get_mods() & MOD_MASK_RSFT)) {
-    int fkey = rsft_digit_to_fkey(record->event.key);
-    if (fkey) {
-        uint8_t saved = get_mods();
-        del_mods(MOD_MASK_RSFT);
-        tap_code16(fkey);
-        set_mods(saved);
-        return false;                 /* 吞掉原键，F 区已发 */
-    }
-}
-```
-
-> 左 Shift+数字保持宿主原生行为（符号），不参与 F 区。
-> 代价：右 Shift 下 4/6 不再是 `$`/`^`（发 F4/F6）；要打 `$`/`^` 用左 Shift。
-
-#### 六、操作符层（9/10/11）
-
-**每个操作符层只放自己的目标键码，glue 零分流**：
-
-| 层 | w 位 | j 位 | d 位（自叠） |
-|---|---|---|---|
-| D_OP (9) | `VIM_OP_DW` | `VIM_OP_DJ` | `VIM_OP_DD` |
-| C_OP (10) | `VIM_OP_CW` | `VIM_OP_CJ` | `VIM_OP_CC` |
-| Y_OP (11) | `VIM_OP_YW` | `VIM_OP_YJ` | `VIM_OP_YY` |
-
-- 执行完：d/y → `TO(8)`；c → `TO(BASE)`（进 INSERT）
-- 非目标键 → `TO(8)`，`VIM_PASSTHRU` 按**物理位置**重解析
-- **操作符之后不支持计数**：`d3w` 打不出来，只能写 `3dw`（数字位在操作符层不记 count，吞掉）
-- 操作符层里 Shift 用 `get_mods()` 判：`d$` vs 数字（4 位）、`dG` vs `dgg`（g 位）
-
-#### 七、VISUAL / VLINE（12/13）
-
-- `d`/`c`/`y` 是**终结符**，按下即执行（不再等第二个键）
-- VISUAL 没有操作符层，也没有 SHIFT 层
-- Shift 用 `get_mods()` 判（`D`/`C`/`$`/`^`/`G` 等）
-- `g` → `g_pending = true`，下一个 `g` 执行 `Ctrl+Shift+Home`（扩选到文档首）
-- 移动键 → `VIM_VIS_*`，glue 发 `Shift+方向` / `Ctrl+Shift+方向`，按 count 重复
-- 退出：`VIM_ESC` 退选区回 8；`y` 回 8；`c` 进 INSERT
-
-#### 八、g 前缀（`g_pending` 变量，不占层）
-
-```c
-case VIM_G:
-    if (get_mods() & MOD_MASK_SHIFT) { kv_g_upper(); }   /* G：Ctrl+End */
-    else { g_pending = true; }
-    return KV_CONSUMED;
-
-/* 入口：任何键先看 g_pending */
-if (g_pending) {
-    g_pending = false;
-    if (kc == VIM_G) { kv_gg(); }                        /* gg：Ctrl+Home */
-    else { /* 回原模式，按物理位置重识别该键（VIM_PASSTHRU 同路径） */ }
-}
-```
-
-- `g_pending` 在**切模式、Esc、命令执行后**清零
-- 不占层：旧 `g_normal`(20) / `g_visual`(27) / `g_vline`(30) 三层删除
-- g 之后按非 g 键：回到原模式重新识别该键（等同 `VIM_PASSTHRU` 的重解析路径）
-
-#### 九、缩进（只做 `>>` / `<<`）
-
-NORMAL 层 `.` 位放 `VIM_DOT`，`,` 位放 `VIM_COMMA`：
-
-```c
-case VIM_DOT:
-    if (get_mods() & MOD_MASK_SHIFT) { kv_indent_gt(1); }   /* 缩进不允许带数字：固定 1 次 */
-    return KV_CONSUMED;                                  /* 无 Shift 时是点重复/普通点号 */
-
-case VIM_COMMA:
-    if (get_mods() & MOD_MASK_SHIFT) { kv_indent_lt(1); }   /* 缩进不允许带数字：固定 1 次 */
-    return KV_CONSUMED;
-```
-
-- **不做 `>motion`**：省掉 INDENT 层（旧 24 层删除），不需要 `indent_dir` 变量
-- `>>` = Shift+`.`，`<<` = Shift+`,`；**缩进不允许带数字**：无论前面有没有 count，固定缩进 1 次
-- 无 Shift 的 `.` / `,` 一律吞掉（不支持点重复与反向查找，§十四），只有 Shift 分支执行缩进
-
-#### 十、增强 Fn 层（15）
-
-`VIM_FN` 按下时临时切层：`15 > 原厂 Fn(1/3) > BASE(0/2)`。
-15 层只放 vim 要覆盖的键，其余 `KC_TRNS` 放行原厂 Fn 层。详见 **§二（fn 层规范）**。
-
-```c
-case VIM_FN:
-    if (record->event.pressed) {
-        saved_mode_layer = get_highest_layer(layer_state);
-        layer_move(cfg_base_layer());
-        layer_on(cfg_fn_layer());
-        layer_on(enhanced_fn_layer);      /* 15 */
-    } else {
-        layer_off(enhanced_fn_layer);
-        layer_off(cfg_fn_layer());
-        layer_move(saved_mode_layer);
-    }
-    return KV_CONSUMED;
-```
-
-- 用 `layer_state_set_user` 的 `fn_temporary_switch` 标志区分「模式切换」和「Fn 临时切走」
-  （前者要清 count、清 g_pending；后者不清）
-- 原厂 Fn 层的厂商量子码由 QMK 原生处理，本项目不拦截
-
-#### 十一、计数（单数字 1-9）
-
-- `count = digit` **直接赋值**，后按覆盖，不累积、不乘积（`3d2w` 执行 2 个词）
-- 清零：切模式、Esc、命令执行完；**进操作符层不清**（`3dd` 靠这个）
-- 透传键（F 区 / Tab / Enter）不清；方向键归一化成 `VIM_H/J/K/L` 会消费 count
-- 数字 `0`：`VIM_0` 是「行首」命令，不是计数 0（计数只有 1-9）
-
-#### 十二、消费栈与重解析
-
-- 按下被吞 → 物理位置压栈；松开到来 → 出栈匹配释放
-- 栈里存**物理位置**（row/col），不存键码
-- `VIM_PASSTHRU`：操作符/前缀层非目标键 → 切回原模式，按物理位置重解析
-- **不开启 `STRICT_LAYER_RELEASE`**，不用 `process_record_nocache`
-
-#### 十三、发键规则
-
-- **同步成对发键**，无队列、无 `wait_ms`
-- 发键前 `del_mods(get_mods())` 清物理修饰，发完恢复
-- 例外：归一化方向键**保留** Ctrl/Alt/GUI，只清 Shift
-- 单报告和弦；多行 Shift 选择用 `mod_on` / `mod_off`（按住 Shift 再连发 Down）
-
-#### 十四、明确不支持
-
-`H`/`M`/`L`、`%`、`*`/`#`、命名寄存器、宏录制 `q`、`.` 重复（作为独立功能）、
-`zz`/`zt`/`zb`、`>motion`、VISUAL 的 `o`/`>`/`<`/`~`/`gv`/`:`、`d3w`/`c2w`、`12dd`
-→ 对应位写 `KC_NO` 或吞掉，不假装支持。
-
-> 说明：`<<`/`>>` 的**单行缩进**支持（§九），但 `>` 后接 motion（`>j`、`>ip`）不支持。
-> 计数上限单数字（1-9），`12dd` 的两位数计数不支持。
-
-#### 十五、迁移顺序
-
-```
-  1. 构建配置 → VIA 显示 0-7、EEPROM 不超限
-  2. 建 8 层，单键搬家 → ST_IDLE 下非操作符 KV_PASSTHROUGH 单键行为不变
-  3. 归一化表 + 准入查层 → dw/dh 正确
-  4. 操作符层 + VIM_PASSTHRU 重解析 → dw/dd/3dw 正确
-  5. VISUAL/VLINE + g_pending → v/d/y/c/gg 正确
-  6. 增强 Fn 层 + 放行原厂 Fn 组合 → 全部可用
-  7. 右 Shift+数字→F 区、>>/<< → 边缘键正确
-  8. 全局搜 time_after32 / timer_elapsed32 → 49.7 天无溢出
-```
-
-#### 十六、和 16 层方案的对比
-
-| | 16 层 | 8 层 |
-|---|---|---|
-| 左右 Shift 层 | 17/18 | 删，`get_mods()` 判 |
-| NORMAL_CTRL | 19 | 删，`get_mods()` 判 |
-| g 前缀层 | 20/27/30 | 删，`g_pending` 变量 |
-| 缩进层 | 24 | 删，只做 `>>`/`<<` |
-| 可视 Shift 层 | 26/29 | 删，`get_mods()` 判 |
-| 右 Shift 层 | — | 不占层，入口判 `MOD_MASK_RSFT` |
-| 增强 Fn 层 | — | 新增，放行原厂 Fn |
-| VIA 隔离 | 无 | 有（VIA 管 0-7，8-15 静态） |
-| 合计 | 16 | 8 |
-
-#### 十七、一句话总纲
-
-**8 层定稿**：`NORMAL=8 + D_OP=9 + C_OP=10 + Y_OP=11 + VISUAL=12 + VLINE=13 + MOUSE=14 + ENHANCED_FN=15`。
-VIA 管 0-7，8-15 静态隔离。Shift/Ctrl/右 Shift/g/缩进全部用 `get_mods()` 和 `g_pending` 变量，不占层。
-增强 Fn 层通过临时切层 `15 > 原厂Fn > BASE` 放行原厂行为，只放音量/亮度/VIM_TOGGLE。
-零状态机、零 emit 队列、同步成对发键、`VIM_PASSTHRU` 重解析回退。计数单数字后按覆盖，
-操作符之后不支持计数。
-
-### 2.0.0a 层号历史对照（2026-12-04 前的旧编号）
+### 2.0.0a 层号历史对照与已删除机制
 
 > §2.1–§2.10d、§三、§四里若还出现下列旧层号，**一律按本表理解**；
 > 行为描述仍有效，**层号已失效**（旧编号是 32 层方案的产物，不能再写进 keymap）。
 > 需要改代码时以 §2.0.0 为准。
 
-| 旧层号 | 旧名称 | 8 层方案下的归属 |
+| 旧层号 | 旧名称 | 8 层方案（v2）下的归属 |
 |---|---|---|
 | 16 | NORMAL | **8** NORMAL |
-| 17 / 18 | NORMAL_SHIFT_L / R | 删除 → `get_mods()` 判 Shift（§五） |
-| 19 | NORMAL_CTRL | 删除 → `get_mods()` 判 Ctrl（§五） |
-| 20 | g_normal | 删除 → `g_pending` 变量（§八） |
+| 17 / 18 | NORMAL_SHIFT_L / R | 删除 → `get_mods()` 判 Shift（§2.0.0 §四） |
+| 19 | NORMAL_CTRL | 删除 → `get_mods()` 判 Ctrl（§2.0.0 §四） |
+| 20 | g_normal | 删除 → `g_pending` 变量（§2.0.0 §四） |
 | 21 | D_OP | **9** D_OP |
 | 22 | C_OP | **10** C_OP |
 | 23 | Y_OP | **11** Y_OP |
-| 24 | INDENT | 删除 → `VIM_DOT`/`VIM_COMMA` 读 Shift（§九） |
+| 24 | INDENT | 删除 → `VIM_DOT`/`VIM_COMMA` 读 Shift |
 | 25 | VISUAL | **12** VISUAL |
-| 26 | VISUAL_SHIFT | 删除 → `get_mods()` 判 Shift（§七） |
-| 27 | VISUAL_G | 删除 → `g_pending` 变量（§八） |
+| 26 | VISUAL_SHIFT | 删除 → `get_mods()` 判 Shift |
+| 27 | VISUAL_G | 删除 → `g_pending` 变量 |
 | 28 | VLINE | **13** VLINE |
-| 29 | VLINE_SHIFT | 删除 → `get_mods()` 判 Shift（§七） |
-| 30 | VLINE_G | 删除 → `g_pending` 变量（§八） |
+| 29 | VLINE_SHIFT | 删除 → `get_mods()` 判 Shift |
+| 30 | VLINE_G | 删除 → `g_pending` 变量 |
 | 31 | MOUSE | **14** MOUSE |
-| — | （新增） | **15** ENHANCED_FN（§十 / §二） |
+| 15 | ENHANCED_FN（早先 8 层方案） | **FUNCTION（右 Alt 全局拦截的独占层，不再是 Fn 覆盖层）** |
 | 0-4 | BASE/FN/侧灯（原厂） | 不变（VIA 管 0-7） |
-| 5-15 | 空/预留 | 5-7 空；8-15 改为 vim（§四） |
+| 5-7 | 空/预留 | 5-7 空；8-15 为 vim/FUNCTION |
 | 16-31 | vim 段 | **全部空置**，不再使用 |
 
 **同时删除的旧机制**（不要在新代码里复活）：
 
 ```
-  ✗ fn_reparse_process() 按物理位置重解析 Fn  → 由 ENHANCED_FN(15) 层栈取代（§二）
-  ✗ vim_move_layer_or_defer 按住 Fn 推迟切层  → Fn 按住时 vim 层已被 layer_move 切走
-  ✗ update_shift_layers() / update_ctrl_layer() 修饰层管线 → 无修饰层，get_mods() 直读
-  ✗ NORMAL 层为 Ctrl 档显式写 82 个 BASE 值      → 无 19 层，透传即 BASE
-  ✗ indent_dir 变量                              → 只做 >>/<</，方向由键位区分
-  ✗ g 前缀的三套独立层                           → 单一 g_pending
+  ✗ ENHANCED_FN(15) 覆盖层 + 用 KC_TRNS 放行原厂 Fn 的写法
+      → 层 15 改为 FUNCTION：右 Alt 全局拦截、独占，除 V/数字/-/=/M 外全 KC_NO
+  ✗ Fn+Caps → VIM_TOGGLE
+      → 改为 右 Alt+V（层 15 的 V 位）；Fn 层 Caps 位恢复原厂
+  ✗ 右 Shift 全局拦截 F 区（MOD_MASK_RSFT + 数字 → F1-F12）
+      → 右 Shift 恢复 KC_RSFT，普通大写；F 区改 右 Alt+数字（层 15 直接映射）
+  ✗ 右 Alt 短按/长按 200ms 判定（含 matrix_scan_user 周期检查、RS_STACK）
+      → 删除；鼠标入口改为 右 Alt+M（VIM_MOUSE_ENTER）
+  ✗ 增强 Fn 层的音量/亮度覆盖（Fn+方向）
+      → 不做增强层；原厂 Fn 原样可用
+  ✗ fn_reparse_process() / vim_move_layer_or_defer / update_shift_layers() / update_ctrl_layer()
+      → 无修饰层、无 Fn 重解析；VIM_FN 只做临时整栈切换
+  ✗ indent_dir 变量 / g 前缀三套独立层 / NORMAL 层显式写 82 个 BASE 值
+      → 只做 >>/<<；单一 g_pending；无 19 层
 ```
+
 ### 2.0.1 层互斥与切层丢弃
 
 **层互斥（QMK 原生 `TO()`）**：
@@ -693,16 +532,16 @@ VIA 管 0-7，8-15 静态隔离。Shift/Ctrl/右 Shift/g/缩进全部用 `get_mo
 
 ```
   按下 VIM_FN ──→ 记 saved_mode_layer = 当前最高层
-                  layer_move(BASE) → layer_on(Fn 1/3) → layer_on(15)
-  松开 VIM_FN ──→ layer_off(15) → layer_off(Fn) → layer_move(saved_mode_layer)
+                  layer_move(BASE) → layer_on(原厂 Fn 1/3)
+  松开 VIM_FN ──→ layer_off(原厂 Fn) → layer_move(saved_mode_layer)
                   （特例：Fn 按住期间若 vim 已被关闭，释放后回 BASE，不回 saved_mode_layer）
 
   按下期间没有 vim 模式层，所以：
     ✗ 不存在「TO 会清掉 Fn 层」的问题（TO 根本发不出来）
     ✗ 不需要 fn_reparse_process() 按物理位置重解析
     ✗ 不需要 vim_move_layer_or_defer 推迟切层
-    ✓ 原厂 Fn 层（1/3）与 15 层都按 QMK 原生层序解析：15 > Fn > BASE
-    ✓ 15 层没写的键 KC_TRNS 自然落到原厂 Fn，原厂也没写再落到 BASE
+    ✓ 原厂 Fn 层（1/3）按 QMK 原生层序解析：Fn > BASE，原厂行为全部可用
+    ✓ 不做增强 Fn 层：层 15 是右 Alt 的 FUNCTION 独占层，不参与 Fn
   区分「模式切换」与「Fn 临时切走」用 fn_temporary_switch 标志
   （见 §二.4；前者清 count/g_pending，后者不清）。
 ```
@@ -798,13 +637,13 @@ VIA 管 0-7，8-15 静态隔离。Shift/Ctrl/右 Shift/g/缩进全部用 `get_mo
    │    │    ├── p → VIM_P    u → VIM_U    s → VIM_S
    │    │    ├── x → VIM_X（删字符，glue 按 count 重复）
    │    │    ├── w/b/e → VIM_W/B/E（单键发 Ctrl+箭头；有计数/操作符时交 glue 当目标）
-   │    │    └── . / , → `VIM_DOT` / `VIM_COMMA`（无 Shift 吞掉：不做点重复/反向查找；Shift = >>/<<，见 §2.0.0 §九）
+   │    │    └── . / , → `VIM_DOT` / `VIM_COMMA`（无 Shift 吞掉：不做点重复/反向查找；Shift = >>/<<，见 §2.0.0 §四）
    │    │
    │    └── 3b. 前缀与计数
    │         ├── 操作符 ── d → TO(delete_op_layer)   c → TO(change_op_layer)   y → TO(yank_op_layer)
    │         └── 计数 ───── 数字 1-9 → VIM_1..VIM_9（glue 只记 count）
-   │                        （右 Shift 按着时一律让位：1-9/0/-/= 发 F 区，见 §2.9；
-   │                          该判定**优先于任何层映射**，也不记 count）
+   │                        （右 Alt 按着时走层 15：1-9/0/-/= 发 F 区，见 §二.6；
+   │                          层 15 独占，不记 count）
    │
    ├── 4. 其他按键
    │    ├── 其他字母 ──→ 吞掉（不发宿主）
@@ -814,10 +653,10 @@ VIA 管 0-7，8-15 静态隔离。Shift/Ctrl/右 Shift/g/缩进全部用 `get_mo
    │    │                  `-` → `VIMK_UP_HOME`（发 Up,Home）、`/` → `VIMK_FIND`（发 Ctrl+F）
    │    ├── Esc ───────→ VIM_ESC（press 吞、release 按 §1.1 判定，见 §2.0.0 Esc 约定）
    │    ├── 非 vim 键（F 区 / 媒体键 / 功能键）──→ 透传
-   │    └── Fn 位 ─────→ VIM_FN（临时切增强 Fn 层栈 15 > 原厂 Fn > BASE，§二.4）
+   │    └── Fn 位 ─────→ VIM_FN（临时 layer_move(BASE)+layer_on(原厂 Fn)，§二.4）
    │
    └── 5. 修饰符情况（Shift/Ctrl 不占层，运行时判）
-        ├── Shift ────→ get_mods() 判：大写命令/符号由 glue 分流（§2.0.0 §五）
+        ├── Shift ────→ get_mods() 判：大写命令/符号由 glue 分流（§2.0.0 §四）
         ├── Ctrl ─────→ get_mods() 判：f/b 走 Vim 翻页；其余键透传 BASE 值（§2.3 为历史键表）
         ├── Alt ──────→ 运行时读影子 `vim_glue_mods()`：按住 Alt 时该键直接发 BASE 值
         ├── GUI ──────→ 运行时读影子 `vim_glue_mods()`：按住 GUI 时该键直接发 BASE 值
@@ -844,7 +683,7 @@ VIA 管 0-7，8-15 静态隔离。Shift/Ctrl/右 Shift/g/缩进全部用 `get_mo
 > **Fn 位必须写 `VIM_FN`**：模式层（8/12/13/14）里 Fn 那颗物理键若按「白名单外吞掉」
 > 写成 `KC_NO`，Fn 组合（音量 / 亮度等）全部失效；写 `KC_TRNS` 则会被 vim 层的
 > `KC_NO` 挡住、到不了 BASE 的 `MO(fn_layer)`——这就是 §2.0.0「层写法铁律」第 1 条。
-> 8 层方案统一写 `VIM_FN`，由 glue 切 `15 > 原厂 Fn > BASE` 层栈（§二.4）。
+> 8 层方案统一写 `VIM_FN`，由 glue 做 `layer_move(BASE)+layer_on(原厂 Fn)` 的临时切换（§二.4）。
 
 **触发**：`TO(normal_layer)`
 
@@ -884,9 +723,9 @@ VIA 管 0-7，8-15 静态隔离。Shift/Ctrl/右 Shift/g/缩进全部用 `get_mo
    │    ├── 6 → VIM_CARET  ──→ ^（行首第一个非空白）
    │    ├── = → VIM_DOWN_HOME ─→ 下一行行首（Down + Home）
    │    ├── 其余数字/符号 → KC_NO（吞掉，防漏出 !@# 等字符）
-   │    ├── 右 Shift + 数字/符号 → F 区，优先于上面的映射（见 §2.9）
-   │    │   代价：右 Shift 下 4/6 不再是 $ ^（发 F4/F6）；要打 $ ^ 请改用左 Shift
-   │    └── 左右 Shift 只有「F 区」这一处不同，其余行为完全一致
+   │    ├── 右 Alt + 数字/符号 → F 区（层 15 直接映射，见 §二.6）
+   │    │   （右 Shift 不拦截：Shift+4/6 正常发 $ ^）
+   │    └── 左右 Shift 行为完全一致，没有任何 F 区例外
    │
    ├── 5. 其他字母
    │    └── 白名单外一律吞掉（不发宿主）；`z` 位写 `LSFT(KC_Z)`（宿主收到大写 Z，**不是** ZZ 前缀）
@@ -902,8 +741,8 @@ VIA 管 0-7，8-15 静态隔离。Shift/Ctrl/右 Shift/g/缩进全部用 `get_mo
 > 因此**真机上 `ZZ` 不会保存、`.` 不会点重复**；要启用需改层映射（未做）。
 
 **8 层方案（历史层已删除）**：不再有 SHIFT 层，也不 `layer_on/off`；Shift 按住时由 `get_mods()` 判，
-由 glue 走大写/符号分支（§2.0.0 §五）。除「右 Shift + 数字位 → F 区」（§2.9）这一例外外，
-左右 Shift 行为完全一致。下面的键表仅说明「Shift 按住时哪些键要可达」。
+由 glue 走大写/符号分支（§2.0.0 §四）。左右 Shift 行为完全一致，没有 F 区拦截
+（F 区入口是 右 Alt+数字，§二.6）。下面的键表仅说明「Shift 按住时哪些键要可达」。
 
 **Esc 位例外**：Shift 按住时 Esc 仍在 NORMAL 层的 `VIM_ESC` 位上，
 按 Esc 后走 §1.1 的 Normal 空闲判定（真 Esc + 进 Insert + 开 3s 宽限期）——
@@ -944,11 +783,11 @@ VIA 管 0-7，8-15 静态隔离。Shift/Ctrl/右 Shift/g/缩进全部用 `get_mo
 
 **8 层方案（历史层已删除）**：不再有 CTRL 层，也不 `update_ctrl_layer()`；
 `ctrl_active() = get_mods() & MOD_MASK_CTRL` 在 glue 入口判。
-Caps 位两档都写 `KC_LCTL`，按 Caps 时 `get_mods()` 直接可见 Ctrl（§2.0.0 §五）。
+Caps 位两档都写 `KC_LCTL`，按 Caps 时 `get_mods()` 直接可见 Ctrl（§2.0.0 §四）。
 
 **Caps 恒为左 Ctrl（Mac/Win 两档强制一致）**：Caps 位在 BASE(0) 与 BASE(2) 都写 `KC_LCTL`；
 2026-12-03 真机曾出现 Win 档该位为 `KC_CAPS` 的 bug，**已修**：Win BASE（层 2）Caps 位 = `KC_LCTL`、
-Win Fn（层 3）Caps 位 = `VIM_TOGGLE`；若误写 `KC_CAPS`，`get_mods()` 看不到 Ctrl，Ctrl 语义全部失效。
+原厂 Fn 层（1/3）Caps 位保持原厂 `KC_CAPS`；vim 开关改为 右 Alt+V（层 15），不再占用 Fn+Caps。
 8 层方案不再需要 `caps_down` 状态（Caps 就是物理 Ctrl）。
 
 ### 2.4 可视模式（VISUAL，层 12）
@@ -1148,7 +987,7 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
 
 ### 2.8 普通的 G（旧 normal_g 层，20）【历史：层已删除，改 g_pending 变量】
 
-> **8 层方案**：g 前缀改为 glue 的 `g_pending` 变量（§2.0.0 §八），不再有 G 层。
+> **8 层方案**：g 前缀改为 glue 的 `g_pending` 变量（§2.0.0 §四），不再有 G 层。
 > 下面的层描述仅作行为参考；「进入/退出」里的 `TO(g_normal)` 已作废。
 
 ```
@@ -1189,7 +1028,7 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
 
 ### 2.8a 可视 G 前缀（旧 VISUAL_G，27）【历史：层已删除，改 g_pending 变量】
 
-> **8 层方案**：VISUAL 里按 g 只置 `g_pending = true`（§2.0.0 §八），无独立层。
+> **8 层方案**：VISUAL 里按 g 只置 `g_pending = true`（§2.0.0 §四），无独立层。
 
 ```
   VISUAL_G 层
@@ -1223,7 +1062,7 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
 
 ### 2.8b 行选 G 前缀（旧 VLINE_G，30）【历史：层已删除，改 g_pending 变量】
 
-> **8 层方案**：VLINE 里按 g 只置 `g_pending = true`（§2.0.0 §八），无独立层。
+> **8 层方案**：VLINE 里按 g 只置 `g_pending = true`（§2.0.0 §四），无独立层。
 
 ```
   VLINE_G 层
@@ -1255,55 +1094,20 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
             不补发第二个 Esc、不进 Insert、不开 3s 宽限期（§2.0.0 裁决，前缀层）
 ```
 
-### 2.9 右 Shift（不占层）
+### 2.9 右 Shift（不占层，无 F 区拦截）
 
-**左右 Shift 在 Shift 组合上行为一致（唯一例外：右 Shift + 数字位 → F 区，见下）**。
-
-```
-  vim 开启
-   左 Shift 按住 ──→ 按当前模式（NORMAL/VISUAL/VLINE）的 Shift 组合解析
-   右 Shift 按住 ──→ 同上，Shift 组合行为完全一致（F 区例外见下）
-   松开           ──→ 回到无 Shift 解析（层不变）
-
-   Insert / 鼠标模式 ──→ 不启用 Shift 组合：Shift 按原样发给宿主
-                         （鼠标模式的方向键仍是指针移动，不因 Shift 改变；见 §三.2）
-
-  vim 关闭
-   左右 Shift ───→ 普通修饰键（原厂行为，不做任何拦截；F 区映射一并关闭）
-```
-
-**右 Shift + 数字 → F 区（vim 开启时任何模式都生效）**：
+**右 Shift 恢复为普通 `KC_RSFT`**：按下/松开都原样交给宿主，`get_mods()` 自然看到 `MOD_RSFT`，
+Shift 组合由 `get_mods()` / glue 运行时判（§2.0.0 §四）。**不再有「右 Shift + 数字 → F 区」的全局拦截**，
+左右 Shift 在 Shift 组合上行为完全一致；F 区改走 右 Alt+数字（层 15，§二.6）。
 
 ```
-  右 Shift + 1..9 ──→ F1..F9
-  右 Shift + 0 ────→ F10
-  右 Shift + - ────→ F11
-  右 Shift + = ────→ F12
-
-  与层无关：Insert / Normal / Visual / Visual-Line / 鼠标模式都成立，
-           不依赖任何 Shift 修饰层；
-           右 Shift 按着时，层里 1-9/0/-/= 位的映射（计数、$ ^、吞掉）一律让位给 F 区。
-           → 右 Shift+4 = F4（不是 $）、右 Shift+6 = F6（不是 ^）、右 Shift+3 不记 count；
-             `>` `<`（Shift+. / Shift+,）与 `v`（Shift+v）不是数字位，不受影响。
-  vim 关闭：整段不介入，左右 Shift 都是原厂修饰键。
-
-  ⚠️ 代价（用户裁决，明确接受，不是 bug）：
-   Insert 下右 Shift + 数字位打不出 Shift 符号（# ! @ $ % ^ & * ( ) _ + 分别落在
-   3 1 2 4 5 6 7 8 9 0 - = 位）——要打这些符号请改用**左 Shift**；
-   验收时不要把「Insert 下右 Shift+3 出 F3」判为缺陷。
-
-  实现（process_record_user 最前面，任何层解析之前）：
-   1. 判定 = 物理右 Shift 按着（按 record->event.key 的物理位置 / raw matrix，§4.3a）
-      + BASE 位是数字位。BASE 位必须回查：
-        keymap_key_to_keycode(cfg_base_layer(), record->event.key)
-          ∈ { KC_1..KC_0, KC_MINS, KC_EQL }
-      不能看层解析后的 keycode：Shift 组合下这些位写的是 VIM_1..9 / VIM_DOLLAR / KC_NO，
-      拿到的是 KC_NO 或 vim 码，判不出「这是数字位」。
-   2. 按下：改发裸 F 键（Shift 被剥离；Ctrl/Alt/GUI 等其它修饰照常生效，
-      例如 Ctrl+右 Shift+3 宿主收到 Ctrl+F3），原数字键吞掉。
-   3. 松开：同样吞掉，避免「无按下的松开」漏出数字。
-   4. 右 Shift 本身照常发给宿主（修饰键不吞，见 §2.0.0 §五）。
+  右 Shift 按住 ──→ 与左 Shift 相同：大写命令 / 符号由 get_mods() 判
+  右 Shift 单独 ──→ 普通修饰键，按下/松开都原样交给宿主（§4.3 修饰影子）
+  右 Shift+数字 ──→ 宿主正常 Shift 符号（! @ # $ % ^ & * ( )），不发 F 区
 ```
+
+> 早先的 `MOD_MASK_RSFT` 入口判定、`RS_STACK` 转发栈、`右 Shift+数字` 8 深栈**全部删除**；
+> 左右 Shift 不再有任何行为差异。需要 F 区请用 右 Alt+数字（§二.6）。
 
 ### 2.10a 删除操作符（D_OP，层 9）【目的：d 之后的单键目标用层实现】
 
@@ -1390,12 +1194,12 @@ glue 据此记 `lo=0, hi=1, 方向=R`。
 ### 2.10d 缩进操作符（旧 INDENT，24）【历史：层已删除，只保留 >>/<<】
 
 > **8 层方案**：不做 `>motion`；缩进只保留 `>>` / `<<`，由 NORMAL 层 `.`/`,` 位的
-> `VIM_DOT` / `VIM_COMMA` 读 Shift 分流（§2.0.0 §九），没有 INDENT 层、没有 `indent_dir`。
+> `VIM_DOT` / `VIM_COMMA` 读 Shift 分流（§2.0.0 §四），没有 INDENT 层、没有 `indent_dir`。
 
 **历史（32 层方案）**：旧 INDENT 层用 `vim_indent_dir`（+1 / −1）+ `TO(indent_layer)` 支持
 `>motion` 的一整串目标键（`>j` / `>G` / `2>$` …），层里放 `VIM_OP_GT` / `VIM_OP_LT` /
 `VIM_OP_IND_*` 派发码。**该层与这套键码在 8 层方案全部删除**（§2.0.0a）：
-`>j`、`>ip`、`>G`、`2>$` 等一律不支持（§2.0.0 §十四）。
+`>j`、`>ip`、`>G`、`2>$` 等一律不支持（§二.4四）。
 
 **现在的实现**：
 
@@ -1711,7 +1515,7 @@ g 前缀只认唯一的后续键 `g`；Z 前缀只认唯一的后续键 `Z`（Sh
 进出、键位、退出规则的**权威定义在第三章**，这里只放一行摘要：
 
 ```
-  底排 Alt 位短按（<200ms）进出鼠标模式；长按（≥200ms）当修饰键（Win: RAlt / Mac: RCmd）
+  右 Alt 全局拦截进 FUNCTION(15)；按住右 Alt 再按 M（VIM_MOUSE_ENTER）进出鼠标模式
 ```
 
 ```
@@ -1719,7 +1523,7 @@ g 前缀只认唯一的后续键 `g`；Z 前缀只认唯一的后续键 `Z`（Sh
   方向键 ← ↓ ↑ → ──→ 指针 左/下/上/右（与 h j k l 等价，不退出鼠标模式）
   Shift+J ──→ 滚轮向下
   Shift+K ──→ 滚轮向上
-  Space ────→ 左键：**按下即按住（无 200ms 判定）**，松开即释放；按住移动 = 拖动、原地按放 = 单击
+  Space ────→ 左键：**按下即按住**，松开即释放；按住移动 = 拖动、原地按放 = 单击
   Enter ────→ 右键
   左/右 Shift ──→ 不退出鼠标模式（正常发给宿主；Shift 由物理修饰影子 vim_glue_mods() 判定，同 scan 时按 §4.3a 补判，供 Shift+J/K）
   Ctrl/Alt/Gui ──→ 按下即退出，自动松开所有鼠标键/指针/滚轮，回原模式并重新识别该修饰键
@@ -1746,14 +1550,14 @@ g 前缀只认唯一的后续键 `g`；Z 前缀只认唯一的后续键 `Z`（Sh
 
 **Esc（Insert ↔ Normal 切换）**：`Insert` 按 `Esc` → 吞键进 `Normal`（不发 Esc）；`Normal` 空闲按 `Esc` → 发真实 `Esc` 回 `Insert`，并开启 **3s 宽限窗口**（窗口内再按 `Esc` 仍是真实 `Esc`，不切回 Normal；窗口过期后恢复切换语义）。
 
-- **Normal 下按住 `Ctrl`/`Alt`/`GUI`**：普通键组合原样透传宿主（如 `Ctrl+C`）。8 层方案三种修饰都不占层：Ctrl 由 `get_mods()` 判（只有 f/b 特判成翻页），Alt/GUI 读影子 `vim_glue_mods()` 后把该键按 BASE 值发出（修饰键不吞，见 §2.0.0 §五）。**`h/j/k/l` 只对没有方向键的键盘例外**——那种键盘没有物理方向键，按住 Ctrl/Alt/GUI 时仍作方向键（`Ctrl+h` 发 `Ctrl+←`、`Win+h` 发 `Win+←`，见 §2.3）；有方向键的键盘（如 Air75）直接透传 BASE 值。
+- **Normal 下按住 `Ctrl`/`Alt`/`GUI`**：普通键组合原样透传宿主（如 `Ctrl+C`）。8 层方案三种修饰都不占层：Ctrl 由 `get_mods()` 判（只有 f/b 特判成翻页），Alt/GUI 读影子 `vim_glue_mods()` 后把该键按 BASE 值发出（修饰键不吞，见 §4.3；右 Alt 例外：全局拦截进 FUNCTION(15)）。**`h/j/k/l` 只对没有方向键的键盘例外**——那种键盘没有物理方向键，按住 Ctrl/Alt/GUI 时仍作方向键（`Ctrl+h` 发 `Ctrl+←`、`Win+h` 发 `Win+←`，见 §2.3）；有方向键的键盘（如 Air75）直接透传 BASE 值。
   **两个例外**：① Ctrl 按住时 `f`/`b` → `VIM_CTRL_F`/`VIM_CTRL_B` → PageDown/PageUp（Vim 翻页），
   不是 `Ctrl+F`/`Ctrl+B` 原生组合；② **数字位不记计数**：Ctrl/Caps 按住时 `1-9/0` 透传 BASE 值，
   直接发宿主 chord（如浏览器 `Ctrl+1` 切标签），不进 `count`。
-- **左右 `Shift`**（仅 vim 开启）：行为完全一致，都靠 `get_mods()` 判（旧 17/18/26/29 层已删除）；除右 Shift+数字→F 区外无差别。
-- **右 Shift + 数字 → F 区（任何模式）**：`1-9/0/-/=` 在右 Shift 按住时一律发 `F1..F12`（裸 F 键，不带 Shift），**优先于**所有层的数字位（计数、`$`/`^`、吞掉）——Insert / Normal / Visual / VLINE / 鼠标 / 操作符层全都成立（权威定义见 §2.9）。
-- **Caps（两档都必须是 Ctrl）**：Caps 位在 **Mac BASE(0) 与 Win BASE(2) 两档都映射 `KC_LCTL`**；8 层方案没有 CTRL 层，`get_mods()` 直接可见 Ctrl。**不得照抄原厂 Win 档的 `KC_CAPS`**（`get_mods()` 看不到 Ctrl）。Caps Lock 不保留，`Fn+Caps` = `VIM_TOGGLE`（§1.2 / §2.0.0）。
-- **Fn 层按本项目规格**：原厂 Fn 层（1/3）不动；`VIM_FN` 临时切 `15 > 原厂 Fn > BASE` 层栈，15 层只覆盖音量/亮度/Fn+Caps（§二.3 / §二.4）。
+- **左右 `Shift`**（仅 vim 开启）：行为完全一致，都靠 `get_mods()` 判（旧 17/18/26/29 层已删除）；右 Shift 恢复 `KC_RSFT`，**没有 F 区拦截**。
+- **右 Alt + 数字 → F 区**：右 Alt 全局拦截进 FUNCTION(15)，`1-9/0/-/=` 在层 15 里直接映射成 `KC_F1..KC_F12`（裸 F 键）；**优先于** MOUSE(14) 与所有模式层（权威定义见 §二.6）。右 Shift+数字是宿主正常 Shift 符号，不发 F 区。
+- **Caps（两档都必须是 Ctrl）**：Caps 位在 **Mac BASE(0) 与 Win BASE(2) 两档都映射 `KC_LCTL`**；8 层方案没有 CTRL 层，`get_mods()` 直接可见 Ctrl。**不得照抄原厂 Win 档的 `KC_CAPS`**（`get_mods()` 看不到 Ctrl）。Caps Lock 不保留；vim 开关 = 右 Alt+V（§1.2 / §2.0.0）。
+- **Fn 层按本项目规格**：原厂 Fn 层（1/3）完全不动；`VIM_FN` 只做 `layer_move(BASE)+layer_on(原厂 Fn)` 的临时切换，**没有增强 Fn 层、没有层 15 覆盖**（§二.3 / §二.4）。
 
 #### 3.4.3 状态指示（RGB）
 
@@ -1797,7 +1601,7 @@ g 前缀只认唯一的后续键 `g`；Z 前缀只认唯一的后续键 `Z`（Sh
 
 **引擎支持但本项目不提供（8 层方案，因此不算「已提供」）**：`.` 点重复 与 `Z`+`Z` 保存。
 引擎侧曾有 `KV_DOT`（录制最近一条修改命令并回放、`N.` 重复 N 次）与 `KV_C_Z`（第二次 `Z` 发 `Ctrl+S`）；
-**8 层方案明确不支持**（§2.0.0 §十四）：NORMAL 层 `.` 位是 `VIM_DOT`（无 Shift 吞掉、Shift = `>>`），
+**8 层方案明确不支持**（§二.4四）：NORMAL 层 `.` 位是 `VIM_DOT`（无 Shift 吞掉、Shift = `>>`），
 `,` 位是 `VIM_COMMA`（无 Shift 吞掉、Shift = `<<`）；`z` 位仍为 `KC_NO`。
 所以点重复与 ZZ 保存都不再提供，键表也不再为它们留位。
 
@@ -1813,16 +1617,11 @@ g 前缀只认唯一的后续键 `g`；Z 前缀只认唯一的后续键 `Z`（Sh
 
 > **前提**：这些键位依赖键盘自身的硬件与固件能力；键盘没有的能力，本规范不要求实现。
 >
-> **总原则（2026-12-04 定稿，8 层方案）：原厂 Fn 层保持原厂，本项目只加一层覆盖。**
-> 原厂 Fn 层（Mac 1 / Win 3）**不再逐键重定义**，也不再要求两档一致；
-> vim 开启时按 Fn = `VIM_FN`，临时切到 **ENHANCED_FN(15) > 原厂 Fn(1/3) > BASE(0/2)** 的层栈，
-> 15 层只放本项目要覆盖的键（音量 / 亮度 / Fn+Caps），其余 `KC_TRNS` 放行原厂。
-> 这样原厂的 F 区、BLE、电量、复位、睡眠、侧灯、RGB、厂商量子码全部原样可用，
-> 本项目只改「必须改」的几颗键（原厂 Win 档 Fn+方向是 RGB，本项目要音量/亮度）。
-
-> **裁决演进**：2026-12-04 早先「重新定义 Fn 层、两档同一套」的方案**作废**（它要重写整层、
-> 还得维护两档一致）；以本节的 8 层增强 Fn 方案为准。旧 `fn_reparse_process()` 物理位置重解析
-> 同时删除——层栈原生解析已经够用（§2.0.0a）。
+> **总原则（2026-12-04 18:15 定稿）：原厂 Fn 层保持原样，本项目不做增强 Fn 层。**
+> vim 模式下的 Fn 位写 `VIM_FN`：按下即 `layer_move(BASE)` + `layer_on(原厂 Fn 层)`，
+> 模式层临时让位，原厂 Fn 的音量 / 亮度 / BLE / 侧灯 / 复位 / 厂商量子码全部原样可用；
+> 松开恢复进入前的模式层。**没有 ENHANCED_FN 覆盖层，也没有 Fn 层的物理位置重解析。**
+> 右 Alt 不是 Fn、不是鼠标短按入口，而是 **FUNCTION(15) 的全局拦截入口**（§二.3）。
 
 ## 二.0 底排约定（Space 右侧）
 
@@ -1845,9 +1644,10 @@ g 前缀只认唯一的后续键 `g`；Z 前缀只认唯一的后续键 `Z`（Sh
     Mac 档 → KC_RCMD（右 Command，MOD_RGUI）
     右 Cmd / 右 Alt 只是普通修饰键，**不是 Mac/Win 切换键**
 
-  鼠标入口固定在「Alt 位」：
-    短按（< 200ms）→ 进出鼠标模式
-    长按（≥ 200ms）→ 当修饰键（Win 档: RAlt / Mac 档: RCmd）
+  鼠标入口固定在「右 Alt 位」：
+    右 Alt 全局拦截 → layer_on(15)（不产生 MOD_RALT / MOD_RGUI）
+    按住右 Alt 再按 M → VIM_MOUSE_ENTER（进鼠标模式，见第三章）
+    按住右 Alt 再按 V / 数字 / - / = → Vim 开关 / F 区（§二.3）
 
   例（Air75 V2，左三键随 Mac/Win 档不同）：
     Mac 档底排（左→右）：Ctrl / Opt(LAlt) / Cmd(LGUI) / Space / Cmd / Fn / Ctrl / ← / ↓ / →
@@ -1868,8 +1668,8 @@ g 前缀只认唯一的后续键 `g`；Z 前缀只认唯一的后续键 `Z`（Sh
     规格不变：两档都必须 Caps=Ctrl。
     vim 代码按 default_layer 动态取 BASE/FN
     （vim_cfg.win_base_layer = 2、vim_cfg.win_fn_layer = 3，见 §2.0.0 / §4.5a）。
-    右 Cmd 位（Mac 档 RCmd / Win 档 RAlt）让位给鼠标入口：
-    短按进鼠标模式、长按发修饰（Mac: RCmd / Win: RAlt）
+    右 Alt 位（Mac 档 RCmd / Win 档 RAlt）由本项目**全局拦截**为 FUNCTION(15) 入口：
+    按住时按层 15 的独占表发键（§二.3），松开 `layer_off(15)` 回当前模式层。
 ```
 
 **统计口径**：
@@ -1884,16 +1684,18 @@ g 前缀只认唯一的后续键 `g`；Z 前缀只认唯一的后续键 `Z`（Sh
 
 ```
   规则 1 ──→ 原厂 Fn 层（1/3）保持原样，本项目不逐键重定义、不要求两档一致
-  规则 2 ──→ vim 开启时 Fn 位 = VIM_FN：临时切 15 > 原厂 Fn(1/3) > BASE(0/2)
-  规则 3 ──→ ENHANCED_FN(15) 只放本项目要覆盖的键（§二.3），其余 KC_TRNS 放行原厂
+  规则 2 ──→ vim 模式下 Fn 位 = VIM_FN：layer_move(BASE) + layer_on(原厂 Fn 1/3)
+  规则 3 ──→ FUNCTION(15) 是右 Alt 全局拦截的独占层：V / 1-0 / - / = / M，
+             其余一律 KC_NO（右 Alt 按住时不能打字、移动、用 Vim 命令）
   规则 4 ──→ 原厂没有、本项目也做不到的，不做也不假装做
-  规则 5 ──→ F1-F12 的稳定入口是右 Shift+数字（§二.6）；Fn+数字行保持原厂
-             （Air75 原厂是 BLE/2.4G 通道，不是 F 区——本项目不覆盖、也不改回 F 区）
+  规则 5 ──→ F1-F12 的入口是 右 Alt + 数字/-/=（层 15 直接映射，§二.6）；
+             Fn+数字行保持原厂（Air75 原厂是 BLE/2.4G 通道，不是 F 区）
+  规则 6 ──→ 不做增强 Fn 层：层 15 不承担 Fn，Fn 按住时走原厂 Fn 层
 ```
 
-> **本层的边界**：15 层不是「新的完整 Fn 层」，只是一张**覆盖表**。
-> 任何「15 层里没写」的键都必须写 `KC_TRNS`，让它落到原厂 Fn 层；
-> 写成 `KC_NO` 会把原厂 Fn 的同位置功能挖掉。
+> **本层的边界**：层 15 不是 Fn 层，而是「右 Alt 独占功能层」；
+> 它的每一格都必须显式写（`KC_NO` 也算显式），**不能写 `KC_TRNS`**，
+> 否则按住右 Alt 时按键会落回模式层，破坏独占语义（§2.0.0 §四）。
 
 ## 二.2 硬件前提
 
@@ -1901,10 +1703,10 @@ g 前缀只认唯一的后续键 `g`；Z 前缀只认唯一的后续键 `Z`（Sh
   项            需要键盘具备
   ────────────────────────────────────────────────────────────────
   Fn 层          有 Fn 键，且固件支持对应层（Air75 V2：Mac 1 / Win 3）
-  F1-F12         无特殊要求（标准键码）；由 右 Shift+数字 提供（§二.6）
+  F1-F12         无特殊要求（标准键码）；由 右 Alt+数字 提供（§二.6）
                  原厂 Fn 层若在数字行是 F1-F12 则原样保留；Air75 原厂是无线通道
   音量/亮度      键盘能发媒体键（KC_VOLD/VOLU/BRIU/BRID）；
-                 本项目在 ENHANCED_FN(15) 用它们覆盖原厂 Fn 方向键
+                 本项目不覆盖，按原厂 Fn 键位（§二.3）
   电量           无线键盘，能读电池电量；按原厂键位（本项目不改）
   蓝牙/无线      三模键盘，由厂商固件处理；按原厂键位（本项目不改）
   初始化         键盘原厂的初始化/恢复出厂键（Air75 V2 为 DEV_RESET，厂商实现）
@@ -1914,23 +1716,34 @@ g 前缀只认唯一的后续键 `g`；Z 前缀只认唯一的后续键 `Z`（Sh
   RGB            键盘有 RGB 灯；RGB 速度/RGB_TEST 保持原厂键位
 ```
 
-> 底排布局不满足 §二.0 的键盘，先对齐逻辑键位；鼠标模式的入口就是该 **Alt 位**（§三.1）。
+> 底排布局不满足 §二.0 的键盘，先对齐逻辑键位；鼠标入口就是该 **右 Alt 位 + M**（§三.1）。
 
 ## 二.3 键位
 
-**ENHANCED_FN(15)：本项目只覆盖下面这些键，其余一律 `KC_TRNS` 放行原厂 Fn。**
+**FUNCTION(15)：右 Alt 全局拦截的独占层。**
 
 ```
-  【15 层覆盖（本项目定义）】
-    Fn+←         音量减（KC_VOLD）
-    Fn+→         音量加（KC_VOLU）
-    Fn+↑         屏幕亮度加（KC_BRIU）
-    Fn+↓         屏幕亮度减（KC_BRID）
-    Fn+Caps      开关 vim（VIM_TOGGLE）
+  【15 层（本项目定义，除下列键外全部 KC_NO）】
+    右 Alt + V            开关 vim（VIM_TOGGLE）；开从 NORMAL 起、关回 BASE
+    右 Alt + 1..9、0      F1..F10（层 15 直接映射 KC_F1..KC_F10）
+    右 Alt + -            F11
+    右 Alt + =            F12
+    右 Alt + M            进入鼠标模式（VIM_MOUSE_ENTER；layer_off(15) + TO(14)）
+    自定义位              由各键盘承接报告决定（无则 KC_NO）
 
-  【其余全部 KC_TRNS → 原厂 Fn 层（1/3），本项目不改】
+  【为什么全 KC_NO】
+    右 Alt 按住时是专用功能层：不能打字、不能移动、不能用 Vim 命令。
+    h/j/k/l/d/c/y 等被吞，符合「独占功能层」语义（§2.0.0 §四）。
+    glue 必须显式 `case KC_NO: return KV_CONSUMED`，防止 KC_NO 误走 VIM_PASSTHRU
+    被重解析回模式层的键。
+```
+
+**原厂 Fn 层（Mac 1 / Win 3）：完全原样，本项目不改。**
+
+```
     Fn+数字行          原厂 BLE/2.4G 映射（2026-12-04 用户确认：Air75 原厂 Fn+数字行是 BLE，
-                       不是 F1-F12）。本项目不覆盖；F1-F12 的稳定入口是右 Shift+数字（§二.6）。
+                       不是 F1-F12）。本项目不覆盖；F1-F12 的入口是右 Alt+数字（§二.6）。
+    Fn+方向键          原厂音量/亮度/RGB 等映射，原样保留
     Fn+其余字母/组合   原厂映射，本项目不逐一列举、也不搬位置
     Fn+空格            原厂电量
     Fn+[ / ] / \      原厂复位 / 睡眠 / 电量
@@ -1941,15 +1754,12 @@ g 前缀只认唯一的后续键 `g`；Z 前缀只认唯一的后续键 `Z`（Sh
     顶排物理 F 键、媒体键、bootloader 组合键、厂商量子码
 ```
 
-> **两档不再要求一致**：15 层是两档共用的覆盖表，落在哪一档的 Fn 层上由当前
-> `default_layer` 决定（Mac 1 / Win 3）。原厂两档 Fn 的差异全部保留，这是 8 层方案
-> 相对「重定义整层」的收益。
-> **实现位置**：`keymap.c` 层 15（静态编入）；`vim_cfg.enhanced_fn_layer = 15`。
+> **两档不再要求一致**：原厂两档 Fn 的差异全部保留，这是 8 层方案（v2）相对
+> 「重定义整层 / 增强 Fn 层」的收益。
+> **实现位置**：`keymap.c` 层 15（静态编入）；`vim_cfg.function_layer = 15`。
 > 数字行 = 第 2 排（`~ 1..0 - = Backspace` 那一行），不是顶排物理 F 区。
 
 ## 二.4 处理顺序
-
-**Fn 走层栈，不走物理位置重解析**（15 > 原厂 Fn 1/3 > BASE 0/2）：
 
 ```
   按键按下后按这个顺序判断（process_record_user 钩子）
@@ -1958,19 +1768,19 @@ g 前缀只认唯一的后续键 `g`；Z 前缀只认唯一的后续键 `Z`（Sh
     │        若键盘原厂有该组合；Air75 V2 为按住 Esc 插线进 DFU，
     │        不经过 process_record，本规范天然不介入
     │
-    ├── 1. 右 Shift + 数字/-/= → F 区（§二.6）
-    │        入口第一判，优先级最高，任何模式都成立
+    ├── 1. 右 Alt 全局拦截（vim 开/关都成立）
+    │        press：layer_on(15)，return false（不产生 MOD_RALT / MOD_RGUI）
+    │        release：layer_off(15)，return false
+    │        层 15 内部：V→VIM_TOGGLE、数字/-/ =→F 区、M→VIM_MOUSE_ENTER、
+    │                    其余 KC_NO 显式吞掉
     │
-    ├── 2. VIM_FN（vim 开启时的 Fn 位）
+    ├── 2. VIM_FN（vim 开启且模式层生效时的 Fn 位）
     │        press：saved_mode_layer = get_highest_layer(layer_state)
-    │               layer_move(BASE) → layer_on(Fn) → layer_on(15)
-    │        release：layer_off(15) → layer_off(Fn) → layer_move(saved_mode_layer)
+    │               layer_move(BASE) → layer_on(原厂 Fn)
+    │        release：layer_off(原厂 Fn) → layer_move(saved_mode_layer)
     │        用 fn_temporary_switch 标志区分「模式切换」与「Fn 临时切走」
     │
-    ├── 3. Fn 按住期间：QMK 原生按 15 > 原厂 Fn > BASE 解析
-    │        15 层有定义 → 发覆盖键（音量/亮度/VIM_TOGGLE）
-    │        15 层是 KC_TRNS → 原厂 Fn 层；原厂也没有 → BASE
-    │        厂商量子码由 QMK 原生处理，本项目不拦截
+    ├── 3. Fn 按住期间：QMK 原生按 原厂 Fn > BASE 解析，原厂行为全部可用
     │
     └── 4. vim 逻辑（只在 vim 开启且模式层生效时接管）
 ```
@@ -1983,10 +1793,8 @@ case VIM_FN:
         fn_temporary_switch = true;                 /* 告诉 layer_state_set_user 别清 count */
         saved_mode_layer = get_highest_layer(layer_state);
         layer_move(cfg_base_layer());
-        layer_on(cfg_fn_layer());
-        layer_on(cfg_enhanced_fn_layer());          /* 15 */
+        layer_on(cfg_fn_layer());                   /* 原厂 Fn，不叠加 15 */
     } else {
-        layer_off(cfg_enhanced_fn_layer());
         layer_off(cfg_fn_layer());
         layer_move(saved_mode_layer);               /* 边界见下 */
         fn_temporary_switch = false;
@@ -2001,90 +1809,84 @@ case VIM_FN:
     fn_temporary_switch == false → 这是用户切模式（TO）：
                                    清 count、清 g_pending、刷新模式相关状态
 
-  释放时的边界（实现补充，2026-12-04，待用户确认）：
-    Fn 按住期间若按了 Fn+Caps 关掉 vim（VIM_TOGGLE），saved_mode_layer 已无意义；
+  释放时的边界（实现补充）：
+    Fn 按住期间若 vim 被关闭（右 Alt+V 已把层 15 清掉），saved_mode_layer 已无意义；
     release 时若 vim 已关闭，恢复目标改为 cfg_base_layer()，不得回到 vim 模式层。
-    实现：VIM_TOGGLE 分支里若 fn_temporary_switch 为真，同时把 saved_mode_layer
-    置为 cfg_base_layer()。
 ```
 
-> **不需要 `fn_reparse_process()`**：15 层就是普通层，QMK 原生按层号从高到低找第一个
-> 非 `KC_TRNS` 的格；原厂 Fn 层的厂商码由 QMK 自己的 `process_record` 处理。
-> **不需要 `vim_move_layer_or_defer`**：Fn 按住时 vim 模式层已被 `layer_move` 切走，
-> 任何 `TO()` 都发不出来（键都落到 Fn/BASE）。
+> **不需要 `fn_reparse_process()`**：Fn 按住时 vim 模式层已被 `layer_move` 切走，
+> 按键走原厂 Fn / BASE，QMK 原生解析即可。
+> **不需要 `vim_move_layer_or_defer`**：任何 `TO()` 都发不出来（键都落到 Fn/BASE）。
 > 原厂 keymap 里没有、本项目也确实做不到的键，不做也不假装做——§二.1 规则 4。
 
 ## 二.5 与其他模块的关系
 
 ```
   vim 执行层 ─→ Fn 层按键不经过 vim 执行层（Fn 按住时 vim 模式层已切走）
-  Caps ──────→ BASE 两档 Caps=Ctrl（§1.2）；Fn+Caps = VIM_TOGGLE（在 15 层）
+  Caps ──────→ BASE 两档 Caps=Ctrl（§1.2）；Fn 层 Caps 位恢复原厂（不再是 VIM_TOGGLE）
+  vim 开关 ──→ 右 Alt+V（层 15）；不再用 Fn+Caps
   RGB ───────→ Fn+, / Fn+. / Fn+C 保持原厂（本项目不覆盖）
-  鼠标 ──────→ Fn 层无鼠标键
-  F 区 ──────→ 任何模式下 右 Shift+数字 = F1..F12（§二.6）；Fn+数字行保持原厂
-  层栈 ──────→ 15 > 原厂 Fn(1/3) > BASE(0/2)，见 §2.0.0 §十 / §二.4
+  鼠标 ──────→ 右 Alt+M（层 15 的 M 位）；Fn 层无鼠标键
+  F 区 ──────→ 右 Alt+数字/-/=（层 15 直接映射，§二.6）；Fn+数字行保持原厂
+  层栈 ──────→ 15 FUNCTION > 14 MOUSE > 8-13 模式层 > 原厂 Fn(1/3) > BASE(0/2)
 ```
 
-## 二.6 F 区入口：右 Shift + 数字（任何模式）
+## 二.6 F 区入口：右 Alt + 数字（层 15 直接映射）
 
-> 为什么需要：Fn+数字行在原厂是无线通道（Air75），本项目不改回 F 区；右 Shift+数字是
-> 不依赖 Fn 的 F 区入口。
-> F1–F12 的入口因此独立于 Fn 层，任何模式（Insert / Normal / Visual / VLINE / 鼠标）都成立。
+> F1–F12 的入口独立于 Fn 层：右 Alt 全局拦截进层 15，数字/-/ = 在层 15 里直接映射
+> 成 `KC_F1..KC_F12`，**没有 glue 分支，也没有 200ms 判定**。
 
 ```
-  右 Shift + 1..9、0   → F1..F10
-  右 Shift + -         → F11
-  右 Shift + =         → F12
-  右 Shift 本身剥离，不向宿主残留 Shift（F 键不带 Shift）
+  右 Alt + 1..9、0   → F1..F10
+  右 Alt + -         → F11
+  右 Alt + =         → F12
+  右 Alt 本身不产生 MOD_RALT/MOD_RGUI，不向宿主残留修饰
 ```
 
-```c
-/* process_record_user 入口第一判（§2.0.0 五） */
-if (record->event.pressed && (get_mods() & MOD_MASK_RSFT)) {
-    int fkey = rsft_digit_to_fkey(record->event.key);
-    if (fkey) {
-        uint8_t saved = get_mods();
-        del_mods(MOD_MASK_RSFT);
-        tap_code16(fkey);
-        set_mods(saved);
-        return false;
+```
+  层 15 的写法（节选）：
+    [_FUNCTION] = {
+        [V] = VIM_TOGGLE,
+        [1] = KC_F1, ... [0] = KC_F10,
+        [MINUS] = KC_F11, [EQUAL] = KC_F12,
+        [M] = VIM_MOUSE_ENTER,
+        /* 其余全部 KC_NO */
     }
-}
 ```
 
-> 该组合只由右 Shift 触发；左 Shift+数字保持宿主原生行为（数字符号），不参与 F 区。
-> 与 Fn 层互不影响：Fn 按住时仍按 §二.4 走层栈（原厂 Fn 的数字行映射）；右 Shift+数字不需要 Fn。
-> **优先级**：高于任何层映射、高于 VIM_PASSTHRU 重解析、高于 g_pending 判定。
-> 代价：右 Shift 下 4/6 不再是 `$`/`^`（发 F4/F6）；要打 `$`/`^` 请用左 Shift。
+> 该组合只由右 Alt 触发；左 Alt 保持宿主原生行为（不参与 F 区）。
+> 与 Fn 层互不影响：Fn 按住时走原厂 Fn；右 Alt+数字不需要 Fn。
+> **优先级**：层 15 最高，压住 MOUSE(14) 与所有模式层；右 Alt 松开即回当前模式层。
+> 代价：右 Alt 作为普通 Alt 修饰的用途被占用（切到 FUNCTION 独占层）；需要右 Alt 原生组合时
+> 用左 Alt。
+
 # 三、鼠标模式
 
 鼠标模式是**独立模式层**（`mouse_layer`），与 Normal / Visual / Visual-Line 并列
 （Insert 就是 BASE 层 0/2，没有独立的 vim 层）。
 进入前记下当前**模式**，退出时切回该模式对应的层——这是全文唯一不按「切层就彻底切走」
 处理的地方（别的模式切换不需要知道「从哪来」，只有鼠标模式要）。
-从 `g` / 操作符 / 缩进等临时层进入时，**丢弃未完成命令、不恢复临时层**，
+从 `g` / 操作符等临时状态进入时，**丢弃未完成命令、不恢复临时状态**，
 退出回父模式层（Normal / Visual / VLINE）。
 
 ## 三.1 进出
 
-> **200ms 判定怎么做**：底排 Alt 位按下时先不发键，只记时间戳与「已按下」；
-> 在 `matrix_scan_user`（`vim_keymap_common_task()`）里检查是否已超过 200ms：
-> 超过则补发该修饰键按下（Win: RAlt / Mac: RCmd）；未超过就抬起时判定为「短按」，切换鼠标模式。
-> 这是全文唯一需要周期检查的地方，原因：短按/长按必须在按住期间区分。
-> （鼠标 Space 的「长按拖动」不需要周期检查：按下即按左键、松开即释放，按住期间天然是拖动。）
+> **入口没有 200ms 判定、没有周期检查**：右 Alt 按下即 `layer_on(15)`（全局拦截，
+> 不产生 MOD_RALT/MOD_RGUI）；在层 15 里按 M → `VIM_MOUSE_ENTER`：
+> `layer_off(15)` + `TO(14)`，并记 `mouse_return_layer`。
 
 ```
-  底排 Alt 位 短按（< 200ms） ──→ 进/出鼠标模式（不输出键）
-  底排 Alt 位 长按（≥ 200ms） ──→ 当修饰键（Win: RAlt / Mac: RCmd）
-  vim 关闭时                ──→ 立即当普通修饰键，无 200ms 判定，不进入鼠标模式
-  退出                      ──→ layer_move(进入前模式对应的层)
-                                 （g/操作符/缩进等临时层按父模式处理，未完成命令丢弃）
+  右 Alt 按下              ──→ layer_on(15)（不输出修饰键）
+  右 Alt + M               ──→ 进/出鼠标模式（VIM_MOUSE_ENTER；不输出 M）
+  右 Alt 松开              ──→ layer_off(15)，回当前模式层
+  退出                      ──→ layer_move(mouse_return_layer)
+                                 （g/操作符等临时状态按父模式处理，未完成命令丢弃）
 ```
 
-> 可从 Insert / Normal / Visual / VLINE 以及 `g` / 操作符 / 缩进临时层进入；
+> 可从 Insert / Normal / Visual / VLINE 以及 `g` / 操作符临时状态进入；
 > 进入时 `kv_set_mode(MOUSE)` 丢弃未完成命令，**从 Visual / VLINE 进入时另存选区模型**，
 > 退出回到同一可视模式时恢复（否则往返一次后下一次 `j/k` 的选区范围会错）。
-> 底排 Alt 位的 press 不参与「修饰键按下即退出」的规则，否则永远等不到 200ms 判定。
+> 右 Alt 的 press 不参与「修饰键按下即退出」的规则：它进层 15，不退出鼠标模式。
 
 ## 三.2 键位（`mouse_layer`）
 
@@ -2095,7 +1897,7 @@ if (record->event.pressed && (get_mods() & MOD_MASK_RSFT)) {
   左/右 Shift+K ──→ 滚轮向上（同理）
   Space ────→ 左键：按下即按住左键，松开即释放（无阈值；按住期间移动即拖动，短按即单击）
   Enter ────→ 右键
-  右 Shift+数字 ──→ F 区（F1..F12，任何模式都生效，鼠标模式内也不退出）
+  右 Alt+数字 ────→ F 区（F1..F12；右 Alt 先压住 MOUSE 层，鼠标模式内也不退出）
 ```
 
 > **方向键解析（必须按物理位置，不可只看 keycode）**：物理方向键在 MOUSE 层里可能落到
@@ -2120,7 +1922,7 @@ if (record->event.pressed && (get_mods() & MOD_MASK_RSFT)) {
 > `MS_DOWN`/`MS_UP`，也应同样按 Shift 转滚轮）。
 > Shift 判定读**物理修饰影子** `vim_glue_mods()`（与 §4.3 同源：影子 = 物理按压，
 > 不依赖系统 mod）；`get_mods()` 在 Fn/异常路径可能被吞，不用它做主判断。
-> 修饰键不吞（见 §2.0.0 §五），所以影子能记到按下/松开。
+> 修饰键不吞（见 §4.3；右 Alt 例外，它被拦截进 FUNCTION(15)），所以影子能记到按下/松开。
 
 > **同 scan 竞态（§4.3a 的具体场景）**：Shift 与 J/K 在同一个 matrix scan 内按下时
 > （手速快），QMK 按行序处理，J/K 所在行先于 Shift 行，影子与 `get_mods()`
@@ -2132,7 +1934,7 @@ if (record->event.pressed && (get_mods() & MOD_MASK_RSFT)) {
 
 ```
   左/右 Shift ──→ 不退出（正常发给宿主；Shift 由物理修饰影子判定，同 scan 按 §4.3a 补判）
-  右 Shift+数字 ─→ F 区（§2.9），不退出鼠标模式；数字不按「其它键」处理
+  右 Alt ───────→ 不退出：全局拦截进 FUNCTION(15)，松开回 MOUSE 层；数字位发 F 区
   Caps → 两档 BASE 都映射为 Ctrl（§1.2），所以与 Ctrl 相同：按下即退出，并重新识别为 Ctrl
   Ctrl/Alt/Gui ─→ 按下即退出：松开所有鼠标键/指针/滚轮，回原模式，并重新识别该修饰键
   方向键 ← ↓ ↑ → ─→ 指针移动，不是「其它键」：按住持续移动，松开停止
@@ -2157,10 +1959,10 @@ if (record->event.pressed && (get_mods() & MOD_MASK_RSFT)) {
 - **命令只在 press 执行一次**：所有 VIM_* 模式/命令键码在按下时处理并压入消费栈；
   松开只做出栈匹配，绝不重复执行——否则命令键按下瞬间切层后，
   同一颗键的松开会被新层再解析一次，命令执行两遍
-  （物理修饰键不在此列：它们不吞、按下/松开都交给 QMK，见 §2.0.0 §五）
-- **不依赖周期钩子**：所有发键都在按键事件里同步完成；**唯一**周期钩子是鼠标底排
-  Alt 位的 200ms 短按/长按判定（§三.1）。**鼠标 Space 不走该判定**——按下即按住，
-  松开即释放（裁决 2026-12-03：无 200ms）
+  （物理修饰键不在此列：它们不吞、按下/松开都交给 QMK，见 §2.0.0 §四）
+- **零周期钩子**：所有发键都在按键事件里同步完成；鼠标入口改为 右 Alt+M 后，
+  原有的 200ms 短按/长按判定与 `matrix_scan_user` 周期检查已删除（§三.1）。
+  鼠标 Space 按下即按住、松开即释放
 - **Ctrl+数字直接发宿主 chord**：NORMAL 空闲态下 `Ctrl+1..9` 不做「候选扣留」，
   按下即按宿主和弦同步发出——不等待下一个键、没有 500ms 超时、不参与 count
   （裁决 2026-12-03「Ctrl+数字 → 直接宿主 chord」）。数字计数只走 `VIM_1..VIM_9`，
@@ -2180,7 +1982,7 @@ if (record->event.pressed && (get_mods() & MOD_MASK_RSFT)) {
   有些键被固件拦下来、不发给电脑（叫「吞掉」）。
   如果只吞「按下」不吞「松开」，电脑会收到一个「只松开、没按下」的怪事件，
   按键状态会卡住。所以要记一份清单：哪些键的按下被吞了，松开也要一起吞。
-  （修饰键不吞，见 §2.0.0 §五；消费栈管的是被吞的 vim 键与层键。）
+  （修饰键不吞，见 §4.3；右 Alt 例外，它被拦截进 FUNCTION(15)。消费栈管的是被吞的 vim 键与层键。）
 ```
 
 **怎么做**：
@@ -2197,12 +1999,12 @@ if (record->event.pressed && (get_mods() & MOD_MASK_RSFT)) {
 - 匹配**只用物理位置**；栈项里的层键码只作为「出栈释放动作」的参数，不参与匹配
 - 栈项可带**释放动作**：Fn 层处理遇到的层键（MO/LT/TO）在出栈时执行对应 layer_off/恢复；
   需要 release 的自定义码在出栈时把 release 转发给 `process_record_quantum`；
-  普通被吞键与基础键的释放动作为空（Fn 见 §2.0.0 §十：15 > 原厂 Fn > BASE）
+  普通被吞键与基础键的释放动作为空（Fn 见 §二.4：layer_move(BASE)+layer_on(原厂 Fn)）
 - 松开时用**按下时缓存的层**解析（QMK 的 source-layer 机制）；
   因此不能开启 `STRICT_LAYER_RELEASE`，也不要用 `process_record_nocache`
 - **深度不是单一数值**：主配对表 32 项（`PAIR_CAP = 32`；被吞的普通键与 VIM_* 都走它），
-  另有三个独立的转发/派发栈：Fn 层 8 深（`FN_STACK`）、右 Shift+数字 8 深（`RS_STACK`）、
-  重识别键（VIM_PASSTHRU / 层键）转发 4 深（`REID_STACK`）。
+  另有独立的转发/派发栈：Fn 层 8 深（`FN_STACK`）、
+  重识别键（VIM_PASSTHRU / 层键）转发 4 深（`REID_STACK`）。`RS_STACK` 随右 Shift F 区一起删除。
   重识别栈只有 4 深：同时按住 5 个被重识别的键时，最先按下的那个可能配对失败（漏 release），
   属已知限制；其余两个转发栈 8 深（实战很少超过 4）
 - 主配对表满时**不再压入**——宁可多放行一个松开，也不能把有效项挤掉
@@ -2370,7 +2172,7 @@ typedef struct {
     uint8_t visual_layer;                  /* 12 字符选 */
     uint8_t visual_line_layer;             /* 13 行选 */
     uint8_t mouse_layer;                   /* 14 鼠标 */
-    uint8_t enhanced_fn_layer;             /* 15 增强 Fn（覆盖原厂 Fn） */
+    uint8_t function_layer;                /* 15 FUNCTION（右 Alt 全局拦截的独占层） */
 } vim_cfg_t;
 ```
 
@@ -2389,11 +2191,12 @@ typedef struct {
 - **鼠标方向键 = 指针移动**：按物理位置解析成 `KC_MS_LEFT/DOWN/UP/RGHT`，按住持续移动、
   不退出鼠标模式（§三.2）；**鼠标 Space 按下即按住左键**（拖动），松开释放——
   **不做 200ms 判定**，不需要计时器（§三.1）
-- **增强 Fn 层（15）**：原厂 Fn 层（1/3）不动；`VIM_FN` 临时切 `15 > 1/3 > 0/2` 层栈
-  （§2.0.0 §十 / §二.4），不再有 `fn_reparse_process()`
+- **FUNCTION 层（15）**：右 Alt 全局拦截的独占层（V/数字/-/=/M，其余 KC_NO）；
+  `VIM_FN` 只做 `layer_move(BASE)+layer_on(原厂 Fn)`，不做增强 Fn 层（§二.3 / §二.4）
+- `VIM_MOUSE_ENTER`：层 15 的 M 位 → `layer_off(15)` + `TO(14)`，记 `mouse_return_layer`
 - 运行期状态（不在配置头里，**非全集**）：`vim_enabled`、`count`、`last_yank_kind`、
   `mouse_mode`（进入前记录的模式层）、`esc_press_ts`（§1.1 的 3s 宽限）、
-  底排 Alt 位 200ms 计时（§三.1）、修饰键影子（§4.3）、消费栈；层号与它们无关
+  修饰键影子（§4.3）、消费栈、mouse_return_layer；层号与它们无关
 
 ## 4.5b 执行表（键码 → 要发的按键序列）
 
@@ -2586,7 +2389,7 @@ typedef struct {
   ──────────────────────────────────────────────────────────────
   VIM_1..9    只记 count，不发任何键（后按覆盖）
   Ctrl/Caps + 数字  不计数：数字位显式写 BASE 值，直接按宿主 chord 透传（Ctrl+1..0）
-  右 Shift + 数字   任何模式都发 F 区（F1..F12），优先于计数与 $ ^（§2.9）
+  右 Alt + 数字     层 15 直接映射 F 区（F1..F12），优先于计数与 $ ^（§二.6）
 
   修饰相关
   ──────────────────────────────────────────────────────────────
@@ -2653,7 +2456,7 @@ typedef struct {
   （物理 4 位同理：唯一格是 `*_DOL`，glue 读 Shift 决定 `d$`/`c$`/`y$` 还是吞掉；
     操作符后不支持计数，见 §2.10a）
 
-  缩进用（历史·8 层方案已删除，见 §2.0.0 §九）
+  缩进用（历史·8 层方案已删除，见 §2.0.0 §四）
   ─────────────────────────────────────────────────────
   VIM_DOT / VIM_COMMA          NORMAL 的 . / , 位；Shift → kv_indent_gt/lt(1)（不允许带数字）
                                无 Shift 吞掉（不做点重复/反向查找）
@@ -2669,13 +2472,14 @@ typedef struct {
   VIM_V                  进入字符选（先发 Shift+→ 预选 1 字符）
   VIM_VLINE              进入行选（先发 Home、Shift+End 选中整行；仅 NORMAL 入口——
                          VISUAL 内 `v`→`V` 发 Home×2，见 §4.5b `VIM_VLINE` 注）
-  VIM_TOGGLE             Fn+Caps 开关 vim（15 层；见 §1.2 / §二.3）
-  VIM_FN                 模式层（8/12/13/14）的 Fn 位：临时切 15 > 原厂 Fn > BASE（§二.4）
+  VIM_TOGGLE             右 Alt+V 开关 vim（层 15 的 V 位；见 §1.2 / §二.3）
+  VIM_MOUSE_ENTER        层 15 的 M 位：layer_off(15) + TO(14)，记 mouse_return_layer（§三.1）
+  VIM_FN                 模式层（8/12/13/14）的 Fn 位：layer_move(BASE)+layer_on(原厂 Fn)（§二.4）
   VIM_ESC                模式层（8/9/10/11/12/13/14）的 Esc 位：按 §1.1 判定，不发固定序列
                          操作符层（9/10/11）：退出未完成命令，
                          原样发**恰好 1 个** Esc（不吞、不补、不进 Insert）
-                         （15 ENHANCED_FN 的 Esc 格写 KC_TRNS，Fn 按住时回原厂；
-                           8 层方案无修饰层，不再有「整层显式写 BASE 值」的写法）
+                         （15 FUNCTION 是右 Alt 独占层，Esc 位写 KC_NO；8 层方案无修饰层，
+                           不再有「整层显式写 BASE 值」的写法）
                          14 MOUSE 的 Esc 不写 VIM_ESC：按 §三.4 退出规则处理
   VIM_CTRL_F / VIM_CTRL_B   Ctrl 按下时的 f/b（get_mods() 判）：清修饰后发 PageDown / PageUp
   VIMK_FIND                 NORMAL 的 / 位（§3.4.2）：清修饰 → Ctrl+F ↓↑ → 恢复；
@@ -2706,8 +2510,8 @@ typedef struct {
   VIM_VIS_GG             Ctrl+Shift+Home
 ```
 
-> **计数只走 VIM_1..9**：Ctrl/Caps+数字 与 右 Shift+数字 都不是计数（前者透传宿主 chord、
-> 后者发 F 区），计数规则不适用于这两种组合。
+> **计数只走 VIM_1..9**：Ctrl/Caps+数字 与 右 Alt+数字 都不是计数（前者透传宿主 chord、
+> 后者在层 15 里直接发 F 区），计数规则不适用于这两种组合。
 > `x`/`X` 用 `VIM_X` / `VIM_X_UPPER` 交 glue（这样 `3x` 才能按次数删）；
 > glue 发键前会清掉物理修饰，所以带 Shift 也不会变成前进删除。
 > **分组规则**：`VIM_X` / `VIM_X_UPPER` 属于「单键/大写命令」，不是「计数」或「可视移动」；
@@ -2972,7 +2776,7 @@ typedef struct {
   2  可视模式 Shift+D / Shift+C  → 只作用于选区
   3  Ctrl+数字                    → 直接发宿主 chord（不经引擎）
   4  Fn 层                        → 按 §二.3 规格
-  5  右 Shift+数字                → F 区（任何模式）
+  5  右 Alt+数字                  → F 区（层 15 直接映射，任何模式）
   6  鼠标模式方向键               → 移动指针
   7  Caps                         → Ctrl 两档（Mac / Win 均映射 Ctrl）
   8  鼠标模式 Space               → 按下即按住（无 200ms 延迟）
