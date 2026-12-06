@@ -842,7 +842,9 @@ F1-F12 只走「右 Alt 位 + 数字 / `-` / `=`」，由层 15 直接映射（�
   - `J` → 滚轮向下；
   - `K` → 滚轮向上。
 - 鼠标 Shift 态用运行时判断：MOUSE 层把 `J/K` 解析成指针码，glue 收到时若 Shift 成立就改发滚轮码。**不要按物理键位去匹配 J/K**。
-- **滚轮发送规范（2026-12-06 修正3，与 QMK 原生一致）**：**press 时只调 `mousekey_on((uint8_t)MS_WHLU/MS_WHLD)`，release 时只调 `mousekey_off(...)`，不要手动 `mousekey_send()`**——QMK 原生鼠标键（`quantum/action.c:325`）就是 on/off，发送由 `mousekey_task` 在 housekeeping 里统一完成；手动 send 会与 task 发送交替导致宿主忽略。`MS_WHL*` 是 `QK_MOUSE_WHEEL_*`（0xD9/0xDA，uint8_t 内无截断）；禁止 `register_code`。
+- **滚轮发送规范（2026-12-06 修正4）**：press 时 `mousekey_on((uint8_t)MS_WHLU/MS_WHLD)`，release 时 `mousekey_off(...)`；发送由 QMK 完成（`quantum/action.c` 的 `register_mouse()` default 分支会 `mousekey_send()`；`mousekey_task` 在 `keyboard_task` 中调用，不是 `housekeeping_task`）。`MS_WHL*` 是 `QK_MOUSE_WHEEL_*`（0xD9/0xDA，uint8_t 内无截断）；禁止 `register_code`。
+- **滚轮期间必须摘掉宿主 Shift（2026-12-06 真机确认）**：浏览器/编辑器会把「Shift+纵向滚轮」解释成**横向滚动**，页面无横向溢出时表现为滚轮完全无反应。规则：滚轮 press 前 `del_mods(Shift)` + `send_keyboard_report()`，release 后若物理 Shift 仍按着再 `add_mods(Shift)` + 恢复；否则 Shift+J/K 会横向滚或不动。
+- **滚轮 release 必须按 keycode 配对**：J 的 release 只处理 `MS_WHLD`、K 的 release 只处理 `MS_WHLU`；不能让任意键的 release 都去停滚轮（会造成 Shift 残留/指针键卡住）。
 
 - Shift 判定读物理修饰影子（与 2.10 同源），不用 `get_mods()` 做主判断。
 - 同 scan 竞态（Shift 与 J/K 同 scan，见 2.10.2）：必须读物理 raw matrix 补判；顺序路径仍由影子判定。
@@ -851,7 +853,7 @@ F1-F12 只走「右 Alt 位 + 数字 / `-` / `=`」，由层 15 直接映射（�
 
 | 按键 | 行为 |
 |---|---|
-| 左/右 Shift | 不退出（正常发给宿主；Shift 由影子判定，同 scan 补判） |
+| 左/右 Shift | 不退出（Shift 由影子判定，同 scan 补判）；**滚轮期间临时摘掉宿主 Shift**，release 后恢复（防宿主把 Shift+滚轮当横向） |
 | 右 Alt | 不退出：全局拦截进 FUNCTION(15)，松开回 MOUSE 层；数字位发 F 区 |
 | Caps | 与 Ctrl 相同：按下即退出，并重新识别为 Ctrl |
 | Ctrl / Alt / GUI | 按下即退出：松开所有鼠标键/指针/滚轮，回原模式，并重新识别该修饰键 |
