@@ -191,7 +191,7 @@
 | Insert（宽限窗口内） | < 200ms | 发真 Esc，留 Insert，重置窗口 |
 | Insert（宽限窗口内） | ≥ 200ms | 进 Normal，宿主零帧，清窗口 |
 | Normal（空闲） | 任意 | 发真 Esc，进 Insert，开 3 秒宽限窗 |
-| Visual / Visual-Line | 任意 | 退选区回 Normal，补发恰好 1 个 Esc |
+| Visual / Visual-Line | 任意 | 退选区回 Normal，补发恰好 1 个 Esc（清除宿主选区），再补发 1 个 `Left`（Vim 式光标左移，同时确保宿主取消选中） |
 | Insert / Normal + Ctrl/Alt/GUI | 任意 | 保留修饰发 1 个 Esc（宿主收到 Ctrl+Esc 等）；模式下状态不变，丢弃未完成命令 |
 | 操作符层内 | 任意 | 退出未完成命令回 NORMAL，只发 1 个 Esc，不再走 Normal 空闲判定 |
 
@@ -225,6 +225,8 @@ BASE 层的 Esc 位写原生 Esc，模式层写 `VIM_ESC`；不要把组合码�
 - 按住 Caps 期间发左 Ctrl，松开即释放；与其他键组合等于 Ctrl+键。
 - **Caps Lock 不保留**，两个档位都一样。
 - 范围：Insert 与 Normal 下成立；Visual / VLINE 下模式层优先，字母仍按可视命令执行。
+- **VLINE 整行覆盖（2026-12-06 用户确认）**：进入 VLINE 时先向宿主发 `Home`（对齐行首），向下/向上扩选用 `Shift+Down/Up`（带 count）；由于宿主行选择从行首到新行行首，较长行也会被整行覆盖。短行→长行时必须覆盖长行全部列。
+
 - 原厂 Fn 层的 Caps 位保持原厂，不改。
 
 ### 2.1.4 开关
@@ -840,6 +842,8 @@ F1-F12 只走「右 Alt 位 + 数字 / `-` / `=`」，由层 15 直接映射（�
   - `J` → 滚轮向下；
   - `K` → 滚轮向上。
 - 鼠标 Shift 态用运行时判断：MOUSE 层把 `J/K` 解析成指针码，glue 收到时若 Shift 成立就改发滚轮码。**不要按物理键位去匹配 J/K**。
+- **滚轮发送规范（2026-12-06）**：必须用 QMK 原生 `register_code(MS_WHLU/MS_WHLD)` + `unregister_code()`（QMK 自动走 mousekey 处理）；**禁止** `mousekey_on((uint8_t)kc)` 强转——`MS_WHL*` 是 QK_MOUSEKEY 键码，截断后不是 mousekey 驱动认识的滚轮码，真机无效。
+
 - Shift 判定读物理修饰影子（与 2.10 同源），不用 `get_mods()` 做主判断。
 - 同 scan 竞态（Shift 与 J/K 同 scan，见 2.10.2）：必须读物理 raw matrix 补判；顺序路径仍由影子判定。
 
