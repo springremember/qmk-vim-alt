@@ -682,7 +682,7 @@ Space 右侧（非方向键）从左到右：
 - Win 档 → `KC_RALT`
 - Mac 档 → `KC_RCMD`（右 Command，MOD_RGUI）
 
-鼠标与 FUNCTION 入口固定在「右 Alt 位」：按住 → `layer_on(15)`；再按 M 进鼠标模式，再按 V / 数字 / - / = / 方向键 / Space / Q/W/R/T 见 3.3。
+鼠标与 FUNCTION 入口固定在「右 Alt 位」：按住 → `layer_on(15)`；再按 M 进鼠标模式，再按 V / 数字 / - / = / 方向键 / Space / Q/W/E/R 见 3.3。
 
 双档键盘（Mac/Win 两套底排）的通用规则：
 
@@ -715,8 +715,9 @@ Space 右侧（非方向键）从左到右：
 | `Space` | 电量 | `BAT_SHOW` |
 | `Q` | 蓝牙 1 | `LNK_BLE1` |
 | `W` | 蓝牙 2 | `LNK_BLE2` |
-| `R` | 蓝牙 3 | `LNK_BLE3` |
-| `T` | 2.4G | `LNK_RF` |
+| `E` | 蓝牙 3 | `LNK_BLE3` |
+| `R` | 2.4G | `LNK_RF` |
+| `T` | 空（吞） | 零帧 |
 | 其它 | 吞掉 | 零帧 |
 
 ### 3.3.2 独占语义
@@ -758,7 +759,7 @@ Vim 模式下的 Fn 位写 `VIM_FN`：
 2. **右 Alt 全局拦截**（Vim 开/关都成立）：
    - press：`layer_on(15)`，返回「已消费」（不产生 RAlt/RGui）；
    - release：`layer_off(15)`，返回「已消费」；
-   - 层 15 内部：V / 数字 / - / = / M / 方向键 / Space / Q/W/R/T 按 3.3 执行，其余 `KC_NO` 吞掉。
+   - 层 15 内部：V / 数字 / - / = / M / 方向键 / Space / Q/W/E/R 按 3.3 执行，其余 `KC_NO` 吞掉。
 3. **VIM_FN**（Vim 开启且模式层生效时的 Fn 位）：
    - press：记录当前模式层 → `layer_move(BASE)` → `layer_on(原厂 Fn)`；
    - release：`layer_off(原厂 Fn)` → `layer_move(记录的模层)`；
@@ -1068,7 +1069,7 @@ Home ×2 + Shift+Down ×(n−1) + Shift+End + Shift+→ + Ctrl+X
 | 5 | 鼠标模式方向键：移动指针，不退出鼠标模式 |
 | 6 | Caps：Mac / Win 两档 BASE 都是 Ctrl |
 | 7 | 缩进：只 `>>` / `<<`，固定 1 次、忽略 count；不支持 `>motion` |
-| 8 | 右 Alt 层扩展键位：`←/→` 音量、`↑/↓` 亮度、`Space` 电量、`Q/W/R/T` 蓝牙 1/2/3 + 2.4G |
+| 8 | 右 Alt 层扩展键位：`←/→` 音量、`↑/↓` 亮度、`Space` 电量、`Q/W/E/R` 蓝牙 1/2/3 + 2.4G |
 
 ## 5.10 文档规范（2026-12-05 用户确认，硬约束）
 
@@ -1104,6 +1105,8 @@ Home ×2 + Shift+Down ×(n−1) + Shift+End + Shift+→ + Ctrl+X
 5. **计数插入** = 用户实时 1 遍 + 重放 N−1 遍（§2.7.3）。
 6. **行级 p 以宿主结果为准**：`DELETE` 替换换行，不产生额外空行（§2.7.4）。
 7. **灯光落点**：侧灯/灯条优先、主灯键灯辅助、未连接时按原厂模式（§2.1.5）。
+8. **FUNCTION 链路键位（2026-12-06 用户裁决）**：右 Alt+`Q/W/E/R` = 蓝牙 1/2/3 + 2.4G（T 空）；原 `Q/W/R/T` 作废。
+
 
 ## 5.13 严禁事项（2026-12-05 用户确认，硬约束）
 
