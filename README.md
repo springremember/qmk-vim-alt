@@ -842,7 +842,7 @@ F1-F12 只走「右 Alt 位 + 数字 / `-` / `=`」，由层 15 直接映射（�
   - `J` → 滚轮向下；
   - `K` → 滚轮向上。
 - 鼠标 Shift 态用运行时判断：MOUSE 层把 `J/K` 解析成指针码，glue 收到时若 Shift 成立就改发滚轮码。**不要按物理键位去匹配 J/K**。
-- **滚轮发送规范（2026-12-06）**：必须用 QMK 原生 `register_code(MS_WHLU/MS_WHLD)` + `unregister_code()`（QMK 自动走 mousekey 处理）；**禁止** `mousekey_on((uint8_t)kc)` 强转——`MS_WHL*` 是 QK_MOUSEKEY 键码，截断后不是 mousekey 驱动认识的滚轮码，真机无效。
+- **滚轮发送规范（2026-12-06 修正）**：用 `mousekey_on((uint8_t)kc)` + `mousekey_send()` + **`wait_ms(2)`** + `mousekey_off((uint8_t)kc)` + `mousekey_send()`。`MS_WHLU/MS_WHLD` 是 `QK_MOUSE_WHEEL_UP/DOWN`（0xD9/0xDA，在 uint8_t 内，无截断），mousekey 驱动按 QK_MOUSE 值处理；**禁止**用 `register_code`（对 QK_MOUSE 码走 add_key，无效）；on/send 与 off/send 之间必须有间隔，否则主机只收到合并后的清零报告。
 
 - Shift 判定读物理修饰影子（与 2.10 同源），不用 `get_mods()` 做主判断。
 - 同 scan 竞态（Shift 与 J/K 同 scan，见 2.10.2）：必须读物理 raw matrix 补判；顺序路径仍由影子判定。
