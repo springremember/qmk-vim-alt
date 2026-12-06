@@ -818,6 +818,16 @@ F1-F12 只走「右 Alt 位 + 数字 / `-` / `=`」，由层 15 直接映射（�
 | `Enter` | 右键 |
 | `右 Alt+数字` | F 区（F1..F12；右 Alt 先压住 MOUSE 层，鼠标模式内也不退出） |
 
+
+### 4.2.1 指针移动与加速（2026-12-06 用户确认）
+
+- **短按**：按住指针键后、在 `MOUSEKEY_DELAY` 内松开 → 只移动一次（`MOUSEKEY_MOVE_DELTA` 像素），即“短按移动少”。
+- **长按**：按住超过 `MOUSEKEY_DELAY` 后开始按 `MOUSEKEY_INTERVAL` 重复移动；速度从 1 逐步增加到 `MOUSEKEY_MAX_SPEED`，`MOUSEKEY_TIME_TO_MAX` 后到顶，即“长按逐步加速”。
+- **参数必须由键盘在 config.h 显式定义**（不依赖 QMK 版本默认）；本键盘（Air75 V2）固定值：
+  `MOUSEKEY_DELAY=10ms`、`MOUSEKEY_INTERVAL=20ms`、`MOUSEKEY_MOVE_DELTA=8`、`MOUSEKEY_MAX_SPEED=10`、`MOUSEKEY_TIME_TO_MAX=30`；
+  滚轮：`WHEEL_DELAY=10`、`WHEEL_INTERVAL=80`、`WHEEL_DELTA=1`、`WHEEL_MAX_SPEED=8`、`WHEEL_TIME_TO_MAX=40`。
+- 该行为由 QMK mousekey 驱动实现（不改原厂无线/睡眠），glue 只负责把 h/j/k/l 与物理方向键映射成 `MS_*`。
+
 **方向键必须按物理位置解析**：物理方向键在 MOUSE 层里可能落到 `KC_TRNS`（穿透到 BASE 的方向键），也可能被 MOUSE 层映射成滚轮映射。press 与 release 都要先按物理位置查 BASE 层得到方向键，再映射为鼠标方向码，并用同一物理位置配对。
 
 这一步必须排在「是否鼠标键」判断之前，否则方向键会被当成「其它键」退出鼠标模式、或被当成滚轮。
