@@ -826,7 +826,7 @@ F1-F12 只走「右 Alt 位 + 数字 / `-` / `=`」，由层 15 直接映射（�
 - **短按**：按住指针键后、在 `MOUSEKEY_DELAY` 内松开 → 只移动一次（`MOUSEKEY_MOVE_DELTA`=2 像素），即“短按移动少”。
 - **长按**：按住超过 `MOUSEKEY_DELAY` 后开始按 `MOUSEKEY_INTERVAL` 重复移动；速度从 1 逐步增加到 `MOUSEKEY_MAX_SPEED`，`MOUSEKEY_TIME_TO_MAX` 后到顶，即“长按逐步加速”。
 - **参数必须由键盘在 config.h 显式定义**（不依赖 QMK 版本默认）；本键盘（Air75 V2）固定值：
-  `MOUSEKEY_DELAY=10ms`、`MOUSEKEY_INTERVAL=20ms`、`MOUSEKEY_MOVE_DELTA=2`、`MOUSEKEY_MAX_SPEED=10`、`MOUSEKEY_TIME_TO_MAX=30`；
+  `MOUSEKEY_DELAY=8ms`、`MOUSEKEY_INTERVAL=10ms`、`MOUSEKEY_MOVE_DELTA=2`、`MOUSEKEY_MAX_SPEED=12`、`MOUSEKEY_TIME_TO_MAX=30`；
   滚轮：`WHEEL_DELAY=10`、`WHEEL_INTERVAL=80`、`WHEEL_DELTA=1`、`WHEEL_MAX_SPEED=8`、`WHEEL_TIME_TO_MAX=40`。
 - 该行为由 QMK mousekey 驱动实现（不改原厂无线/睡眠），glue 只负责把 h/j/k/l 与物理方向键映射成 `MS_*`。
 
@@ -842,7 +842,7 @@ F1-F12 只走「右 Alt 位 + 数字 / `-` / `=`」，由层 15 直接映射（�
   - `J` → 滚轮向下；
   - `K` → 滚轮向上。
 - 鼠标 Shift 态用运行时判断：MOUSE 层把 `J/K` 解析成指针码，glue 收到时若 Shift 成立就改发滚轮码。**不要按物理键位去匹配 J/K**。
-- **滚轮发送规范（2026-12-06 修正2）**：按键 **press 时** `mousekey_on((uint8_t)MS_WHLU/MS_WHLD)` + `mousekey_send()`；**release 时** `mousekey_off(...)` + `mousekey_send()`。按住期间由 QMK mousekey_task 自动重复/加速，短按滚一格。`MS_WHL*` 是 `QK_MOUSE_WHEEL_*`（0xD9/0xDA，uint8_t 内无截断）；**禁止** `register_code`（对 QK_MOUSE 码走 add_key 无效）与同循环内 on/off 连发（会被合并清零）。
+- **滚轮发送规范（2026-12-06 修正3，与 QMK 原生一致）**：**press 时只调 `mousekey_on((uint8_t)MS_WHLU/MS_WHLD)`，release 时只调 `mousekey_off(...)`，不要手动 `mousekey_send()`**——QMK 原生鼠标键（`quantum/action.c:325`）就是 on/off，发送由 `mousekey_task` 在 housekeeping 里统一完成；手动 send 会与 task 发送交替导致宿主忽略。`MS_WHL*` 是 `QK_MOUSE_WHEEL_*`（0xD9/0xDA，uint8_t 内无截断）；禁止 `register_code`。
 
 - Shift 判定读物理修饰影子（与 2.10 同源），不用 `get_mods()` 做主判断。
 - 同 scan 竞态（Shift 与 J/K 同 scan，见 2.10.2）：必须读物理 raw matrix 补判；顺序路径仍由影子判定。
