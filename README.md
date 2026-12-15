@@ -847,7 +847,7 @@ F1-F12 只走「右 Alt 位 + 数字 / `-` / `=`」，由层 15 直接映射（�
   - `K` → 滚轮向上。
 - 鼠标 Shift 态用运行时判断：MOUSE 层把 `J/K` 解析成指针码，glue 收到时若 Shift 成立就改发滚轮码。**不要按物理键位去匹配 J/K**。
 - **滚轮发送规范（2026-12-06 修正4）**：press 时 `mousekey_on((uint8_t)MS_WHLU/MS_WHLD)`，release 时 `mousekey_off(...)`；发送由 QMK 完成（`quantum/action.c` 的 `register_mouse()` default 分支会 `mousekey_send()`；`mousekey_task` 在 `keyboard_task` 中调用，不是 `housekeeping_task`）。`MS_WHL*` 是 `QK_MOUSE_WHEEL_*`（0xD9/0xDA，uint8_t 内无截断）；禁止 `register_code`。
-- **滚轮期间必须摘掉宿主 Shift（2026-12-06 真机确认）**：浏览器/编辑器会把「Shift+纵向滚轮」解释成**横向滚动**，页面无横向溢出时表现为滚轮完全无反应。规则：滚轮 press 前 `del_mods(Shift)` + `send_keyboard_report()`，release 后若物理 Shift 仍按着再 `add_mods(Shift)` + 恢复；否则 Shift+J/K 会横向滚或不动。
+- **滚轮期间必须摘掉宿主 Shift（2026-12-06 真机确认；2026-12-15 审核补同 scan）**：浏览器/编辑器会把「Shift+纵向滚轮」解释成**横向滚动**，页面无横向溢出时表现为滚轮完全无反应。规则：滚轮 press 前用**有效修饰**（`vim_mods_effective()`，含 raw 同 scan 补判）摘 `del_mods(Shift)` + `send_keyboard_report()`；**滚轮按住期间 Shift 的 press/release 不发给宿主**（吞并压消费栈，防同 scan 时 Shift 先/后于 J 到达宿主）；release 后若物理 Shift 仍按着再 `add_mods(Shift)` + 恢复。
 - **滚轮 release 必须按 keycode 配对**：J 的 release 只处理 `MS_WHLD`、K 的 release 只处理 `MS_WHLU`；不能让任意键的 release 都去停滚轮（会造成 Shift 残留/指针键卡住）。
 
 - Shift 判定读物理修饰影子（与 2.10 同源），不用 `get_mods()` 做主判断。
